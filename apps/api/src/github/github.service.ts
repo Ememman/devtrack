@@ -3,6 +3,8 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  OnModuleDestroy,
+  OnModuleInit,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -10,6 +12,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import type { GitHubAccountInfo } from '@devtrack/shared-types';
 import { Model, Types } from 'mongoose';
 import { decryptSecret, encryptSecret } from '../common/crypto.util';
+import { NotificationsService } from '../notifications/notifications.service';
 import {
   Activity,
   ActivityDocument,
@@ -112,11 +115,13 @@ interface GitHubApiRelease {
 }
 
 @Injectable()
-export class GitHubService {
+export class GitHubService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(GitHubService.name);
+  private scheduledSyncTimer: NodeJS.Timeout | null = null;
 
   constructor(
     private readonly configService: ConfigService,
+    private readonly notificationsService: NotificationsService,
     @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
     @InjectModel(GitHubAccount.name)
     private readonly githubAccountModel: Model<GitHubAccountDocument>,
@@ -136,6 +141,46 @@ export class GitHubService {
     @InjectModel(Technology.name)
     private readonly techModel: Model<TechnologyDocument>,
   ) {}
+
+  /**
+   * 24/7 independent GitHub fallback synchronization (every 30 minutes).
+   * Runs regardless of working schedule, weekends, or Electron companion state.
+   */
+  onModuleInit(): void {
+    if (this.configService.get<string>('NODE_ENV') === 'test') return;
+    this.scheduledSyncTimer = setInterval(() => {
+      void this.runScheduledFallbackSync();
+    }, 30 * 60 * 1000);
+  }
+
+  onModuleDestroy(): void {
+    if (this.scheduledSyncTimer) {
+      clearInterval(this.scheduledSyncTimer);
+      this.scheduledSyncTimer = null;
+    }
+  }
+
+  private async runScheduledFallbackSync(): Promise<void> {
+    try {
+      const accounts = await this.githubAccountModel
+        .find({ isActive: true })
+        .select('userId username')
+        .lean()
+        .exec();
+
+      for (const acc of accounts) {
+        try {
+          await this.syncUserGitHub(acc.userId.toString(), 'scheduled');
+        } catch (err) {
+          this.logger.warn(
+            `Scheduled GitHub sync failed for @${acc.username}: ${(err as Error).message}`,
+          );
+        }
+      }
+    } catch (err) {
+      this.logger.warn(`Scheduled GitHub sync sweep error: ${(err as Error).message}`);
+    }
+  }
 
   private getEncryptionKey(): string {
     return (
@@ -632,6 +677,15 @@ export class GitHubService {
       syncLog.recordsProcessed = recordsProcessed;
       syncLog.completedAt = new Date();
       await syncLog.save();
+
+      if (trigger === 'manual') {
+        await this.notificationsService.create(
+          userObjId,
+          'GitHub Sync Complete',
+          `Processed ${recordsProcessed} records across ${repos.length} repositories.`,
+          'success',
+        );
+      }
 
       return {
         status: 'completed',

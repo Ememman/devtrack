@@ -57,7 +57,7 @@ export class UsersService {
       username: trimmedUsername,
       email: params.email.toLowerCase().trim(),
       passwordHash: params.passwordHash,
-      avatarUrl: `https://api.multiavatar.com/${encodeURIComponent(trimmedUsername)}.svg`,
+      avatarUrl: `multiavatar:${trimmedUsername}`,
       timezone: params.timezone,
     });
 
@@ -128,9 +128,7 @@ export class UsersService {
       name: params.name.trim() || candidate,
       username: candidate,
       email: normalizedEmail,
-      avatarUrl:
-        params.avatarUrl ||
-        `https://api.multiavatar.com/${encodeURIComponent(candidate)}.svg`,
+      avatarUrl: params.avatarUrl || `multiavatar:${candidate}`,
       timezone: 'Asia/Manila',
       githubConnected: params.provider === 'github',
       [providerField]: params.providerId,
