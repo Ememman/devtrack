@@ -9,7 +9,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import type { AuthResponse, AuthTokens, UserProfile } from '@devtrack/shared-types';
 import { DEFAULT_TIMEZONE } from '@devtrack/shared-utils';
 import * as bcrypt from 'bcryptjs';
-import { createHash } from 'crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'crypto';
 import { Model, Types } from 'mongoose';
 import { encryptSecret } from '../common/crypto.util';
 import { GitHubAccount, GitHubAccountDocument } from '../schemas/github.schemas';
@@ -25,6 +25,12 @@ const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
 @Injectable()
 export class AuthService {
+  /** Short-lived (60s), single-use OAuth exchange codes so JWTs never appear in URLs */
+  private readonly oauthExchangeCodes = new Map<
+    string,
+    { auth: AuthResponse; expiresAt: number }
+  >();
+
   constructor(
     private readonly usersService: UsersService,
     private readonly jwtService: JwtService,
@@ -173,7 +179,35 @@ export class AuthService {
     return this.usersService.toUserProfile(user);
   }
 
-  getGoogleAuthUrl(): string | null {
+  createOAuthExchangeCode(auth: AuthResponse): string {
+    const code = randomBytes(32).toString('hex');
+    const now = Date.now();
+    // Prune expired codes
+    for (const [k, v] of this.oauthExchangeCodes.entries()) {
+      if (v.expiresAt <= now) this.oauthExchangeCodes.delete(k);
+    }
+    this.oauthExchangeCodes.set(code, { auth, expiresAt: now + 60_000 });
+    return code;
+  }
+
+  consumeOAuthExchangeCode(code: string): AuthResponse {
+    const entry = this.oauthExchangeCodes.get(code);
+    this.oauthExchangeCodes.delete(code);
+    if (!entry || entry.expiresAt <= Date.now()) {
+      throw new UnauthorizedException('OAuth exchange code is invalid or expired');
+    }
+    return entry.auth;
+  }
+
+  verifyOAuthState(expected: string | undefined, received: string | undefined): boolean {
+    if (!expected || !received) return false;
+    const a = Buffer.from(expected, 'utf8');
+    const b = Buffer.from(received, 'utf8');
+    if (a.length !== b.length) return false;
+    return timingSafeEqual(a, b);
+  }
+
+  getGoogleAuthUrl(state: string): string | null {
     const clientId = this.configService.get<string>('GOOGLE_CLIENT_ID');
     const redirectUri = this.configService.get<string>(
       'GOOGLE_CALLBACK_URL',
@@ -188,6 +222,7 @@ export class AuthService {
       scope: 'openid email profile',
       access_type: 'offline',
       prompt: 'select_account',
+      state,
     });
     return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
   }
@@ -256,7 +291,7 @@ export class AuthService {
     return { user: this.usersService.toUserProfile(user), tokens };
   }
 
-  getGitHubAuthUrl(): string | null {
+  getGitHubAuthUrl(state: string): string | null {
     const clientId = this.configService.get<string>('GITHUB_CLIENT_ID');
     const redirectUri = this.configService.get<string>(
       'GITHUB_CALLBACK_URL',
@@ -268,6 +303,7 @@ export class AuthService {
       client_id: clientId,
       redirect_uri: redirectUri,
       scope: 'read:user user:email repo',
+      state,
     });
     return `https://github.com/login/oauth/authorize?${params.toString()}`;
   }

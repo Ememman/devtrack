@@ -1,38 +1,55 @@
 'use client';
 
+import type { AuthResponse } from '@devtrack/shared-types';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useEffect } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
 import { LoadingSpinner } from '@/components/shared/loading-spinner';
 import { useAuth } from '@/hooks/use-auth';
+import { apiRequest } from '@/lib/api-client';
 import { authStorage } from '@/store/auth-storage';
 
 function OAuthCallbackInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { refreshUser } = useAuth();
+  const exchangedRef = useRef(false);
 
   useEffect(() => {
-    const accessToken = searchParams.get('accessToken');
-    const refreshToken = searchParams.get('refreshToken');
-    const expiresIn = searchParams.get('expiresIn') ?? '15m';
+    if (exchangedRef.current) return;
+    exchangedRef.current = true;
+
+    const code = searchParams.get('code');
     const error = searchParams.get('error');
 
-    if (error || !accessToken || !refreshToken) {
+    if (error || !code) {
       router.replace(
         `/login?error=${encodeURIComponent(error ?? 'OAuth authentication failed')}`,
       );
       return;
     }
 
-    authStorage.setTokens({ accessToken, refreshToken, expiresIn });
-    void refreshUser().then(() => {
-      router.replace('/dashboard');
-    });
+    void apiRequest<AuthResponse>('/auth/oauth/exchange', {
+      method: 'POST',
+      body: { code },
+      skipAuth: true,
+    })
+      .then((auth) => {
+        authStorage.setTokens(auth.tokens);
+        return refreshUser();
+      })
+      .then(() => {
+        router.replace('/dashboard');
+      })
+      .catch(() => {
+        router.replace(
+          `/login?error=${encodeURIComponent('OAuth sign-in expired. Please try again.')}`,
+        );
+      });
   }, [searchParams, refreshUser, router]);
 
   return (
     <div className="flex flex-col items-center justify-center gap-3 py-16">
-      <LoadingSpinner label="Completing sign-in..." />
+      <LoadingSpinner label="Completing secure sign-in..." />
     </div>
   );
 }
@@ -42,7 +59,7 @@ export default function OAuthCallbackPage() {
     <Suspense
       fallback={
         <div className="flex flex-col items-center justify-center gap-3 py-16">
-          <LoadingSpinner label="Completing sign-in..." />
+          <LoadingSpinner label="Completing secure sign-in..." />
         </div>
       }
     >
