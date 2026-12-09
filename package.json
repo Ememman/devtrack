@@ -2,7 +2,13 @@
   "name": "devtrack",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "Personal Developer Journey, GitHub Activity & Desktop Productivity Tracking Platform",
+  "homepage": "https://devtrack-dun-gamma.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Ememman/devtrack.git"
+  },
   "packageManager": "pnpm@10.34.9",
   "engines": {
     "node": ">=20.0.0",
