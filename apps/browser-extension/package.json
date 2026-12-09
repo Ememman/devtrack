@@ -1,0 +1,9 @@
+{
+  "name": "@devtrack/browser-extension",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DevTrack Chrome/Edge Manifest V3 Browser Extension (Scheduled for Phase 5)",
+  "scripts": {
+    "typecheck": "node -e \"console.log('@devtrack/browser-extension scaffold reserved for Phase 5')\""
+  }
+}

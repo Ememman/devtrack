@@ -1,0 +1,25 @@
+{
+  "name": "@devtrack/shared-utils",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\""
+  },
+  "dependencies": {
+    "@devtrack/shared-types": "workspace:*"
+  },
+  "devDependencies": {
+    "@devtrack/config": "workspace:*",
+    "typescript": "^5.7.3"
+  }
+}
