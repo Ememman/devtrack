@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'"
+    />
+    <title>DevTrack Desktop Companion</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, sans-serif;
+        background: #09090b;
+        color: #fafafa;
+        padding: 20px;
+      }
+      .card {
+        background: #111115;
+        border: 1px solid #27272f;
+        border-radius: 12px;
+        padding: 16px;
+        margin-bottom: 14px;
+      }
+      h1 { font-size: 18px; margin: 0 0 4px; }
+      p { margin: 0; color: #a1a1aa; font-size: 12px; }
+      label { display: block; font-size: 12px; margin: 10px 0 4px; color: #d4d4d8; }
+      input {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid #27272f;
+        background: #09090b;
+        color: #fafafa;
+        font-size: 12px;
+      }
+      .row { display: flex; gap: 8px; margin-top: 12px; }
+      button {
+        flex: 1;
+        padding: 9px 12px;
+        border-radius: 8px;
+        border: 1px solid #27272f;
+        background: #38bdf8;
+        color: #09090b;
+        font-weight: 600;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      button.secondary { background: #1c1c22; color: #fafafa; }
+      .badge {
+        display: inline-block;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 600;
+        background: rgba(56, 189, 248, 0.15);
+        color: #38bdf8;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>DevTrack Desktop Companion</h1>
+      <p>Independent Windows foreground window, idle, and schedule tracker.</p>
+      <div style="margin-top: 12px">
+        <span id="statusBadge" class="badge">Loading...</span>
+      </div>
+      <p id="activeApp" style="margin-top: 10px">Active App: —</p>
+      <p id="pendingCount" style="margin-top: 4px">Queued segments: 0</p>
+      <div class="row">
+        <button id="pauseBtn" class="secondary">Pause Tracking</button>
+        <button id="syncBtn">Sync Now</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h1 style="font-size: 14px">API Connection</h1>
+      <p>Register a Windows device in DevTrack Web Settings to obtain a Device Token.</p>
+      <label for="apiUrl">API Base URL</label>
+      <input id="apiUrl" value="http://localhost:4000/api/v1" />
+      <label for="deviceToken">Device Token</label>
+      <input id="deviceToken" type="password" placeholder="dt_dev_..." />
+      <div class="row">
+        <button id="saveBtn">Save Connection</button>
+      </div>
+      <p id="feedback" style="margin-top: 8px; color: #34d399"></p>
+    </div>
+
+    <script>
+      let currentPaused = false;
+      async function refresh() {
+        const state = await window.devtrackDesktop.getState();
+        if (!state) return;
+        currentPaused = state.isPaused;
+        document.getElementById('statusBadge').textContent = state.status.replaceAll('_', ' ');
+        document.getElementById('activeApp').textContent = 'Active App: ' + (state.activeApp || '—');
+        document.getElementById('pendingCount').textContent = 'Queued segments: ' + state.pendingSegments;
+        document.getElementById('pauseBtn').textContent = state.isPaused ? 'Resume Tracking' : 'Pause Tracking';
+        if (state.apiUrl) document.getElementById('apiUrl').value = state.apiUrl;
+      }
+      document.getElementById('pauseBtn').addEventListener('click', async () => {
+        await window.devtrackDesktop.setPaused(!currentPaused);
+        await refresh();
+      });
+      document.getElementById('syncBtn').addEventListener('click', async () => {
+        const res = await window.devtrackDesktop.syncNow();
+        document.getElementById('feedback').textContent = res.error
+          ? 'Sync error: ' + res.error
+          : 'Synced ' + res.synced + ' segments.';
+        await refresh();
+      });
+      document.getElementById('saveBtn').addEventListener('click', async () => {
+        await window.devtrackDesktop.saveConfig({
+          apiUrl: document.getElementById('apiUrl').value.trim(),
+          deviceToken: document.getElementById('deviceToken').value.trim(),
+        });
+        document.getElementById('feedback').textContent = 'Connection saved.';
+        await refresh();
+      });
+      refresh();
+      setInterval(refresh, 3000);
+    </script>
+  </body>
+</html>

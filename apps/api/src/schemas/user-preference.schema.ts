@@ -17,7 +17,12 @@ export class UserPreference {
   @Prop({ required: true, default: DEFAULT_WORKING_SCHEDULE.timezone })
   timezone!: string;
 
-  @Prop({ required: true, enum: ['dark', 'light', 'system'], default: 'dark' })
+  @Prop({
+    type: String,
+    required: true,
+    enum: ['dark', 'light', 'system'],
+    default: 'dark',
+  })
   theme!: 'dark' | 'light' | 'system';
 
   @Prop({ required: true, default: DEFAULT_WORKING_SCHEDULE.idleThresholdMinutes })
@@ -44,5 +49,3 @@ export class UserPreference {
 }
 
 export const UserPreferenceSchema = SchemaFactory.createForClass(UserPreference);
-
-UserPreferenceSchema.index({ userId: 1 }, { unique: true });

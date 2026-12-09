@@ -1,0 +1,161 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Headers,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { IsArray, IsString, MinLength } from 'class-validator';
+import type { AuthenticatedUser } from '../auth/auth.types';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { Public } from '../auth/decorators/public.decorator';
+import { verifyGitHubWebhookSignature } from '../common/crypto.util';
+import { GitHubService } from './github.service';
+
+class ConnectGitHubDto {
+  @IsString()
+  @MinLength(10)
+  accessToken!: string;
+}
+
+class UpdateRepoTechnologiesDto {
+  @IsArray()
+  @IsString({ each: true })
+  technologies!: string[];
+}
+
+@Controller()
+export class GitHubController {
+  constructor(
+    private readonly githubService: GitHubService,
+    private readonly configService: ConfigService,
+  ) {}
+
+  @Get('github/profile')
+  getProfile(@CurrentUser() user: AuthenticatedUser) {
+    return this.githubService.getProfile(user.userId);
+  }
+
+  @Post('github/connect')
+  connect(@CurrentUser() user: AuthenticatedUser, @Body() dto: ConnectGitHubDto) {
+    return this.githubService.connectWithToken(user.userId, dto.accessToken);
+  }
+
+  @Delete('github/disconnect')
+  disconnect(@CurrentUser() user: AuthenticatedUser) {
+    return this.githubService.disconnect(user.userId);
+  }
+
+  @Post('github/sync')
+  sync(@CurrentUser() user: AuthenticatedUser) {
+    return this.githubService.syncUserGitHub(user.userId, 'manual');
+  }
+
+  @Get('github/sync-status')
+  syncStatus(@CurrentUser() user: AuthenticatedUser) {
+    return this.githubService.getSyncStatus(user.userId);
+  }
+
+  @Get('repositories')
+  listRepositories(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('search') search?: string,
+    @Query('language') language?: string,
+    @Query('visibility') visibility?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.githubService.listRepositories(user.userId, {
+      search,
+      language,
+      visibility,
+      page: page ? Number(page) : undefined,
+      limit: limit ? Number(limit) : undefined,
+    });
+  }
+
+  @Get('repositories/:id')
+  getRepository(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
+    return this.githubService.getRepositoryDetail(user.userId, id);
+  }
+
+  @Get('repositories/:id/analytics')
+  getRepositoryAnalytics(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+  ) {
+    return this.githubService.getRepositoryDetail(user.userId, id);
+  }
+
+  @Patch('repositories/:id/technologies')
+  updateRepoTech(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() dto: UpdateRepoTechnologiesDto,
+  ) {
+    return this.githubService.updateRepositoryTechnologies(
+      user.userId,
+      id,
+      dto.technologies,
+    );
+  }
+
+  @Get('commits')
+  listCommits(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('limit') limit?: string,
+  ) {
+    return this.githubService.listCommits(
+      user.userId,
+      limit ? Number(limit) : 50,
+    );
+  }
+
+  @Get('issues')
+  listIssues(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('status') status?: string,
+  ) {
+    return this.githubService.listIssues(user.userId, status);
+  }
+
+  @Get('pull-requests')
+  listPullRequests(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('status') status?: string,
+  ) {
+    return this.githubService.listPullRequests(user.userId, status);
+  }
+
+  @Get('activities/summary')
+  getSummary(@CurrentUser() user: AuthenticatedUser) {
+    return this.githubService.getActivitiesSummary(user.userId);
+  }
+
+  @Public()
+  @Post('webhooks/github')
+  handleWebhook(
+    @Headers('x-github-event') eventType: string,
+    @Headers('x-hub-signature-256') signature: string | undefined,
+    @Body() payload: Record<string, unknown>,
+  ) {
+    const secret = this.configService.get<string>('GITHUB_WEBHOOK_SECRET');
+    if (secret) {
+      const valid = verifyGitHubWebhookSignature(
+        JSON.stringify(payload),
+        signature,
+        secret,
+      );
+      if (!valid) {
+        throw new UnauthorizedException('Invalid GitHub webhook signature');
+      }
+    }
+    return this.githubService.handleWebhookEvent(eventType ?? 'unknown', payload);
+  }
+}

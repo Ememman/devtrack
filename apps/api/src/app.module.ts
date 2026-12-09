@@ -11,8 +11,14 @@ import { ResponseTransformInterceptor } from './common/interceptors/response.int
 import { databaseConfig } from './config/database.config';
 import { validateEnv } from './config/env.validation';
 import { DatabaseModule } from './database/database.module';
+import { DesktopTrackingModule } from './desktop-tracking/desktop-tracking.module';
+import { GitHubModule } from './github/github.module';
 import { HealthModule } from './health/health.module';
+import { JourneyModule } from './journey/journey.module';
+import { ProductivityModule } from './productivity/productivity.module';
+import { SettingsModule } from './settings/settings.module';
 import { UsersModule } from './users/users.module';
+import { WrappedModule } from './wrapped/wrapped.module';
 
 @Module({
   imports: [
@@ -25,13 +31,19 @@ import { UsersModule } from './users/users.module';
     ThrottlerModule.forRoot([
       {
         ttl: 60_000,
-        limit: 120,
+        limit: 180,
       },
     ]),
     DatabaseModule,
     HealthModule,
     UsersModule,
     AuthModule,
+    GitHubModule,
+    DesktopTrackingModule,
+    ProductivityModule,
+    JourneyModule,
+    WrappedModule,
+    SettingsModule,
   ],
   controllers: [AppController],
   providers: [

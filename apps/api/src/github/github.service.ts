@@ -1,0 +1,804 @@
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { InjectModel } from '@nestjs/mongoose';
+import type { GitHubAccountInfo } from '@devtrack/shared-types';
+import { Model, Types } from 'mongoose';
+import { decryptSecret, encryptSecret } from '../common/crypto.util';
+import {
+  Activity,
+  ActivityDocument,
+  Commit,
+  CommitDocument,
+  GitHubAccount,
+  GitHubAccountDocument,
+  Issue,
+  IssueDocument,
+  PullRequest,
+  PullRequestDocument,
+  Release,
+  ReleaseDocument,
+  Repository,
+  RepositoryDocument,
+  Review,
+  ReviewDocument,
+  SyncLog,
+  SyncLogDocument,
+  Technology,
+  TechnologyDocument,
+  User,
+  UserDocument,
+} from '../schemas';
+
+interface GitHubApiUser {
+  id: number;
+  login: string;
+  name?: string;
+  avatar_url?: string;
+  html_url?: string;
+  public_repos?: number;
+}
+
+interface GitHubApiRepo {
+  id: number;
+  name: string;
+  full_name: string;
+  description?: string | null;
+  html_url: string;
+  private: boolean;
+  language?: string | null;
+  stargazers_count: number;
+  forks_count: number;
+  open_issues_count: number;
+  size: number;
+  default_branch: string;
+  archived: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+interface GitHubApiCommit {
+  sha: string;
+  html_url: string;
+  commit: {
+    message: string;
+    author?: { name?: string; date?: string };
+  };
+  author?: { login?: string } | null;
+}
+
+interface GitHubApiIssue {
+  id: number;
+  number: number;
+  title: string;
+  state: 'open' | 'closed';
+  html_url: string;
+  labels: Array<{ name?: string }>;
+  assignees?: Array<{ login: string }>;
+  user?: { login: string };
+  pull_request?: unknown;
+  created_at: string;
+  closed_at?: string | null;
+}
+
+interface GitHubApiPr {
+  id: number;
+  number: number;
+  title: string;
+  state: 'open' | 'closed';
+  html_url: string;
+  merged_at?: string | null;
+  closed_at?: string | null;
+  created_at: string;
+  user?: { login: string };
+  commits?: number;
+  changed_files?: number;
+  additions?: number;
+  deletions?: number;
+}
+
+interface GitHubApiRelease {
+  id: number;
+  name?: string;
+  tag_name: string;
+  html_url: string;
+  published_at?: string;
+  created_at: string;
+}
+
+@Injectable()
+export class GitHubService {
+  private readonly logger = new Logger(GitHubService.name);
+
+  constructor(
+    private readonly configService: ConfigService,
+    @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
+    @InjectModel(GitHubAccount.name)
+    private readonly githubAccountModel: Model<GitHubAccountDocument>,
+    @InjectModel(Repository.name)
+    private readonly repoModel: Model<RepositoryDocument>,
+    @InjectModel(Commit.name) private readonly commitModel: Model<CommitDocument>,
+    @InjectModel(Issue.name) private readonly issueModel: Model<IssueDocument>,
+    @InjectModel(PullRequest.name)
+    private readonly prModel: Model<PullRequestDocument>,
+    @InjectModel(Review.name) private readonly reviewModel: Model<ReviewDocument>,
+    @InjectModel(Release.name)
+    private readonly releaseModel: Model<ReleaseDocument>,
+    @InjectModel(Activity.name)
+    private readonly activityModel: Model<ActivityDocument>,
+    @InjectModel(SyncLog.name)
+    private readonly syncLogModel: Model<SyncLogDocument>,
+    @InjectModel(Technology.name)
+    private readonly techModel: Model<TechnologyDocument>,
+  ) {}
+
+  private getEncryptionKey(): string {
+    return (
+      this.configService.get<string>('ENCRYPTION_KEY') ??
+      this.configService.getOrThrow<string>('JWT_ACCESS_SECRET')
+    );
+  }
+
+  private async githubFetch<T>(path: string, accessToken: string): Promise<T> {
+    const res = await fetch(`https://api.github.com${path}`, {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        'User-Agent': 'DevTrack-App',
+      },
+    });
+
+    if (res.status === 401) {
+      throw new UnauthorizedException('GitHub access token is invalid or expired');
+    }
+
+    if (res.status === 403 && res.headers.get('x-ratelimit-remaining') === '0') {
+      const resetEpoch = Number(res.headers.get('x-ratelimit-reset') ?? '0');
+      throw new BadRequestException(
+        `GitHub API rate limit reached. Resets at ${new Date(resetEpoch * 1000).toISOString()}`,
+      );
+    }
+
+    if (!res.ok) {
+      const text = await res.text().catch(() => '');
+      throw new BadRequestException(
+        `GitHub API error (${res.status}): ${text.slice(0, 200)}`,
+      );
+    }
+
+    return (await res.json()) as T;
+  }
+
+  async getProfile(userId: string): Promise<GitHubAccountInfo> {
+    const account = await this.githubAccountModel
+      .findOne({ userId: new Types.ObjectId(userId), isActive: true })
+      .lean()
+      .exec();
+
+    if (!account) {
+      return { connected: false };
+    }
+
+    return {
+      connected: true,
+      githubUserId: account.githubUserId,
+      username: account.username,
+      name: account.name,
+      avatarUrl: account.avatarUrl,
+      profileUrl: account.profileUrl,
+      publicRepos: account.publicRepos,
+      lastSyncedAt: account.lastSyncedAt ? account.lastSyncedAt.toISOString() : null,
+    };
+  }
+
+  async connectWithToken(
+    userId: string,
+    accessToken: string,
+  ): Promise<GitHubAccountInfo> {
+    const ghUser = await this.githubFetch<GitHubApiUser>('/user', accessToken);
+    const encryptedAccessToken = encryptSecret(accessToken, this.getEncryptionKey());
+    const userObjId = new Types.ObjectId(userId);
+
+    await this.githubAccountModel.findOneAndUpdate(
+      { userId: userObjId },
+      {
+        $set: {
+          userId: userObjId,
+          githubUserId: String(ghUser.id),
+          username: ghUser.login,
+          name: ghUser.name ?? ghUser.login,
+          avatarUrl: ghUser.avatar_url,
+          profileUrl: ghUser.html_url,
+          publicRepos: ghUser.public_repos ?? 0,
+          encryptedAccessToken,
+          isActive: true,
+        },
+      },
+      { upsert: true, new: true },
+    );
+
+    await this.userModel.updateOne(
+      { _id: userObjId },
+      { $set: { githubConnected: true, avatarUrl: ghUser.avatar_url } },
+    );
+
+    return this.getProfile(userId);
+  }
+
+  async disconnect(userId: string): Promise<{ disconnected: true }> {
+    const userObjId = new Types.ObjectId(userId);
+    await this.githubAccountModel.deleteOne({ userId: userObjId }).exec();
+    await this.userModel.updateOne(
+      { _id: userObjId },
+      { $set: { githubConnected: false } },
+    );
+    return { disconnected: true };
+  }
+
+  async syncUserGitHub(
+    userId: string,
+    trigger: 'manual' | 'webhook' | 'scheduled' = 'manual',
+  ) {
+    const userObjId = new Types.ObjectId(userId);
+    const account = await this.githubAccountModel
+      .findOne({ userId: userObjId, isActive: true })
+      .select('+encryptedAccessToken')
+      .exec();
+
+    if (!account) {
+      throw new BadRequestException('No GitHub account connected');
+    }
+
+    const syncLog = await this.syncLogModel.create({
+      userId: userObjId,
+      source: 'github',
+      trigger,
+      status: 'started',
+      recordsProcessed: 0,
+      startedAt: new Date(),
+    });
+
+    let recordsProcessed = 0;
+
+    try {
+      const accessToken = decryptSecret(
+        account.encryptedAccessToken,
+        this.getEncryptionKey(),
+      );
+
+      // 1. Fetch repositories (up to 100 most recently updated)
+      const repos = await this.githubFetch<GitHubApiRepo[]>(
+        '/user/repos?per_page=100&sort=updated&affiliation=owner,collaborator',
+        accessToken,
+      );
+
+      for (const repo of repos) {
+        let languages: Record<string, number> = {};
+        try {
+          languages = await this.githubFetch<Record<string, number>>(
+            `/repos/${repo.full_name}/languages`,
+            accessToken,
+          );
+        } catch {
+          languages = repo.language ? { [repo.language]: 100 } : {};
+        }
+
+        const repoDoc = await this.repoModel.findOneAndUpdate(
+          { userId: userObjId, githubRepoId: repo.id },
+          {
+            $set: {
+              userId: userObjId,
+              githubRepoId: repo.id,
+              name: repo.name,
+              fullName: repo.full_name,
+              description: repo.description ?? undefined,
+              url: repo.html_url,
+              visibility: repo.private ? 'private' : 'public',
+              primaryLanguage: repo.language ?? undefined,
+              languages,
+              stars: repo.stargazers_count,
+              forks: repo.forks_count,
+              openIssues: repo.open_issues_count,
+              sizeKb: repo.size,
+              defaultBranch: repo.default_branch,
+              archived: repo.archived,
+              repoCreatedAt: new Date(repo.created_at),
+              repoUpdatedAt: new Date(repo.updated_at),
+            },
+          },
+          { upsert: true, new: true },
+        );
+        recordsProcessed++;
+
+        // Upsert language technologies from GitHub metadata
+        for (const langName of Object.keys(languages)) {
+          await this.techModel.updateOne(
+            { userId: userObjId, name: langName },
+            {
+              $setOnInsert: {
+                userId: userObjId,
+                name: langName,
+                category: 'language',
+                source: 'github',
+                firstSeenAt: new Date(repo.created_at),
+              },
+              $set: { lastUsedAt: new Date(repo.updated_at) },
+              $inc: { usageCount: 1 },
+            },
+            { upsert: true },
+          );
+        }
+
+        // Backfill commits for the 15 most recently active repos to stay well within rate limits
+        if (repos.indexOf(repo) < 15) {
+          try {
+            const commits = await this.githubFetch<GitHubApiCommit[]>(
+              `/repos/${repo.full_name}/commits?author=${encodeURIComponent(account.username)}&per_page=30`,
+              accessToken,
+            );
+            for (const c of commits) {
+              const committedAt = new Date(
+                c.commit.author?.date ?? repo.updated_at,
+              );
+              await this.commitModel.updateOne(
+                { userId: userObjId, repositoryId: repoDoc._id, sha: c.sha },
+                {
+                  $set: {
+                    userId: userObjId,
+                    repositoryId: repoDoc._id,
+                    repositoryName: repo.full_name,
+                    sha: c.sha,
+                    message: c.commit.message.split('\n')[0] ?? c.commit.message,
+                    authorName: c.commit.author?.name ?? account.username,
+                    authorLogin: c.author?.login ?? account.username,
+                    branch: repo.default_branch,
+                    url: c.html_url,
+                    committedAt,
+                  },
+                },
+                { upsert: true },
+              );
+
+              await this.activityModel.updateOne(
+                { userId: userObjId, externalEventId: `commit:${c.sha}` },
+                {
+                  $set: {
+                    userId: userObjId,
+                    externalEventId: `commit:${c.sha}`,
+                    source: 'github',
+                    type: 'commit',
+                    title: c.commit.message.split('\n')[0] ?? 'Commit',
+                    subtitle: repo.full_name,
+                    repositoryName: repo.full_name,
+                    url: c.html_url,
+                    occurredAt: committedAt,
+                  },
+                },
+                { upsert: true },
+              );
+              recordsProcessed++;
+            }
+          } catch (err) {
+            this.logger.warn(
+              `Skipping commits for ${repo.full_name}: ${(err as Error).message}`,
+            );
+          }
+
+          // Backfill issues (excluding PRs)
+          try {
+            const issues = await this.githubFetch<GitHubApiIssue[]>(
+              `/repos/${repo.full_name}/issues?state=all&per_page=25`,
+              accessToken,
+            );
+            for (const iss of issues) {
+              if (iss.pull_request) continue;
+              const role =
+                iss.user?.login === account.username
+                  ? 'created'
+                  : iss.assignees?.some((a) => a.login === account.username)
+                    ? 'assigned'
+                    : iss.state === 'closed'
+                      ? 'closed'
+                      : 'commented';
+              await this.issueModel.updateOne(
+                { userId: userObjId, githubIssueId: iss.id },
+                {
+                  $set: {
+                    userId: userObjId,
+                    repositoryId: repoDoc._id,
+                    repositoryName: repo.full_name,
+                    githubIssueId: iss.id,
+                    issueNumber: iss.number,
+                    title: iss.title,
+                    status: iss.state,
+                    labels: iss.labels.map((l) => l.name ?? '').filter(Boolean),
+                    assignees: (iss.assignees ?? []).map((a) => a.login),
+                    role,
+                    url: iss.html_url,
+                    openedAt: new Date(iss.created_at),
+                    closedAt: iss.closed_at ? new Date(iss.closed_at) : null,
+                  },
+                },
+                { upsert: true },
+              );
+              recordsProcessed++;
+            }
+          } catch {
+            // Repo may have issues disabled
+          }
+
+          // Backfill pull requests
+          try {
+            const prs = await this.githubFetch<GitHubApiPr[]>(
+              `/repos/${repo.full_name}/pulls?state=all&per_page=25`,
+              accessToken,
+            );
+            for (const pr of prs) {
+              const status: 'open' | 'closed' | 'merged' = pr.merged_at
+                ? 'merged'
+                : pr.state;
+              const role = pr.merged_at
+                ? 'merged'
+                : pr.state === 'closed'
+                  ? 'closed_unmerged'
+                  : 'created';
+              await this.prModel.updateOne(
+                { userId: userObjId, githubPrId: pr.id },
+                {
+                  $set: {
+                    userId: userObjId,
+                    repositoryId: repoDoc._id,
+                    repositoryName: repo.full_name,
+                    githubPrId: pr.id,
+                    prNumber: pr.number,
+                    title: pr.title,
+                    status,
+                    role,
+                    commitsCount: pr.commits ?? 0,
+                    changedFiles: pr.changed_files ?? 0,
+                    additions: pr.additions ?? 0,
+                    deletions: pr.deletions ?? 0,
+                    reviewStatus: pr.merged_at ? 'approved' : 'pending',
+                    url: pr.html_url,
+                    openedAt: new Date(pr.created_at),
+                    closedAt: pr.closed_at ? new Date(pr.closed_at) : null,
+                    mergedAt: pr.merged_at ? new Date(pr.merged_at) : null,
+                  },
+                },
+                { upsert: true },
+              );
+              recordsProcessed++;
+            }
+          } catch {
+            // Skip PR fetch failures on archived/restricted repos
+          }
+
+          // Backfill releases
+          try {
+            const releases = await this.githubFetch<GitHubApiRelease[]>(
+              `/repos/${repo.full_name}/releases?per_page=10`,
+              accessToken,
+            );
+            for (const rel of releases) {
+              await this.releaseModel.updateOne(
+                { userId: userObjId, githubReleaseId: rel.id },
+                {
+                  $set: {
+                    userId: userObjId,
+                    repositoryId: repoDoc._id,
+                    repositoryName: repo.full_name,
+                    githubReleaseId: rel.id,
+                    name: rel.name || rel.tag_name,
+                    tagName: rel.tag_name,
+                    url: rel.html_url,
+                    publishedAt: new Date(rel.published_at ?? rel.created_at),
+                  },
+                },
+                { upsert: true },
+              );
+              recordsProcessed++;
+            }
+          } catch {
+            // Skip
+          }
+        }
+      }
+
+      account.lastSyncedAt = new Date();
+      await account.save();
+
+      syncLog.status = 'completed';
+      syncLog.recordsProcessed = recordsProcessed;
+      syncLog.completedAt = new Date();
+      await syncLog.save();
+
+      return {
+        status: 'completed',
+        recordsProcessed,
+        syncedAt: account.lastSyncedAt.toISOString(),
+      };
+    } catch (error) {
+      syncLog.status = 'failed';
+      syncLog.errorMessage = (error as Error).message;
+      syncLog.completedAt = new Date();
+      await syncLog.save();
+      throw error;
+    }
+  }
+
+  async getSyncStatus(userId: string) {
+    const logs = await this.syncLogModel
+      .find({ userId: new Types.ObjectId(userId), source: 'github' })
+      .sort({ startedAt: -1 })
+      .limit(10)
+      .lean()
+      .exec();
+
+    return {
+      latest: logs[0] ?? null,
+      history: logs,
+    };
+  }
+
+  async listRepositories(
+    userId: string,
+    query: { search?: string; language?: string; visibility?: string; page?: number; limit?: number },
+  ) {
+    const filter: Record<string, unknown> = { userId: new Types.ObjectId(userId) };
+    if (query.search) {
+      filter.$or = [
+        { name: { $regex: query.search, $options: 'i' } },
+        { description: { $regex: query.search, $options: 'i' } },
+      ];
+    }
+    if (query.language) filter.primaryLanguage = query.language;
+    if (query.visibility) filter.visibility = query.visibility;
+
+    const page = Math.max(1, Number(query.page ?? 1));
+    const limit = Math.min(100, Math.max(1, Number(query.limit ?? 24)));
+    const skip = (page - 1) * limit;
+
+    const [items, total] = await Promise.all([
+      this.repoModel
+        .find(filter)
+        .sort({ repoUpdatedAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean()
+        .exec(),
+      this.repoModel.countDocuments(filter),
+    ]);
+
+    return {
+      items: items.map((r) => ({
+        ...r,
+        id: r._id.toString(),
+        repoCreatedAt: r.repoCreatedAt.toISOString(),
+        repoUpdatedAt: r.repoUpdatedAt.toISOString(),
+      })),
+      total,
+      page,
+      limit,
+    };
+  }
+
+  async getRepositoryDetail(userId: string, repoId: string) {
+    if (!Types.ObjectId.isValid(repoId)) {
+      throw new NotFoundException('Repository not found');
+    }
+    const userObjId = new Types.ObjectId(userId);
+    const repoObjId = new Types.ObjectId(repoId);
+
+    const repo = await this.repoModel
+      .findOne({ _id: repoObjId, userId: userObjId })
+      .lean()
+      .exec();
+    if (!repo) {
+      throw new NotFoundException('Repository not found');
+    }
+
+    const [commits, issues, pullRequests, releases] = await Promise.all([
+      this.commitModel
+        .find({ userId: userObjId, repositoryId: repoObjId })
+        .sort({ committedAt: -1 })
+        .limit(50)
+        .lean()
+        .exec(),
+      this.issueModel
+        .find({ userId: userObjId, repositoryId: repoObjId })
+        .sort({ openedAt: -1 })
+        .limit(50)
+        .lean()
+        .exec(),
+      this.prModel
+        .find({ userId: userObjId, repositoryId: repoObjId })
+        .sort({ openedAt: -1 })
+        .limit(50)
+        .lean()
+        .exec(),
+      this.releaseModel
+        .find({ userId: userObjId, repositoryId: repoObjId })
+        .sort({ publishedAt: -1 })
+        .limit(20)
+        .lean()
+        .exec(),
+    ]);
+
+    return {
+      repository: {
+        ...repo,
+        id: repo._id.toString(),
+      },
+      commits,
+      issues,
+      pullRequests,
+      releases,
+    };
+  }
+
+  async updateRepositoryTechnologies(
+    userId: string,
+    repoId: string,
+    technologies: string[],
+  ) {
+    const repo = await this.repoModel.findOneAndUpdate(
+      { _id: new Types.ObjectId(repoId), userId: new Types.ObjectId(userId) },
+      { $set: { technologies } },
+      { new: true },
+    );
+    if (!repo) throw new NotFoundException('Repository not found');
+    return repo;
+  }
+
+  async listCommits(userId: string, limit = 50) {
+    const items = await this.commitModel
+      .find({ userId: new Types.ObjectId(userId) })
+      .sort({ committedAt: -1 })
+      .limit(Math.min(200, limit))
+      .lean()
+      .exec();
+    return items.map((c) => ({
+      ...c,
+      id: c._id.toString(),
+      repositoryId: c.repositoryId.toString(),
+      committedAt: c.committedAt.toISOString(),
+    }));
+  }
+
+  async listIssues(userId: string, status?: string) {
+    const filter: Record<string, unknown> = { userId: new Types.ObjectId(userId) };
+    if (status) filter.status = status;
+    const items = await this.issueModel
+      .find(filter)
+      .sort({ openedAt: -1 })
+      .limit(100)
+      .lean()
+      .exec();
+    return items.map((i) => ({
+      ...i,
+      id: i._id.toString(),
+      repositoryId: i.repositoryId.toString(),
+      openedAt: i.openedAt.toISOString(),
+      closedAt: i.closedAt ? i.closedAt.toISOString() : null,
+    }));
+  }
+
+  async listPullRequests(userId: string, status?: string) {
+    const filter: Record<string, unknown> = { userId: new Types.ObjectId(userId) };
+    if (status) filter.status = status;
+    const items = await this.prModel
+      .find(filter)
+      .sort({ openedAt: -1 })
+      .limit(100)
+      .lean()
+      .exec();
+    return items.map((pr) => ({
+      ...pr,
+      id: pr._id.toString(),
+      repositoryId: pr.repositoryId.toString(),
+      openedAt: pr.openedAt.toISOString(),
+      closedAt: pr.closedAt ? pr.closedAt.toISOString() : null,
+      mergedAt: pr.mergedAt ? pr.mergedAt.toISOString() : null,
+    }));
+  }
+
+  async getActivitiesSummary(userId: string) {
+    const userObjId = new Types.ObjectId(userId);
+    const [
+      totalRepositories,
+      totalCommits,
+      totalIssuesCreated,
+      totalIssuesClosed,
+      totalPrsOpened,
+      totalPrsMerged,
+      totalReviews,
+      recentCommits,
+    ] = await Promise.all([
+      this.repoModel.countDocuments({ userId: userObjId }),
+      this.commitModel.countDocuments({ userId: userObjId }),
+      this.issueModel.countDocuments({ userId: userObjId }),
+      this.issueModel.countDocuments({ userId: userObjId, status: 'closed' }),
+      this.prModel.countDocuments({ userId: userObjId }),
+      this.prModel.countDocuments({ userId: userObjId, status: 'merged' }),
+      this.reviewModel.countDocuments({ userId: userObjId }),
+      this.commitModel
+        .find({ userId: userObjId })
+        .sort({ committedAt: -1 })
+        .limit(365)
+        .select('committedAt')
+        .lean()
+        .exec(),
+    ]);
+
+    // Build daily contribution heatmap map (YYYY-MM-DD -> count)
+    const heatmap: Record<string, number> = {};
+    for (const c of recentCommits) {
+      const dayKey = c.committedAt.toISOString().slice(0, 10);
+      heatmap[dayKey] = (heatmap[dayKey] ?? 0) + 1;
+    }
+
+    return {
+      totalRepositories,
+      totalCommits,
+      totalContributions:
+        totalCommits + totalIssuesCreated + totalPrsOpened + totalReviews,
+      totalIssuesCreated,
+      totalIssuesClosed,
+      totalPrsOpened,
+      totalPrsMerged,
+      totalReviews,
+      activeDevelopmentDays: Object.keys(heatmap).length,
+      heatmap,
+    };
+  }
+
+  async handleWebhookEvent(
+    eventType: string,
+    payload: Record<string, unknown>,
+  ): Promise<{ accepted: boolean; eventType: string }> {
+    const sender = payload.sender as { id?: number; login?: string } | undefined;
+    if (!sender?.id) {
+      return { accepted: false, eventType };
+    }
+
+    const account = await this.githubAccountModel
+      .findOne({ githubUserId: String(sender.id), isActive: true })
+      .exec();
+
+    if (!account) {
+      return { accepted: false, eventType };
+    }
+
+    // Record idempotent activity event 24/7 regardless of working schedule
+    const deliveryId =
+      (payload.after as string) ??
+      `${eventType}:${Date.now()}`;
+    const repo = payload.repository as { full_name?: string; html_url?: string } | undefined;
+
+    await this.activityModel.updateOne(
+      { userId: account.userId, externalEventId: `webhook:${eventType}:${deliveryId}` },
+      {
+        $setOnInsert: {
+          userId: account.userId,
+          externalEventId: `webhook:${eventType}:${deliveryId}`,
+          source: 'github',
+          type: eventType,
+          title: `GitHub ${eventType} event`,
+          subtitle: repo?.full_name,
+          repositoryName: repo?.full_name,
+          url: repo?.html_url,
+          occurredAt: new Date(),
+        },
+      },
+      { upsert: true },
+    );
+
+    return { accepted: true, eventType };
+  }
+}
