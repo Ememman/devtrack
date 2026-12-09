@@ -11,6 +11,8 @@ import { DEFAULT_TIMEZONE } from '@devtrack/shared-utils';
 import * as bcrypt from 'bcryptjs';
 import { createHash } from 'crypto';
 import { Model, Types } from 'mongoose';
+import { encryptSecret } from '../common/crypto.util';
+import { GitHubAccount, GitHubAccountDocument } from '../schemas/github.schemas';
 import { Session, SessionDocument } from '../schemas/session.schema';
 import { UserDocument } from '../schemas/user.schema';
 import { UsersService } from '../users/users.service';
@@ -29,6 +31,8 @@ export class AuthService {
     private readonly configService: ConfigService,
     @InjectModel(Session.name)
     private readonly sessionModel: Model<SessionDocument>,
+    @InjectModel(GitHubAccount.name)
+    private readonly githubAccountModel?: Model<GitHubAccountDocument>,
   ) {}
 
   async register(
@@ -67,7 +71,7 @@ export class AuthService {
     meta?: { userAgent?: string; ipAddress?: string },
   ): Promise<AuthResponse> {
     const user = await this.usersService.findByEmailWithPassword(dto.email);
-    if (!user || !user.isActive) {
+    if (!user || !user.isActive || !user.passwordHash) {
       throw new UnauthorizedException('Invalid email or password');
     }
 
@@ -167,6 +171,214 @@ export class AuthService {
       throw new UnauthorizedException('User not found');
     }
     return this.usersService.toUserProfile(user);
+  }
+
+  getGoogleAuthUrl(): string | null {
+    const clientId = this.configService.get<string>('GOOGLE_CLIENT_ID');
+    const redirectUri = this.configService.get<string>(
+      'GOOGLE_CALLBACK_URL',
+      'http://localhost:4000/api/v1/auth/google/callback',
+    );
+    if (!clientId) return null;
+
+    const params = new URLSearchParams({
+      client_id: clientId,
+      redirect_uri: redirectUri,
+      response_type: 'code',
+      scope: 'openid email profile',
+      access_type: 'offline',
+      prompt: 'select_account',
+    });
+    return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
+  }
+
+  async handleGoogleCallback(
+    code: string,
+    meta?: { userAgent?: string; ipAddress?: string },
+  ): Promise<AuthResponse> {
+    const clientId = this.configService.get<string>('GOOGLE_CLIENT_ID');
+    const clientSecret = this.configService.get<string>('GOOGLE_CLIENT_SECRET');
+    const redirectUri = this.configService.get<string>(
+      'GOOGLE_CALLBACK_URL',
+      'http://localhost:4000/api/v1/auth/google/callback',
+    );
+
+    if (!clientId || !clientSecret) {
+      throw new UnauthorizedException('Google OAuth is not configured on the server');
+    }
+
+    const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        code,
+        client_id: clientId,
+        client_secret: clientSecret,
+        redirect_uri: redirectUri,
+        grant_type: 'authorization_code',
+      }),
+    });
+
+    if (!tokenRes.ok) {
+      throw new UnauthorizedException('Failed to exchange Google OAuth code');
+    }
+
+    const tokenData = (await tokenRes.json()) as { access_token?: string };
+    if (!tokenData.access_token) {
+      throw new UnauthorizedException('Google did not return an access token');
+    }
+
+    const profileRes = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+      headers: { Authorization: `Bearer ${tokenData.access_token}` },
+    });
+
+    if (!profileRes.ok) {
+      throw new UnauthorizedException('Failed to fetch Google user profile');
+    }
+
+    const profile = (await profileRes.json()) as {
+      id: string;
+      email: string;
+      name?: string;
+      picture?: string;
+    };
+
+    const user = await this.usersService.findOrCreateOAuthUser({
+      provider: 'google',
+      providerId: profile.id,
+      email: profile.email,
+      name: profile.name ?? profile.email.split('@')[0],
+      preferredUsername: profile.email.split('@')[0],
+      avatarUrl: profile.picture,
+    });
+
+    const tokens = await this.issueSessionTokens(user, meta);
+    return { user: this.usersService.toUserProfile(user), tokens };
+  }
+
+  getGitHubAuthUrl(): string | null {
+    const clientId = this.configService.get<string>('GITHUB_CLIENT_ID');
+    const redirectUri = this.configService.get<string>(
+      'GITHUB_CALLBACK_URL',
+      'http://localhost:4000/api/v1/auth/github/callback',
+    );
+    if (!clientId) return null;
+
+    const params = new URLSearchParams({
+      client_id: clientId,
+      redirect_uri: redirectUri,
+      scope: 'read:user user:email repo',
+    });
+    return `https://github.com/login/oauth/authorize?${params.toString()}`;
+  }
+
+  async handleGitHubCallback(
+    code: string,
+    meta?: { userAgent?: string; ipAddress?: string },
+  ): Promise<AuthResponse> {
+    const clientId = this.configService.get<string>('GITHUB_CLIENT_ID');
+    const clientSecret = this.configService.get<string>('GITHUB_CLIENT_SECRET');
+    const redirectUri = this.configService.get<string>(
+      'GITHUB_CALLBACK_URL',
+      'http://localhost:4000/api/v1/auth/github/callback',
+    );
+
+    if (!clientId || !clientSecret) {
+      throw new UnauthorizedException('GitHub OAuth is not configured on the server');
+    }
+
+    const tokenRes = await fetch('https://github.com/login/oauth/access_token', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        client_id: clientId,
+        client_secret: clientSecret,
+        code,
+        redirect_uri: redirectUri,
+      }),
+    });
+
+    const tokenData = (await tokenRes.json()) as { access_token?: string };
+    if (!tokenData.access_token) {
+      throw new UnauthorizedException('Failed to exchange GitHub OAuth code');
+    }
+
+    const ghHeaders = {
+      Authorization: `Bearer ${tokenData.access_token}`,
+      Accept: 'application/vnd.github+json',
+      'User-Agent': 'DevTrack-App',
+    };
+
+    const userRes = await fetch('https://api.github.com/user', { headers: ghHeaders });
+    if (!userRes.ok) {
+      throw new UnauthorizedException('Failed to fetch GitHub user profile');
+    }
+    const ghUser = (await userRes.json()) as {
+      id: number;
+      login: string;
+      name?: string;
+      email?: string | null;
+      avatar_url?: string;
+      html_url?: string;
+      public_repos?: number;
+    };
+
+    let email = ghUser.email;
+    if (!email) {
+      const emailsRes = await fetch('https://api.github.com/user/emails', {
+        headers: ghHeaders,
+      });
+      if (emailsRes.ok) {
+        const emails = (await emailsRes.json()) as Array<{
+          email: string;
+          primary: boolean;
+          verified: boolean;
+        }>;
+        email =
+          emails.find((e) => e.primary && e.verified)?.email ??
+          emails.find((e) => e.verified)?.email ??
+          emails[0]?.email;
+      }
+    }
+
+    const user = await this.usersService.findOrCreateOAuthUser({
+      provider: 'github',
+      providerId: String(ghUser.id),
+      email: email ?? `${ghUser.login}@users.noreply.github.com`,
+      name: ghUser.name ?? ghUser.login,
+      preferredUsername: ghUser.login,
+      avatarUrl: ghUser.avatar_url,
+    });
+
+    // Automatically store encrypted GitHub token so 24/7 GitHub sync works immediately!
+    if (this.githubAccountModel) {
+      const encKey =
+        this.configService.get<string>('ENCRYPTION_KEY') ??
+        this.configService.getOrThrow<string>('JWT_ACCESS_SECRET');
+      await this.githubAccountModel.findOneAndUpdate(
+        { userId: user._id },
+        {
+          $set: {
+            userId: user._id,
+            githubUserId: String(ghUser.id),
+            username: ghUser.login,
+            name: ghUser.name ?? ghUser.login,
+            avatarUrl: ghUser.avatar_url,
+            profileUrl: ghUser.html_url,
+            publicRepos: ghUser.public_repos ?? 0,
+            encryptedAccessToken: encryptSecret(tokenData.access_token, encKey),
+            isActive: true,
+          },
+        },
+        { upsert: true },
+      );
+    }
+
+    const tokens = await this.issueSessionTokens(user, meta);
+    return { user: this.usersService.toUserProfile(user), tokens };
   }
 
   private async issueSessionTokens(

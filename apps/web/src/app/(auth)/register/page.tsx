@@ -9,6 +9,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { DevTrackLogo } from '@/components/shared/devtrack-logo';
+import { OAuthButtons } from '@/components/shared/oauth-buttons';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -78,6 +79,8 @@ export default function RegisterPage() {
               <span>{serverError}</span>
             </div>
           ) : null}
+
+          <OAuthButtons />
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">

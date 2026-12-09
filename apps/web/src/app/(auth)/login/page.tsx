@@ -4,10 +4,11 @@ import { loginSchema, type LoginInput } from '@devtrack/validation';
 import { CircleExclamation } from '@gravity-ui/icons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { DevTrackLogo } from '@/components/shared/devtrack-logo';
+import { OAuthButtons } from '@/components/shared/oauth-buttons';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -22,10 +23,16 @@ import { Label } from '@/components/ui/label';
 import { useAuth } from '@/hooks/use-auth';
 import { ApiClientError } from '@/lib/api-client';
 
-export default function LoginPage() {
+function LoginFormContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { login } = useAuth();
   const [serverError, setServerError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const oauthErr = searchParams.get('error');
+    if (oauthErr) setServerError(oauthErr);
+  }, [searchParams]);
 
   const {
     register,
@@ -70,6 +77,8 @@ export default function LoginPage() {
               <span>{serverError}</span>
             </div>
           ) : null}
+
+          <OAuthButtons />
 
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
@@ -116,5 +125,13 @@ export default function LoginPage() {
         </CardFooter>
       </form>
     </Card>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginFormContent />
+    </Suspense>
   );
 }

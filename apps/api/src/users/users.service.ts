@@ -67,6 +67,81 @@ export class UsersService {
     return user;
   }
 
+  async findOrCreateOAuthUser(params: {
+    provider: 'google' | 'github';
+    providerId: string;
+    email: string;
+    name: string;
+    preferredUsername: string;
+    avatarUrl?: string;
+  }): Promise<UserDocument> {
+    const normalizedEmail = params.email.toLowerCase().trim();
+    const providerField = params.provider === 'google' ? 'googleId' : 'githubId';
+
+    let user = await this.userModel
+      .findOne({
+        $or: [{ [providerField]: params.providerId }, { email: normalizedEmail }],
+      })
+      .exec();
+
+    if (user) {
+      let modified = false;
+      if (!user[providerField]) {
+        user[providerField] = params.providerId;
+        modified = true;
+      }
+      if (!user.authProviders.includes(params.provider)) {
+        user.authProviders.push(params.provider);
+        modified = true;
+      }
+      if (params.avatarUrl && !user.avatarUrl) {
+        user.avatarUrl = params.avatarUrl;
+        modified = true;
+      }
+      if (params.provider === 'github' && !user.githubConnected) {
+        user.githubConnected = true;
+        modified = true;
+      }
+      user.lastLoginAt = new Date();
+      if (modified) {
+        await user.save();
+      } else {
+        await this.markLastLogin(user._id);
+      }
+      return user;
+    }
+
+    // Generate a unique username if preferredUsername is already taken
+    const baseUsername =
+      params.preferredUsername
+        .replace(/[^a-zA-Z0-9_-]/g, '')
+        .slice(0, 22) || 'developer';
+    let candidate = baseUsername;
+    let suffix = 1;
+    while (await this.userModel.exists({ username: candidate })) {
+      candidate = `${baseUsername}${suffix++}`;
+    }
+
+    user = await this.userModel.create({
+      name: params.name.trim() || candidate,
+      username: candidate,
+      email: normalizedEmail,
+      avatarUrl: params.avatarUrl,
+      timezone: 'Asia/Manila',
+      githubConnected: params.provider === 'github',
+      [providerField]: params.providerId,
+      authProviders: [params.provider],
+      lastLoginAt: new Date(),
+    });
+
+    await this.preferenceModel.create({
+      userId: user._id,
+      timezone: 'Asia/Manila',
+    });
+
+    return user;
+  }
+
   async markLastLogin(userId: Types.ObjectId): Promise<void> {
     await this.userModel
       .updateOne({ _id: userId }, { $set: { lastLoginAt: new Date() } })
