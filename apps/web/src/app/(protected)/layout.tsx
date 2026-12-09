@@ -26,17 +26,18 @@ export default function ProtectedLayout({ children }: { children: ReactNode }) {
 
   return (
     <AuthGuard>
-      <div className="flex min-h-screen bg-background text-foreground">
+      {/* Full-viewport locked shell: Sidebar & Header stay permanently pinned; only <main> scrolls */}
+      <div className="flex h-screen w-screen overflow-hidden bg-background text-foreground">
         <AppSidebar
           mobileOpen={mobileOpen}
           onCloseMobile={() => setMobileOpen(false)}
         />
-        <div className="flex flex-1 flex-col overflow-x-hidden">
+        <div className="relative z-10 flex min-w-0 flex-1 flex-col overflow-hidden">
           <AppHeader
             onOpenMobileMenu={() => setMobileOpen(true)}
             onOpenCommandPalette={() => setCommandOpen(true)}
           />
-          <main className="flex-1 p-4 sm:p-6">
+          <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6">
             <motion.div
               key={pathname}
               initial={{ opacity: 0, y: 6 }}

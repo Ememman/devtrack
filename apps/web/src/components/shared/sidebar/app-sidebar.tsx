@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  ArrowsRotateRight,
   BookOpen,
   Bug,
   ChartColumn,
@@ -24,6 +25,7 @@ import {
   TargetDart,
   Xmark,
 } from '@gravity-ui/icons';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -32,6 +34,7 @@ import { DevTrackLogo } from '@/components/shared/devtrack-logo';
 import { Button } from '@/components/ui/button';
 import { NAVIGATION_GROUPS } from '@/constants/navigation';
 import { cn } from '@/lib/utils';
+import { devtrackService } from '@/services/devtrack.service';
 
 type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -66,12 +69,18 @@ interface AppSidebarProps {
 
 export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProps) {
   const pathname = usePathname();
+  const queryClient = useQueryClient();
   const [collapsed, setCollapsed] = useState(false);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
     overview: true,
     github: true,
     journey: true,
     wrapped: true,
+  });
+
+  const syncMutation = useMutation({
+    mutationFn: () => devtrackService.syncGitHub(),
+    onSuccess: () => void queryClient.invalidateQueries(),
   });
 
   useEffect(() => {
@@ -148,14 +157,14 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
           ) : null}
         </div>
 
-        {/* Floating Collapse Button on right edge (desktop only) */}
+        {/* Floating Collapse Button on right edge — elevated z-40 so it never clips under header */}
         {!isMobileDrawer ? (
           <button
             type="button"
             onClick={toggleCollapsed}
             aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="absolute top-5 -right-3.5 z-30 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-border bg-elevated text-muted-foreground shadow-md transition-all hover:border-primary/60 hover:bg-card hover:text-primary"
+            className="absolute top-4.5 -right-3.5 z-40 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-border bg-card text-muted-foreground shadow-lg transition-all hover:border-primary hover:bg-primary hover:text-primary-foreground"
           >
             <motion.span
               animate={{ rotate: isCollapsed ? 180 : 0 }}
@@ -316,6 +325,67 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
             );
           })}
         </nav>
+
+        {/* Sticky Sidebar Footer — eliminates dead space & provides 1-click Focus + GitHub Sync */}
+        <div className="mt-auto shrink-0 border-t border-border p-3">
+          {isCollapsed ? (
+            <div className="flex flex-col items-center gap-2">
+              <Link
+                href="/focus-sessions"
+                title="Start Focus Session"
+                className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/15 text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
+              >
+                <Stopwatch className="h-4 w-4" />
+              </Link>
+              <button
+                type="button"
+                title="Sync GitHub Now"
+                onClick={() => syncMutation.mutate()}
+                disabled={syncMutation.isPending}
+                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-border bg-elevated text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
+              >
+                <ArrowsRotateRight
+                  className={cn('h-4 w-4', syncMutation.isPending && 'animate-spin')}
+                />
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-2 rounded-xl border border-border bg-elevated/60 p-3">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-semibold text-foreground">
+                  Quick Actions
+                </span>
+                <span className="font-mono text-[10px] text-muted-foreground">
+                  Asia/Manila
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                <Link
+                  href="/focus-sessions"
+                  onClick={onCloseMobile}
+                  className="flex items-center justify-center gap-1.5 rounded-lg bg-primary px-2.5 py-1.5 text-[11px] font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-primary-hover"
+                >
+                  <Stopwatch className="h-3.5 w-3.5" />
+                  Focus
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => syncMutation.mutate()}
+                  disabled={syncMutation.isPending}
+                  className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-[11px] font-medium text-foreground transition-colors hover:border-primary/50 hover:bg-elevated disabled:opacity-50"
+                >
+                  <ArrowsRotateRight
+                    className={cn(
+                      'h-3.5 w-3.5 text-primary',
+                      syncMutation.isPending && 'animate-spin',
+                    )}
+                  />
+                  {syncMutation.isPending ? 'Syncing' : 'Sync GH'}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     );
   };
@@ -326,9 +396,9 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
         initial={false}
         animate={{ width: collapsed ? 74 : 264 }}
         transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-        className="relative hidden shrink-0 border-r border-border lg:block"
+        className="relative z-30 hidden h-screen shrink-0 border-r border-border lg:block"
       >
-        <div className="sticky top-0 h-screen">{renderSidebarBody(false)}</div>
+        {renderSidebarBody(false)}
       </motion.aside>
 
       <AnimatePresence>
