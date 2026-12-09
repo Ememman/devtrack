@@ -1,65 +1,95 @@
 @import "tailwindcss";
+@import "react-loading-skeleton/dist/skeleton.css";
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--foreground);
+  --color-elevated: var(--elevated-surface);
   --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-subtle: var(--primary-subtle);
   --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
+  --color-secondary: var(--elevated-surface);
+  --color-secondary-foreground: var(--foreground);
+  --color-muted: var(--elevated-surface);
+  --color-muted-foreground: var(--text-secondary);
+  --color-accent: var(--elevated-surface);
+  --color-accent-foreground: var(--foreground);
+  --color-destructive: var(--danger);
+  --color-destructive-foreground: #ffffff;
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
   --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
+  --color-input: var(--border);
+  --color-ring: var(--primary);
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
+/* ==========================================================================
+   Obsidian Ember — Light Mode Tokens (default root)
+   ========================================================================== */
 :root {
-  --background: #fafafa;
-  --foreground: #09090b;
-  --card: #ffffff;
-  --card-foreground: #09090b;
-  --primary: #0284c7;
-  --primary-foreground: #f8fafc;
-  --secondary: #f4f4f5;
-  --secondary-foreground: #18181b;
-  --muted: #f4f4f5;
-  --muted-foreground: #71717a;
-  --accent: #f4f4f5;
-  --accent-foreground: #18181b;
-  --destructive: #e11d48;
-  --destructive-foreground: #fff1f2;
-  --border: #e4e4e7;
-  --input: #d4d4d8;
-  --ring: #0284c7;
+  --background: #F8F9FB;
+  --surface: #FFFFFF;
+  --elevated-surface: #F0F1F4;
+  --primary: #E85D26;
+  --primary-hover: #D94D1B;
+  --primary-subtle: #FCE9DF;
+  --primary-foreground: #FFFFFF;
+  --foreground: #20242B;
+  --text-secondary: #68707D;
+  --border: #E1E4E9;
+  --success: #159B66;
+  --danger: #DC4545;
+  --warning: #B98216;
+  --info: #3478D4;
+
+  /* Activity Classification Tokens */
+  --activity-productive: #35C98A;
+  --activity-distracting: #F06464;
+  --activity-neutral: #60A5FA;
+  --activity-idle: #F5B942;
+  --activity-background: #A78BFA;
+
+  /* Skeleton Tokens */
+  --skeleton-base: #E7E9EE;
+  --skeleton-highlight: #F4F5F8;
 }
 
+/* ==========================================================================
+   Obsidian Ember — Dark Mode Tokens
+   ========================================================================== */
 .dark {
-  --background: #09090b;
-  --foreground: #fafafa;
-  --card: #111115;
-  --card-foreground: #fafafa;
-  --primary: #38bdf8;
-  --primary-foreground: #09090b;
-  --secondary: #1c1c22;
-  --secondary-foreground: #fafafa;
-  --muted: #18181d;
-  --muted-foreground: #a1a1aa;
-  --accent: #1e1e26;
-  --accent-foreground: #fafafa;
-  --destructive: #f43f5e;
-  --destructive-foreground: #fafafa;
-  --border: #27272f;
-  --input: #27272f;
-  --ring: #38bdf8;
+  --background: #111318;
+  --surface: #191D24;
+  --elevated-surface: #232832;
+  --primary: #FF7133;
+  --primary-hover: #FF8957;
+  --primary-subtle: #7C2D12;
+  --primary-foreground: #FFFFFF;
+  --foreground: #F5F5F5;
+  --text-secondary: #A0A6B2;
+  --border: #303641;
+  --success: #35C98A;
+  --danger: #F06464;
+  --warning: #F5B942;
+  --info: #60A5FA;
+
+  /* Activity Classification Tokens */
+  --activity-productive: #35C98A;
+  --activity-distracting: #F06464;
+  --activity-neutral: #60A5FA;
+  --activity-idle: #F5B942;
+  --activity-background: #A78BFA;
+
+  /* Skeleton Tokens */
+  --skeleton-base: #232832;
+  --skeleton-highlight: #303641;
 }
 
 * {

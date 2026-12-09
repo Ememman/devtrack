@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { RefreshCw } from 'lucide-react';
+import { ArrowsRotateRight } from '@gravity-ui/icons';
 import { useState } from 'react';
 import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
 import { PageHeader } from '@/components/shared/page-header';
@@ -43,7 +43,7 @@ export default function YearlyWrappedPage() {
               onClick={() => void refetch()}
               disabled={isFetching}
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`} />
+              <ArrowsRotateRight className={`h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`} />
               Refresh
             </Button>
           </div>

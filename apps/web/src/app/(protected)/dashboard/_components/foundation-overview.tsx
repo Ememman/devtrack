@@ -1,16 +1,16 @@
 'use client';
 
 import { formatDurationSeconds } from '@devtrack/shared-utils';
-import { useQuery } from '@tanstack/react-query';
 import {
+  Bulb,
   Clock,
-  FolderGit2,
-  GitCommitHorizontal,
-  GitPullRequest,
-  Laptop,
-  Lightbulb,
-  ShieldAlert,
-} from 'lucide-react';
+  CodeCommitHorizontal,
+  CodePullRequest,
+  Display,
+  FolderCode,
+  ShieldExclamation,
+} from '@gravity-ui/icons';
+import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { ActivityHeatmap } from '@/components/shared/activity-heatmap';
 import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
@@ -44,11 +44,17 @@ export function FoundationOverview() {
 
   if (ghLoading || prodLoading) {
     return (
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <LoadingSkeleton className="h-28" />
-        <LoadingSkeleton className="h-28" />
-        <LoadingSkeleton className="h-28" />
-        <LoadingSkeleton className="h-28" />
+      <div className="space-y-6">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <LoadingSkeleton className="h-28" />
+          <LoadingSkeleton className="h-28" />
+          <LoadingSkeleton className="h-28" />
+          <LoadingSkeleton className="h-28" />
+        </div>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <LoadingSkeleton className="h-56 lg:col-span-2" />
+          <LoadingSkeleton className="h-56" />
+        </div>
       </div>
     );
   }
@@ -60,35 +66,35 @@ export function FoundationOverview() {
           title="GitHub Repositories"
           value={String(ghSummary?.totalRepositories ?? 0)}
           subtitle={`${ghSummary?.activeDevelopmentDays ?? 0} active dev days`}
-          icon={<FolderGit2 className="h-4 w-4" />}
-          accentClassName="text-sky-400"
+          icon={<FolderCode className="h-4 w-4" />}
+          accentClassName="text-[color:var(--info)]"
         />
         <StatisticCard
           title="Tracked Commits"
           value={String(ghSummary?.totalCommits ?? 0)}
           subtitle={`${ghSummary?.totalContributions ?? 0} total contributions`}
-          icon={<GitCommitHorizontal className="h-4 w-4" />}
-          accentClassName="text-sky-400"
+          icon={<CodeCommitHorizontal className="h-4 w-4" />}
+          accentClassName="text-primary"
         />
         <StatisticCard
           title="Pull Requests Merged"
           value={String(ghSummary?.totalPrsMerged ?? 0)}
           subtitle={`${ghSummary?.totalPrsOpened ?? 0} opened · ${ghSummary?.totalIssuesClosed ?? 0} issues closed`}
-          icon={<GitPullRequest className="h-4 w-4" />}
-          accentClassName="text-purple-400"
+          icon={<CodePullRequest className="h-4 w-4" />}
+          accentClassName="text-[color:var(--activity-background)]"
         />
         <StatisticCard
           title="Today's Productivity"
           value={`${prodSummary?.productivityPercentage ?? 0}%`}
           subtitle={`${formatDurationSeconds(prodSummary?.productiveSeconds ?? 0)} productive · ${formatDurationSeconds(prodSummary?.distractingSeconds ?? 0)} distracting`}
-          icon={<Laptop className="h-4 w-4" />}
-          accentClassName="text-emerald-400"
+          icon={<Display className="h-4 w-4" />}
+          accentClassName="text-[color:var(--success)]"
         />
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Card className="border-border/70 bg-card/80 lg:col-span-2">
-          <CardHeader className="flex flex-row items-center justify-between">
+        <Card className="lg:col-span-2">
+          <CardHeader className="flex flex-row items-center justify-between gap-2">
             <div>
               <CardTitle>Contribution Heatmap (Last 90 Days)</CardTitle>
               <CardDescription>
@@ -104,10 +110,10 @@ export function FoundationOverview() {
           </CardContent>
         </Card>
 
-        <Card className="border-border/70 bg-card/80">
+        <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Lightbulb className="h-4 w-4 text-amber-400" />
+              <Bulb className="h-4 w-4 text-[color:var(--warning)]" />
               Developer Insights
             </CardTitle>
             <CardDescription>
@@ -119,7 +125,7 @@ export function FoundationOverview() {
               insights.slice(0, 4).map((item) => (
                 <div
                   key={item.id}
-                  className="rounded-lg border border-border/60 bg-background/60 p-3 text-xs"
+                  className="rounded-lg border border-border bg-elevated/60 p-3 text-xs"
                 >
                   <div className="mb-1 flex items-center justify-between gap-2">
                     <span className="font-medium text-foreground">{item.title}</span>
@@ -141,7 +147,7 @@ export function FoundationOverview() {
             ) : (
               <div className="rounded-lg border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
                 Connect GitHub or start the Electron desktop companion in{' '}
-                <Link href="/settings" className="text-sky-400 hover:underline">
+                <Link href="/settings" className="text-primary hover:underline">
                   Settings
                 </Link>{' '}
                 to generate verified insights.
@@ -152,16 +158,19 @@ export function FoundationOverview() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Card className="border-border/70 bg-card/80">
+        <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-sm">
-              <Clock className="h-4 w-4 text-amber-400" />
+              <Clock className="h-4 w-4 text-[color:var(--warning)]" />
               Today&apos;s Idle &amp; Background Audio
             </CardTitle>
           </CardHeader>
           <CardContent className="flex items-center justify-between text-xs text-muted-foreground">
             <span>
-              Idle: <strong className="text-foreground">{formatDurationSeconds(prodSummary?.idleSeconds ?? 0)}</strong>
+              Idle:{' '}
+              <strong className="text-foreground">
+                {formatDurationSeconds(prodSummary?.idleSeconds ?? 0)}
+              </strong>
             </span>
             <span>
               Background Audio (Spotify):{' '}
@@ -172,10 +181,10 @@ export function FoundationOverview() {
           </CardContent>
         </Card>
 
-        <Card className="border-border/70 bg-card/80">
+        <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-sm">
-              <ShieldAlert className="h-4 w-4 text-rose-400" />
+              <ShieldExclamation className="h-4 w-4 text-[color:var(--danger)]" />
               Distraction Summary (Today)
             </CardTitle>
           </CardHeader>

@@ -1,8 +1,14 @@
 'use client';
 
 import { formatDurationSeconds } from '@devtrack/shared-utils';
+import {
+  ChartColumn,
+  Clock,
+  Pulse,
+  Shuffle,
+  TriangleExclamation,
+} from '@gravity-ui/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Activity, AlertTriangle, Clock, Gauge, Shuffle } from 'lucide-react';
 import { useState } from 'react';
 import {
   Bar,
@@ -20,7 +26,13 @@ import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
 import { PageHeader } from '@/components/shared/page-header';
 import { StatisticCard } from '@/components/shared/statistic-card';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 import { devtrackService } from '@/services/devtrack.service';
 
 export default function ProductivityPage() {
@@ -38,10 +50,10 @@ export default function ProductivityPage() {
 
   const pieData = summary
     ? [
-        { name: 'Productive', value: Math.round(summary.productiveSeconds / 60), color: '#10b981' },
-        { name: 'Distracting', value: Math.round(summary.distractingSeconds / 60), color: '#f43f5e' },
-        { name: 'Neutral', value: Math.round(summary.neutralSeconds / 60), color: '#71717a' },
-        { name: 'Idle', value: Math.round(summary.idleSeconds / 60), color: '#f59e0b' },
+        { name: 'Productive', value: Math.round(summary.productiveSeconds / 60), color: '#35C98A' },
+        { name: 'Distracting', value: Math.round(summary.distractingSeconds / 60), color: '#F06464' },
+        { name: 'Neutral', value: Math.round(summary.neutralSeconds / 60), color: '#60A5FA' },
+        { name: 'Idle', value: Math.round(summary.idleSeconds / 60), color: '#F5B942' },
       ].filter((d) => d.value > 0)
     : [];
 
@@ -57,7 +69,7 @@ export default function ProductivityPage() {
         title="Productivity & Distraction Analytics"
         description="Calculated exclusively from foreground activity segments during scheduled hours. Idle time is never counted as productive or distracting."
         actions={
-          <div className="flex rounded-lg border border-border p-1">
+          <div className="flex rounded-lg border border-border bg-card p-1">
             {(['daily', 'weekly', 'monthly'] as const).map((p) => (
               <button
                 key={p}
@@ -90,38 +102,38 @@ export default function ProductivityPage() {
               title="Productivity Score"
               value={`${summary.productivityPercentage}%`}
               subtitle={summary.methodology}
-              icon={<Gauge className="h-4 w-4" />}
-              accentClassName="text-emerald-400"
+              icon={<ChartColumn className="h-4 w-4" />}
+              accentClassName="text-[color:var(--success)]"
             />
             <StatisticCard
               title="Productive Active"
               value={formatDurationSeconds(summary.productiveSeconds)}
               subtitle={`Longest session: ${formatDurationSeconds(summary.longestProductiveSessionSeconds)}`}
-              icon={<Activity className="h-4 w-4" />}
-              accentClassName="text-emerald-400"
+              icon={<Pulse className="h-4 w-4" />}
+              accentClassName="text-[color:var(--success)]"
             />
             <StatisticCard
               title="Distraction Time"
               value={formatDurationSeconds(summary.distractingSeconds)}
               subtitle={`${summary.distractionSessionsCount} sessions · avg ${formatDurationSeconds(summary.averageDistractionSeconds)}`}
-              icon={<AlertTriangle className="h-4 w-4" />}
-              accentClassName="text-rose-400"
+              icon={<TriangleExclamation className="h-4 w-4" />}
+              accentClassName="text-[color:var(--danger)]"
             />
             <StatisticCard
               title="App Switches & Idle"
               value={`${summary.totalSwitches} switches`}
               subtitle={`Idle: ${formatDurationSeconds(summary.idleSeconds)} · Prod→Dist: ${summary.productiveToDistractingSwitches}`}
               icon={<Shuffle className="h-4 w-4" />}
-              accentClassName="text-amber-400"
+              accentClassName="text-[color:var(--warning)]"
             />
           </div>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <Card className="border-border/70 bg-card/80">
+            <Card>
               <CardHeader>
                 <CardTitle>Time Distribution (Minutes)</CardTitle>
                 <CardDescription>
-                  Background audio ({formatDurationSeconds(summary.backgroundAudioSeconds)}) is tracked separately and never penalized.
+                  Background audio ({formatDurationSeconds(summary.backgroundAudioSeconds)}) is tracked separately (#A78BFA) and never penalized.
                 </CardDescription>
               </CardHeader>
               <CardContent className="h-64">
@@ -151,7 +163,7 @@ export default function ProductivityPage() {
               </CardContent>
             </Card>
 
-            <Card className="border-border/70 bg-card/80">
+            <Card>
               <CardHeader>
                 <CardTitle>Top Applications &amp; Websites (Minutes)</CardTitle>
                 <CardDescription>
@@ -166,11 +178,11 @@ export default function ProductivityPage() {
                 ) : (
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={topAppsChart}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#27272f" />
-                      <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#a1a1aa' }} />
-                      <YAxis tick={{ fontSize: 11, fill: '#a1a1aa' }} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                      <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'var(--text-secondary)' }} />
+                      <YAxis tick={{ fontSize: 11, fill: 'var(--text-secondary)' }} />
                       <Tooltip />
-                      <Bar dataKey="minutes" fill="#38bdf8" radius={[6, 6, 0, 0]} />
+                      <Bar dataKey="minutes" fill="var(--primary)" radius={[6, 6, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 )}
@@ -178,10 +190,10 @@ export default function ProductivityPage() {
             </Card>
           </div>
 
-          <Card className="border-border/70 bg-card/80">
+          <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Clock className="h-4 w-4 text-sky-400" />
+                <Clock className="h-4 w-4 text-primary" />
                 Application Usage Breakdown
               </CardTitle>
             </CardHeader>
@@ -189,7 +201,7 @@ export default function ProductivityPage() {
               {!apps || apps.length === 0 ? (
                 <p className="text-xs text-muted-foreground">No tracked application usage yet.</p>
               ) : (
-                <div className="divide-y divide-border/50 text-xs">
+                <div className="divide-y divide-border text-xs">
                   {apps.map((app) => (
                     <div key={`${app.source}-${app.name}`} className="flex items-center justify-between py-2.5">
                       <div className="flex items-center gap-2">
