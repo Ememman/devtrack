@@ -44,7 +44,7 @@ export default function ActivityPage() {
   });
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="w-full space-y-6">
       <PageHeader
         title="Daily Activity Timeline"
         description="Complete chronological stream combining all GitHub events, desktop activity, browser domains, journal entries, and focus sessions."

@@ -37,8 +37,21 @@ export class GitHubAccount {
   @Prop({ type: Date, default: null })
   lastSyncedAt!: Date | null;
 
+  @Prop({ type: Date, default: null })
+  githubJoinedAt!: Date | null;
+
+  @Prop({ type: [Number], default: [] })
+  contributionYears!: number[];
+
   @Prop({ type: Object, default: {} })
   contributionCalendar!: Record<string, number>;
+
+  /** Per-year exact GitHub GraphQL calendars: { "2026": { total: 412, days: { "2026-01-05": { count: 4, level: 2 } } } } */
+  @Prop({ type: Object, default: {} })
+  contributionsByYear!: Record<
+    string,
+    { total: number; days: Record<string, { count: number; level: number }> }
+  >;
 
   @Prop({ default: 0 })
   totalContributionsYear!: number;

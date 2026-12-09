@@ -20,6 +20,7 @@ import { ActivityHeatmap } from '@/components/shared/activity-heatmap';
 import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { HoverTooltip } from '@/components/ui/hover-tooltip';
 import {
   Card,
   CardContent,
@@ -339,14 +340,18 @@ export function FoundationOverview() {
             <CardContent className="space-y-2.5">
               <div className="grid grid-cols-13 gap-1.5">
                 {hourlyBuckets.map((b) => (
-                  <div
+                  <HoverTooltip
                     key={b.hour}
-                    title={`${formatHourLabel(b.hour)} — ${b.label}`}
-                    style={{ backgroundColor: b.color }}
-                    className={`h-14 rounded-lg border border-border/50 transition-transform hover:scale-[1.04] ${
-                      b.active ? 'opacity-95' : 'opacity-60'
-                    }`}
-                  />
+                    label={`${formatHourLabel(b.hour)} — ${b.label}`}
+                    className="w-full"
+                  >
+                    <div
+                      style={{ backgroundColor: b.color }}
+                      className={`h-14 w-full rounded-lg border border-border/50 transition-transform hover:scale-[1.04] ${
+                        b.active ? 'opacity-95' : 'opacity-60'
+                      }`}
+                    />
+                  </HoverTooltip>
                 ))}
               </div>
               <div className="grid grid-cols-13 text-center font-mono text-[10px] text-muted-foreground">
@@ -396,7 +401,7 @@ export function FoundationOverview() {
               )}
             </div>
 
-            <div className="space-y-2 border-t border-border pt-3 text-xs">
+            <div className="space-y-2 border-t border-primary/50 pt-3 text-xs">
               {categoryRows.map((row) => (
                 <div key={row.label} className="flex items-center justify-between">
                   <span className="flex items-center gap-2 text-muted-foreground">
@@ -554,7 +559,12 @@ export function FoundationOverview() {
             </Badge>
           </CardHeader>
           <CardContent>
-            <ActivityHeatmap data={ghSummary?.heatmap ?? {}} defaultRange="365d" />
+            <ActivityHeatmap
+              data={ghSummary?.heatmap ?? {}}
+              contributionsByYear={ghSummary?.contributionsByYear ?? {}}
+              contributionYears={ghSummary?.contributionYears ?? []}
+              githubJoinedAt={ghSummary?.githubJoinedAt ?? null}
+            />
           </CardContent>
         </Card>
 

@@ -29,7 +29,7 @@ export default function IssuesPage() {
   });
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="w-full space-y-6">
       <PageHeader
         title="Issues"
         description="Track issues created, assigned, commented on, and closed across all repositories."

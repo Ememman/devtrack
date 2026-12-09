@@ -78,7 +78,7 @@ export default function JournalPage() {
   });
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="w-full space-y-6">
       <PageHeader
         title="Developer Journal"
         description="Document what you learned, solved, built, and your goals for tomorrow."

@@ -63,7 +63,7 @@ export default function FocusSessionsPage() {
   const secs = String(remaining % 60).padStart(2, '0');
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="w-full space-y-6">
       <PageHeader
         title="Focus Sessions"
         description="Default 50-minute focus / 10-minute break sessions without penalizing legitimate dev tool switching."
