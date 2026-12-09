@@ -1,6 +1,6 @@
 'use client';
 
-import type { ActivityClassification } from '@devtrack/shared-types';
+import type { ActivityClassification, DailyScheduleWindow } from '@devtrack/shared-types';
 import {
   ArrowDownToLine,
   ArrowsRotateRight,
@@ -25,6 +25,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/hooks/use-auth';
+import { generateMultiavatarDataUri, resolveUserAvatar } from '@/lib/avatar';
 import { useTheme, type ThemePreference } from '@/providers/theme-provider';
 import { devtrackService } from '@/services/devtrack.service';
 
@@ -35,19 +36,15 @@ export default function SettingsPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [displayName, setDisplayName] = useState(user?.name ?? '');
   const [avatarUrl, setAvatarUrl] = useState(
-    user?.avatarUrl ??
-      (user?.username
-        ? `https://api.multiavatar.com/${encodeURIComponent(user.username)}.svg`
-        : ''),
+    resolveUserAvatar(user?.avatarUrl, user?.username ?? 'devtrack'),
   );
+  const [editableWindows, setEditableWindows] = useState<DailyScheduleWindow[]>([]);
+  const [idleMinutes, setIdleMinutes] = useState(5);
 
   useEffect(() => {
     if (user) {
       setDisplayName(user.name);
-      setAvatarUrl(
-        user.avatarUrl ||
-          `https://api.multiavatar.com/${encodeURIComponent(user.username)}.svg`,
-      );
+      setAvatarUrl(resolveUserAvatar(user.avatarUrl, user.username));
     }
   }, [user]);
 
@@ -65,7 +62,7 @@ export default function SettingsPage() {
 
   const handleRandomizeAvatar = () => {
     const seed = `devtrack-${Math.random().toString(36).slice(2, 10)}`;
-    setAvatarUrl(`https://api.multiavatar.com/${encodeURIComponent(seed)}.svg`);
+    setAvatarUrl(generateMultiavatarDataUri(seed));
   };
 
   const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -113,6 +110,25 @@ export default function SettingsPage() {
   const { data: schedule } = useQuery({
     queryKey: ['schedules'],
     queryFn: () => devtrackService.getSchedule(),
+  });
+
+  useEffect(() => {
+    if (schedule) {
+      setEditableWindows(schedule.windows);
+      setIdleMinutes(schedule.idleThresholdMinutes);
+    }
+  }, [schedule]);
+
+  const saveSchedule = useMutation({
+    mutationFn: () =>
+      devtrackService.updateSchedule({
+        idleThresholdMinutes: idleMinutes,
+        windows: editableWindows,
+      }),
+    onSuccess: () => {
+      setFeedback('Working schedule & idle threshold saved.');
+      void queryClient.invalidateQueries({ queryKey: ['schedules'] });
+    },
   });
 
   const { data: rules } = useQuery({
@@ -449,40 +465,105 @@ export default function SettingsPage() {
         </CardContent>
       </Card>
 
-      {/* Working Schedule */}
+      {/* Working Schedule Editor */}
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
           <div>
             <CardTitle>Desktop Working Schedule ({schedule?.timezone ?? 'Asia/Manila'})</CardTitle>
             <CardDescription>
-              Idle threshold: {schedule?.idleThresholdMinutes ?? 5} minutes. Applies only to desktop &amp; browser tracking.
+              Customize active days, working hours, and idle threshold. Applies only to desktop &amp; browser tracking (GitHub runs 24/7).
             </CardDescription>
           </div>
-          <Button type="button" size="sm" variant="outline" onClick={() => togglePause.mutate()}>
-            {schedule?.isPaused ? (
-              <>
-                <Play className="h-3.5 w-3.5" /> Resume Tracking
-              </>
-            ) : (
-              <>
-                <Pause className="h-3.5 w-3.5" /> Pause Tracking
-              </>
-            )}
-          </Button>
-        </CardHeader>
-        <CardContent className="divide-y divide-border text-xs">
-          {(schedule?.windows ?? []).map((w) => (
-            <div key={w.day} className="flex items-center justify-between py-2">
-              <span className="capitalize text-foreground">{w.day}</span>
-              {w.enabled ? (
-                <span className="font-mono text-[color:var(--success)]">
-                  {w.startTime} – {w.endTime}
-                </span>
+          <div className="flex items-center gap-2">
+            <Button type="button" size="sm" variant="outline" onClick={() => togglePause.mutate()}>
+              {schedule?.isPaused ? (
+                <>
+                  <Play className="h-3.5 w-3.5" /> Resume Tracking
+                </>
               ) : (
-                <Badge variant="neutral">Disabled</Badge>
+                <>
+                  <Pause className="h-3.5 w-3.5" /> Pause Tracking
+                </>
               )}
-            </div>
-          ))}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => saveSchedule.mutate()}
+              disabled={saveSchedule.isPending || editableWindows.length === 0}
+            >
+              {saveSchedule.isPending ? 'Saving...' : 'Save Schedule'}
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-elevated/50 p-3 text-xs">
+            <span className="font-medium text-foreground">Idle Detection Threshold (minutes):</span>
+            <Input
+              type="number"
+              min={1}
+              max={60}
+              value={idleMinutes}
+              onChange={(e) => setIdleMinutes(Math.max(1, Math.min(60, Number(e.target.value) || 5)))}
+              className="h-8 w-20 text-xs"
+            />
+            <span className="text-muted-foreground">
+              Idle time is never counted as productive or distracting.
+            </span>
+          </div>
+
+          <div className="divide-y divide-border text-xs">
+            {editableWindows.map((w, idx) => (
+              <div key={w.day} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                <label className="flex cursor-pointer items-center gap-2.5">
+                  <input
+                    type="checkbox"
+                    checked={w.enabled}
+                    onChange={(e) => {
+                      const next = [...editableWindows];
+                      next[idx] = {
+                        ...w,
+                        enabled: e.target.checked,
+                        startTime: e.target.checked ? w.startTime ?? '09:00' : null,
+                        endTime: e.target.checked ? w.endTime ?? '18:00' : null,
+                      };
+                      setEditableWindows(next);
+                    }}
+                    className="h-4 w-4 accent-[#FF7133]"
+                  />
+                  <span className="w-24 capitalize font-medium text-foreground">{w.day}</span>
+                </label>
+
+                {w.enabled ? (
+                  <div className="flex items-center gap-2">
+                    <Input
+                      type="time"
+                      value={w.startTime ?? '09:00'}
+                      onChange={(e) => {
+                        const next = [...editableWindows];
+                        next[idx] = { ...w, startTime: e.target.value };
+                        setEditableWindows(next);
+                      }}
+                      className="h-8 w-28 font-mono text-xs"
+                    />
+                    <span className="text-muted-foreground">to</span>
+                    <Input
+                      type="time"
+                      value={w.endTime ?? '18:00'}
+                      onChange={(e) => {
+                        const next = [...editableWindows];
+                        next[idx] = { ...w, endTime: e.target.value };
+                        setEditableWindows(next);
+                      }}
+                      className="h-8 w-28 font-mono text-xs"
+                    />
+                  </div>
+                ) : (
+                  <Badge variant="neutral">Disabled</Badge>
+                )}
+              </div>
+            ))}
+          </div>
         </CardContent>
       </Card>
 

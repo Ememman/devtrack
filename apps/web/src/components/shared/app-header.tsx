@@ -2,6 +2,7 @@
 
 import { Bars, Magnifier } from '@gravity-ui/icons';
 import { useQuery } from '@tanstack/react-query';
+import { NotificationsDropdown } from '@/components/shared/notifications-dropdown';
 import { ThemeToggle } from '@/components/shared/theme-toggle';
 import { TrackingStatusIndicator } from '@/components/shared/tracking-status-indicator';
 import { UserMenuDropdown } from '@/components/shared/user-menu-dropdown';
@@ -61,6 +62,7 @@ export function AppHeader({
             </kbd>
           </button>
         ) : null}
+        <NotificationsDropdown />
         <ThemeToggle />
         <UserMenuDropdown />
       </div>

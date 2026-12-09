@@ -15,6 +15,7 @@ import { DesktopTrackingModule } from './desktop-tracking/desktop-tracking.modul
 import { GitHubModule } from './github/github.module';
 import { HealthModule } from './health/health.module';
 import { JourneyModule } from './journey/journey.module';
+import { NotificationsModule } from './notifications/notifications.module';
 import { ProductivityModule } from './productivity/productivity.module';
 import { SettingsModule } from './settings/settings.module';
 import { UsersModule } from './users/users.module';
@@ -36,6 +37,7 @@ import { WrappedModule } from './wrapped/wrapped.module';
     ]),
     DatabaseModule,
     HealthModule,
+    NotificationsModule,
     UsersModule,
     AuthModule,
     GitHubModule,
