@@ -2,6 +2,7 @@
 
 import { formatDurationSeconds } from '@devtrack/shared-utils';
 import {
+  ArrowsRotateRight,
   Bulb,
   Clock,
   CodeCommitHorizontal,
@@ -10,7 +11,7 @@ import {
   FolderCode,
   ShieldExclamation,
 } from '@gravity-ui/icons';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { ActivityHeatmap } from '@/components/shared/activity-heatmap';
 import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
@@ -27,9 +28,18 @@ import {
 import { devtrackService } from '@/services/devtrack.service';
 
 export function FoundationOverview() {
+  const queryClient = useQueryClient();
+
   const { data: ghSummary, isLoading: ghLoading } = useQuery({
     queryKey: ['activities', 'summary'],
     queryFn: () => devtrackService.getActivitiesSummary(),
+  });
+
+  const syncMutation = useMutation({
+    mutationFn: () => devtrackService.syncGitHub(),
+    onSuccess: () => {
+      void queryClient.invalidateQueries();
+    },
   });
 
   const { data: prodSummary, isLoading: prodLoading } = useQuery({
@@ -96,17 +106,31 @@ export function FoundationOverview() {
         <Card className="lg:col-span-2">
           <CardHeader className="flex flex-row items-center justify-between gap-2">
             <div>
-              <CardTitle>Contribution Heatmap (Last 90 Days)</CardTitle>
+              <CardTitle>GitHub Contributions</CardTitle>
               <CardDescription>
-                24/7 GitHub activity collected independently of your working schedule
+                24/7 synced GitHub contribution graph
+                {ghSummary?.lastSyncedAt
+                  ? ` · Last synced ${new Date(ghSummary.lastSyncedAt).toLocaleString()}`
+                  : ''}
               </CardDescription>
             </div>
-            <Button asChild size="sm" variant="outline">
-              <Link href="/settings">Connect / Sync GitHub</Link>
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => syncMutation.mutate()}
+                disabled={syncMutation.isPending}
+              >
+                <ArrowsRotateRight
+                  className={`h-3.5 w-3.5 ${syncMutation.isPending ? 'animate-spin' : ''}`}
+                />
+                {syncMutation.isPending ? 'Syncing...' : 'Sync Now'}
+              </Button>
+            </div>
           </CardHeader>
           <CardContent>
-            <ActivityHeatmap data={ghSummary?.heatmap ?? {}} days={91} />
+            <ActivityHeatmap data={ghSummary?.heatmap ?? {}} defaultRange="365d" />
           </CardContent>
         </Card>
 

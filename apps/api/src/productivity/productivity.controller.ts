@@ -86,8 +86,17 @@ export class ProductivityController {
     @CurrentUser() user: AuthenticatedUser,
     @Query('date') date?: string,
     @Query('source') source?: string,
+    @Query('search') search?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
   ) {
-    return this.productivityService.getUnifiedTimeline(user.userId, date, source);
+    return this.productivityService.getUnifiedTimeline(user.userId, {
+      date,
+      source,
+      search,
+      page: page ? Number(page) : undefined,
+      limit: limit ? Number(limit) : undefined,
+    });
   }
 
   @Post('focus-sessions')

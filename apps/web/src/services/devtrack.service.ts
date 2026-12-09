@@ -19,6 +19,14 @@ import type {
 } from '@devtrack/shared-types';
 import { apiRequest } from '@/lib/api-client';
 
+export interface PaginatedResult<T> {
+  items: T[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
 export const devtrackService = {
   // GitHub
   getGitHubProfile: () => apiRequest<GitHubAccountInfo>('/github/profile'),
@@ -49,16 +57,22 @@ export const devtrackService = {
       totalPrsMerged: number;
       totalReviews: number;
       activeDevelopmentDays: number;
+      lastSyncedAt: string | null;
       heatmap: Record<string, number>;
     }>('/activities/summary'),
-  listRepositories: (params?: { search?: string; visibility?: string }) => {
+  listRepositories: (params?: {
+    search?: string;
+    visibility?: string;
+    page?: number;
+    limit?: number;
+  }) => {
     const qs = new URLSearchParams();
     if (params?.search) qs.set('search', params.search);
     if (params?.visibility) qs.set('visibility', params.visibility);
+    if (params?.page) qs.set('page', String(params.page));
+    if (params?.limit) qs.set('limit', String(params.limit));
     const suffix = qs.toString() ? `?${qs.toString()}` : '';
-    return apiRequest<{ items: RepositorySummary[]; total: number }>(
-      `/repositories${suffix}`,
-    );
+    return apiRequest<PaginatedResult<RepositorySummary>>(`/repositories${suffix}`);
   },
   getRepositoryDetail: (id: string) =>
     apiRequest<{
@@ -68,13 +82,37 @@ export const devtrackService = {
       pullRequests: PullRequestRecord[];
       releases: Array<{ id?: string; name: string; tagName: string; url: string; publishedAt: string }>;
     }>(`/repositories/${id}`),
-  listCommits: (limit = 100) => apiRequest<CommitRecord[]>(`/commits?limit=${limit}`),
-  listIssues: (status?: string) =>
-    apiRequest<IssueRecord[]>(`/issues${status ? `?status=${status}` : ''}`),
-  listPullRequests: (status?: string) =>
-    apiRequest<PullRequestRecord[]>(
-      `/pull-requests${status ? `?status=${status}` : ''}`,
-    ),
+  listCommits: (params?: { search?: string; page?: number; limit?: number }) => {
+    const qs = new URLSearchParams();
+    if (params?.search) qs.set('search', params.search);
+    if (params?.page) qs.set('page', String(params.page));
+    if (params?.limit) qs.set('limit', String(params.limit));
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return apiRequest<PaginatedResult<CommitRecord>>(`/commits${suffix}`);
+  },
+  listIssues: (params?: { search?: string; status?: string; page?: number; limit?: number }) => {
+    const qs = new URLSearchParams();
+    if (params?.search) qs.set('search', params.search);
+    if (params?.status) qs.set('status', params.status);
+    if (params?.page) qs.set('page', String(params.page));
+    if (params?.limit) qs.set('limit', String(params.limit));
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return apiRequest<PaginatedResult<IssueRecord>>(`/issues${suffix}`);
+  },
+  listPullRequests: (params?: {
+    search?: string;
+    status?: string;
+    page?: number;
+    limit?: number;
+  }) => {
+    const qs = new URLSearchParams();
+    if (params?.search) qs.set('search', params.search);
+    if (params?.status) qs.set('status', params.status);
+    if (params?.page) qs.set('page', String(params.page));
+    if (params?.limit) qs.set('limit', String(params.limit));
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return apiRequest<PaginatedResult<PullRequestRecord>>(`/pull-requests${suffix}`);
+  },
 
   // Desktop & Schedules & Classifications
   getDesktopStatus: () =>
@@ -167,12 +205,23 @@ export const devtrackService = {
         durationSeconds: number;
       }>
     >('/productivity/distractions'),
-  getTimeline: (params?: { date?: string; source?: string }) => {
+  getTimeline: (params?: {
+    date?: string;
+    source?: string;
+    search?: string;
+    page?: number;
+    limit?: number;
+  }) => {
     const qs = new URLSearchParams();
     if (params?.date) qs.set('date', params.date);
     if (params?.source) qs.set('source', params.source);
+    if (params?.search) qs.set('search', params.search);
+    if (params?.page) qs.set('page', String(params.page));
+    if (params?.limit) qs.set('limit', String(params.limit));
     const suffix = qs.toString() ? `?${qs.toString()}` : '';
-    return apiRequest<ActivityEventRecord[]>(`/activities/timeline${suffix}`);
+    return apiRequest<PaginatedResult<ActivityEventRecord>>(
+      `/activities/timeline${suffix}`,
+    );
   },
   listFocusSessions: () => apiRequest<FocusSessionRecord[]>('/focus-sessions'),
   createFocusSession: (body: {

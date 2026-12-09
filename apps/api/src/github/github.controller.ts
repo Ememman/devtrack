@@ -112,28 +112,49 @@ export class GitHubController {
   @Get('commits')
   listCommits(
     @CurrentUser() user: AuthenticatedUser,
+    @Query('search') search?: string,
+    @Query('repository') repository?: string,
+    @Query('page') page?: string,
     @Query('limit') limit?: string,
   ) {
-    return this.githubService.listCommits(
-      user.userId,
-      limit ? Number(limit) : 50,
-    );
+    return this.githubService.listCommits(user.userId, {
+      search,
+      repository,
+      page: page ? Number(page) : undefined,
+      limit: limit ? Number(limit) : undefined,
+    });
   }
 
   @Get('issues')
   listIssues(
     @CurrentUser() user: AuthenticatedUser,
+    @Query('search') search?: string,
     @Query('status') status?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
   ) {
-    return this.githubService.listIssues(user.userId, status);
+    return this.githubService.listIssues(user.userId, {
+      search,
+      status,
+      page: page ? Number(page) : undefined,
+      limit: limit ? Number(limit) : undefined,
+    });
   }
 
   @Get('pull-requests')
   listPullRequests(
     @CurrentUser() user: AuthenticatedUser,
+    @Query('search') search?: string,
     @Query('status') status?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
   ) {
-    return this.githubService.listPullRequests(user.userId, status);
+    return this.githubService.listPullRequests(user.userId, {
+      search,
+      status,
+      page: page ? Number(page) : undefined,
+      limit: limit ? Number(limit) : undefined,
+    });
   }
 
   @Get('activities/summary')

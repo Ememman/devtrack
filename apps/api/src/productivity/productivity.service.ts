@@ -286,14 +286,32 @@ export class ProductivityService {
     }));
   }
 
-  async getUnifiedTimeline(userId: string, dateStr?: string, source?: string): Promise<ActivityEventRecord[]> {
+  async getUnifiedTimeline(
+    userId: string,
+    options: {
+      date?: string;
+      source?: string;
+      search?: string;
+      page?: number;
+      limit?: number;
+    } = {},
+  ): Promise<{
+    items: ActivityEventRecord[];
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  }> {
+    const { date: dateStr, source, search } = options;
+    const page = Math.max(1, Number(options.page ?? 1));
+    const limit = Math.min(100, Math.max(1, Number(options.limit ?? 20)));
+
     const userObjId = new Types.ObjectId(userId);
     const dateFilter: Record<string, Date> = {};
     if (dateStr) {
-      const start = new Date(dateStr);
-      start.setUTCHours(0, 0, 0, 0);
-      const end = new Date(dateStr);
-      end.setUTCHours(23, 59, 59, 999);
+      // Treat YYYY-MM-DD in Asia/Manila (+08:00) so selected local date matches user expectations
+      const start = new Date(`${dateStr}T00:00:00.000+08:00`);
+      const end = new Date(`${dateStr}T23:59:59.999+08:00`);
       dateFilter.$gte = start;
       dateFilter.$lte = end;
     }
@@ -307,7 +325,6 @@ export class ProductivityService {
               ...(dateStr ? { startedAt: dateFilter } : {}),
             })
             .sort({ startedAt: -1 })
-            .limit(100)
             .lean()
             .exec()
         : [],
@@ -318,7 +335,6 @@ export class ProductivityService {
               ...(dateStr ? { occurredAt: dateFilter } : {}),
             })
             .sort({ occurredAt: -1 })
-            .limit(100)
             .lean()
             .exec()
         : [],
@@ -329,7 +345,6 @@ export class ProductivityService {
               ...(dateStr ? { date: dateFilter } : {}),
             })
             .sort({ date: -1 })
-            .limit(50)
             .lean()
             .exec()
         : [],
@@ -340,13 +355,12 @@ export class ProductivityService {
               ...(dateStr ? { startedAt: dateFilter } : {}),
             })
             .sort({ startedAt: -1 })
-            .limit(50)
             .lean()
             .exec()
         : [],
     ]);
 
-    const events: ActivityEventRecord[] = [
+    let events: ActivityEventRecord[] = [
       ...segments.map((s) => ({
         id: s._id.toString(),
         source: s.source,
@@ -392,9 +406,32 @@ export class ProductivityService {
       })),
     ];
 
-    return events.sort(
+    if (search && search.trim()) {
+      const q = search.trim().toLowerCase();
+      events = events.filter(
+        (ev) =>
+          ev.title.toLowerCase().includes(q) ||
+          (ev.subtitle ?? '').toLowerCase().includes(q) ||
+          (ev.repositoryName ?? '').toLowerCase().includes(q) ||
+          ev.source.toLowerCase().includes(q),
+      );
+    }
+
+    events.sort(
       (a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime(),
     );
+
+    const total = events.length;
+    const startIdx = (page - 1) * limit;
+    const paged = events.slice(startIdx, startIdx + limit);
+
+    return {
+      items: paged,
+      total,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+    };
   }
 
   // --- Focus Sessions ---
