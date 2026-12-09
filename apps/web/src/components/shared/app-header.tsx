@@ -29,38 +29,50 @@ export function AppHeader({
   });
 
   return (
-    <header className="z-20 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-card/90 px-4 backdrop-blur-md sm:px-6">
-      <div className="flex items-center gap-2.5">
+    <header className="z-20 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border bg-card/90 px-3 backdrop-blur-md sm:gap-3 sm:px-6">
+      <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
         {onOpenMobileMenu ? (
           <Button
             type="button"
             variant="ghost"
             size="icon"
-            className="lg:hidden"
+            className="shrink-0 lg:hidden"
             onClick={onOpenMobileMenu}
             aria-label="Open navigation"
           >
             <Bars className="h-4 w-4" />
           </Button>
         ) : null}
-        <TrackingStatusIndicator
-          status={desktopStatus?.status ?? 'companion_offline'}
-        />
+        <div className="min-w-0 truncate">
+          <TrackingStatusIndicator
+            status={desktopStatus?.status ?? 'companion_offline'}
+          />
+        </div>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
         {onOpenCommandPalette ? (
-          <button
-            type="button"
-            onClick={onOpenCommandPalette}
-            className="hidden h-9 cursor-pointer items-center gap-2 rounded-lg border border-border bg-elevated/60 px-3 text-xs text-muted-foreground transition-all hover:border-primary/50 hover:bg-elevated hover:text-foreground md:flex"
-          >
-            <Magnifier className="h-3.5 w-3.5" />
-            <span>Quick jump...</span>
-            <kbd className="ml-2 rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[10px]">
-              Ctrl K
-            </kbd>
-          </button>
+          <>
+            <button
+              type="button"
+              onClick={onOpenCommandPalette}
+              aria-label="Quick jump"
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-border bg-elevated/60 text-muted-foreground transition-all hover:border-primary/50 hover:bg-elevated hover:text-foreground md:hidden"
+            >
+              <Magnifier className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={onOpenCommandPalette}
+              className="hidden h-9 cursor-pointer items-center gap-2 rounded-lg border border-border bg-elevated/60 px-3 text-xs text-muted-foreground transition-all hover:border-primary/50 hover:bg-elevated hover:text-foreground md:flex"
+            >
+              <Magnifier className="h-3.5 w-3.5" />
+              <span>Quick jump...</span>
+              <kbd className="ml-2 rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[10px]">
+                Ctrl K
+              </kbd>
+            </button>
+          </>
         ) : null}
         <NotificationsDropdown />
         <ThemeToggle />

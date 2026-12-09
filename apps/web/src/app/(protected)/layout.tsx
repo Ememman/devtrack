@@ -27,7 +27,7 @@ export default function ProtectedLayout({ children }: { children: ReactNode }) {
   return (
     <AuthGuard>
       {/* Full-viewport locked shell: Sidebar & Header stay permanently pinned; only <main> scrolls */}
-      <div className="flex h-screen w-screen overflow-hidden bg-background text-foreground">
+      <div className="flex h-dvh w-full overflow-hidden bg-background text-foreground">
         <AppSidebar
           mobileOpen={mobileOpen}
           onCloseMobile={() => setMobileOpen(false)}

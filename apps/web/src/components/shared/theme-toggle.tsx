@@ -4,6 +4,7 @@ import { Check, ChevronDown, Display, Moon, Sun } from '@gravity-ui/icons';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { useTheme, type ThemePreference } from '@/providers/theme-provider';
+import { useToast } from '@/providers/toast-provider';
 import { cn } from '@/lib/utils';
 
 const THEME_OPTIONS: Array<{
@@ -18,6 +19,7 @@ const THEME_OPTIONS: Array<{
 
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme();
+  const toast = useToast();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -80,6 +82,7 @@ export function ThemeToggle() {
                   onClick={() => {
                     setTheme(value);
                     setOpen(false);
+                    toast.info(`Theme set to ${label}`, 'Preference saved to this browser.', 2200);
                   }}
                   className={cn(
                     'flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium transition-colors',
