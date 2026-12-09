@@ -37,6 +37,12 @@ export class GitHubAccount {
   @Prop({ type: Date, default: null })
   lastSyncedAt!: Date | null;
 
+  @Prop({ type: Object, default: {} })
+  contributionCalendar!: Record<string, number>;
+
+  @Prop({ default: 0 })
+  totalContributionsYear!: number;
+
   @Prop({ default: true })
   isActive!: boolean;
 }
