@@ -1,6 +1,9 @@
 'use client';
 
 import { LogoGithub } from '@gravity-ui/icons';
+import { motion } from 'framer-motion';
+import { Loader2 } from 'lucide-react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 
 const API_BASE_URL =
@@ -30,39 +33,59 @@ function GoogleIcon({ className }: { className?: string }) {
 }
 
 export function OAuthButtons() {
+  const [loadingProvider, setLoadingProvider] = useState<'google' | 'github' | null>(
+    null,
+  );
+
+  const handleOAuth = (provider: 'google' | 'github') => {
+    setLoadingProvider(provider);
+    window.location.href = `${API_BASE_URL}/auth/${provider}`;
+  };
+
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-        <Button
-          type="button"
-          variant="outline"
-          className="w-full"
-          onClick={() => {
-            window.location.href = `${API_BASE_URL}/auth/google`;
-          }}
-        >
-          <GoogleIcon className="h-4 w-4" />
-          Google
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          className="w-full"
-          onClick={() => {
-            window.location.href = `${API_BASE_URL}/auth/github`;
-          }}
-        >
-          <LogoGithub className="h-4 w-4" />
-          GitHub
-        </Button>
+        <motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.985 }}>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={loadingProvider !== null}
+            className="h-11 w-full rounded-xl border-border/90 bg-background/40 font-medium transition-colors hover:border-primary/40 hover:bg-muted/60"
+            onClick={() => handleOAuth('google')}
+          >
+            {loadingProvider === 'google' ? (
+              <Loader2 className="h-4 w-4 animate-spin text-primary" />
+            ) : (
+              <GoogleIcon className="h-4 w-4" />
+            )}
+            {loadingProvider === 'google' ? 'Redirecting...' : 'Google'}
+          </Button>
+        </motion.div>
+
+        <motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.985 }}>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={loadingProvider !== null}
+            className="h-11 w-full rounded-xl border-border/90 bg-background/40 font-medium transition-colors hover:border-primary/40 hover:bg-muted/60"
+            onClick={() => handleOAuth('github')}
+          >
+            {loadingProvider === 'github' ? (
+              <Loader2 className="h-4 w-4 animate-spin text-primary" />
+            ) : (
+              <LogoGithub className="h-4 w-4" />
+            )}
+            {loadingProvider === 'github' ? 'Redirecting...' : 'GitHub'}
+          </Button>
+        </motion.div>
       </div>
 
-      <div className="relative flex items-center py-1">
-        <div className="flex-grow border-t border-border" />
-        <span className="mx-3 shrink-0 text-[11px] uppercase tracking-wider text-muted-foreground">
+      <div className="relative flex items-center py-0.5">
+        <div className="flex-grow border-t border-border/80" />
+        <span className="mx-3 shrink-0 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
           or continue with email
         </span>
-        <div className="flex-grow border-t border-border" />
+        <div className="flex-grow border-t border-border/80" />
       </div>
     </div>
   );

@@ -3,6 +3,8 @@
 import { loginSchema, type LoginInput } from '@devtrack/validation';
 import { CircleExclamation } from '@gravity-ui/icons';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowRight, Loader2, Lock, Mail } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
@@ -18,8 +20,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { FloatingInput } from '@/components/ui/floating-input';
 import { useAuth } from '@/hooks/use-auth';
 import { ApiClientError } from '@/lib/api-client';
 
@@ -58,73 +59,119 @@ function LoginFormContent() {
   };
 
   return (
-    <Card className="w-full max-w-md border-border bg-card shadow-xl">
-      <CardHeader className="items-center space-y-2 text-center">
-        <div className="h-16 w-16">
-          <DevTrackLogo variant="badge" animated />
-        </div>
-        <CardTitle className="text-xl">Sign in to DevTrack</CardTitle>
-        <CardDescription>
-          Access your personal developer journey and productivity workspace.
-        </CardDescription>
-      </CardHeader>
+    <motion.div
+      initial={{ opacity: 0, y: 18, scale: 0.985 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+      className="w-full max-w-md"
+    >
+      <Card className="relative overflow-hidden border-border/90 bg-card/95 shadow-2xl backdrop-blur-sm">
+        {/* Top Obsidian Ember accent strip */}
+        <div
+          aria-hidden="true"
+          className="h-1 w-full bg-gradient-to-r from-primary/40 via-primary to-primary/40"
+        />
 
-      <form onSubmit={handleSubmit(onSubmit)} noValidate>
-        <CardContent className="space-y-4">
-          {serverError ? (
-            <div className="flex items-start gap-2 rounded-lg border border-[color:var(--danger)]/35 bg-[color:var(--danger)]/10 p-3 text-xs text-[color:var(--danger)]">
-              <CircleExclamation className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>{serverError}</span>
+        <CardHeader className="items-center space-y-2 pb-4 pt-7 text-center">
+          <motion.div
+            initial={{ scale: 0.86, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+            className="h-16 w-16"
+          >
+            <DevTrackLogo variant="badge" animated />
+          </motion.div>
+          <CardTitle className="text-2xl font-bold tracking-tight">
+            Sign in to DevTrack
+          </CardTitle>
+          <CardDescription className="max-w-xs text-xs sm:text-sm">
+            Access your personal developer journey, GitHub analytics, and focus workspace.
+          </CardDescription>
+        </CardHeader>
+
+        <form onSubmit={handleSubmit(onSubmit)} noValidate>
+          <CardContent className="space-y-5">
+            <AnimatePresence mode="wait">
+              {serverError ? (
+                <motion.div
+                  key="server-error"
+                  initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -6, scale: 0.98 }}
+                  transition={{ duration: 0.2 }}
+                  className="flex items-start gap-2.5 rounded-xl border border-[color:var(--danger)]/35 bg-[color:var(--danger)]/10 p-3 text-xs text-[color:var(--danger)]"
+                >
+                  <CircleExclamation className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{serverError}</span>
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
+
+            <OAuthButtons />
+
+            <div className="space-y-4">
+              <FloatingInput
+                id="email"
+                type="email"
+                label="Email address"
+                requiredMark
+                autoComplete="email"
+                leftIcon={<Mail className="h-4 w-4" />}
+                error={errors.email?.message}
+                {...register('email')}
+              />
+
+              <FloatingInput
+                id="password"
+                type="password"
+                label="Password"
+                requiredMark
+                autoComplete="current-password"
+                leftIcon={<Lock className="h-4 w-4" />}
+                error={errors.password?.message}
+                {...register('password')}
+              />
             </div>
-          ) : null}
+          </CardContent>
 
-          <OAuthButtons />
-
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              autoComplete="email"
-              placeholder="you@example.com"
-              {...register('email')}
-            />
-            {errors.email ? (
-              <p className="text-xs text-[color:var(--danger)]">{errors.email.message}</p>
-            ) : null}
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
-            <Input
-              id="password"
-              type="password"
-              autoComplete="current-password"
-              placeholder="Enter your password"
-              {...register('password')}
-            />
-            {errors.password ? (
-              <p className="text-xs text-[color:var(--danger)]">{errors.password.message}</p>
-            ) : null}
-          </div>
-        </CardContent>
-
-        <CardFooter className="flex flex-col gap-3">
-          <Button type="submit" className="w-full" disabled={isSubmitting}>
-            {isSubmitting ? 'Signing in...' : 'Sign in'}
-          </Button>
-          <p className="text-center text-xs text-muted-foreground">
-            New to DevTrack?{' '}
-            <Link
-              href="/register"
-              className="font-medium text-primary hover:underline"
+          <CardFooter className="flex flex-col gap-4 pb-7 pt-2">
+            <motion.div
+              whileHover={{ scale: isSubmitting ? 1 : 1.01 }}
+              whileTap={{ scale: isSubmitting ? 1 : 0.985 }}
+              className="w-full"
             >
-              Create an account
-            </Link>
-          </p>
-        </CardFooter>
-      </form>
-    </Card>
+              <Button
+                type="submit"
+                className="group h-11 w-full rounded-xl font-semibold shadow-md shadow-primary/20"
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Signing in...
+                  </>
+                ) : (
+                  <>
+                    Sign in
+                    <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                  </>
+                )}
+              </Button>
+            </motion.div>
+
+            <p className="text-center text-xs text-muted-foreground">
+              New to DevTrack?{' '}
+              <Link
+                href="/register"
+                className="font-semibold text-primary transition-colors hover:underline"
+              >
+                Create an account
+              </Link>
+            </p>
+          </CardFooter>
+        </form>
+      </Card>
+    </motion.div>
   );
 }
 
