@@ -7,13 +7,19 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        default: 'border-transparent bg-primary/15 text-primary',
-        productive: 'border-emerald-500/30 bg-emerald-500/15 text-emerald-400',
-        distracting: 'border-rose-500/30 bg-rose-500/15 text-rose-400',
-        development: 'border-sky-500/30 bg-sky-500/15 text-sky-400',
-        neutral: 'border-zinc-500/30 bg-zinc-500/15 text-zinc-400',
-        idle: 'border-amber-500/30 bg-amber-500/15 text-amber-400',
-        wrapped: 'border-purple-500/30 bg-purple-500/15 text-purple-400',
+        default: 'border-primary/25 bg-primary/12 text-primary',
+        productive:
+          'border-[color:var(--success)]/30 bg-[color:var(--success)]/12 text-[color:var(--success)]',
+        distracting:
+          'border-[color:var(--danger)]/30 bg-[color:var(--danger)]/12 text-[color:var(--danger)]',
+        development:
+          'border-[color:var(--info)]/30 bg-[color:var(--info)]/12 text-[color:var(--info)]',
+        neutral:
+          'border-border bg-elevated text-muted-foreground',
+        idle:
+          'border-[color:var(--warning)]/30 bg-[color:var(--warning)]/12 text-[color:var(--warning)]',
+        wrapped:
+          'border-[color:var(--activity-background)]/35 bg-[color:var(--activity-background)]/12 text-[color:var(--activity-background)]',
         outline: 'border-border text-muted-foreground',
       },
     },

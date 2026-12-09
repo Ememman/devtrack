@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Cpu, Plus } from 'lucide-react';
+import { Cpu, Plus } from '@gravity-ui/icons';
 import { useState } from 'react';
 import { PageHeader } from '@/components/shared/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -74,7 +74,7 @@ export default function TechnologiesPage() {
           <Card key={tech.id} className="border-border/70 bg-card/80">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="flex items-center gap-2 text-sm">
-                <Cpu className="h-4 w-4 text-sky-400" />
+                <Cpu className="h-4 w-4 text-primary" />
                 {tech.name}
               </CardTitle>
               <Badge variant={tech.source === 'github' ? 'development' : 'wrapped'}>

@@ -12,45 +12,41 @@ const STATUS_META: Record<
   tracking_active: {
     label: 'Tracking Active',
     variant: 'productive',
-    dot: 'bg-emerald-400',
+    dot: 'bg-[color:var(--success)]',
   },
   outside_scheduled_hours: {
     label: 'Outside Scheduled Hours',
     variant: 'neutral',
-    dot: 'bg-zinc-400',
+    dot: 'bg-muted-foreground',
   },
   paused: {
     label: 'Paused',
     variant: 'idle',
-    dot: 'bg-amber-400',
+    dot: 'bg-[color:var(--warning)]',
   },
   idle: {
     label: 'Idle',
     variant: 'idle',
-    dot: 'bg-amber-400',
+    dot: 'bg-[color:var(--warning)]',
   },
   companion_offline: {
     label: 'Desktop Companion Offline',
     variant: 'neutral',
-    dot: 'bg-zinc-500',
+    dot: 'bg-muted-foreground',
   },
   synchronizing: {
     label: 'Synchronizing',
     variant: 'development',
-    dot: 'bg-sky-400 animate-pulse',
+    dot: 'bg-[color:var(--info)] animate-pulse',
   },
   sync_error: {
     label: 'Sync Error',
     variant: 'distracting',
-    dot: 'bg-rose-400',
+    dot: 'bg-[color:var(--danger)]',
   },
 };
 
 interface TrackingStatusIndicatorProps {
-  /**
-   * Per DevTrack specification: never display Tracking Active unless confirmed
-   * by the Electron desktop companion. Defaults to 'companion_offline' in Phase 1.
-   */
   status?: TrackingStatus;
 }
 

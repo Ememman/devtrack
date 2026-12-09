@@ -8,31 +8,65 @@
     />
     <title>DevTrack Desktop Companion</title>
     <style>
+      :root {
+        --bg: #F8F9FB;
+        --surface: #FFFFFF;
+        --elevated: #F0F1F4;
+        --primary: #E85D26;
+        --primary-hover: #D94D1B;
+        --primary-subtle: #FCE9DF;
+        --text: #20242B;
+        --muted: #68707D;
+        --border: #E1E4E9;
+        --success: #159B66;
+        --danger: #DC4545;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #111318;
+          --surface: #191D24;
+          --elevated: #232832;
+          --primary: #FF7133;
+          --primary-hover: #FF8957;
+          --primary-subtle: #7C2D12;
+          --text: #F5F5F5;
+          --muted: #A0A6B2;
+          --border: #303641;
+          --success: #35C98A;
+          --danger: #F06464;
+        }
+      }
       body {
         margin: 0;
-        font-family: system-ui, -apple-system, sans-serif;
-        background: #09090b;
-        color: #fafafa;
+        font-family: Inter, system-ui, -apple-system, sans-serif;
+        background: var(--bg);
+        color: var(--text);
         padding: 20px;
       }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
       .card {
-        background: #111115;
-        border: 1px solid #27272f;
+        background: var(--surface);
+        border: 1px solid var(--border);
         border-radius: 12px;
         padding: 16px;
         margin-bottom: 14px;
       }
-      h1 { font-size: 18px; margin: 0 0 4px; }
-      p { margin: 0; color: #a1a1aa; font-size: 12px; }
-      label { display: block; font-size: 12px; margin: 10px 0 4px; color: #d4d4d8; }
+      h1 { font-size: 16px; margin: 0 0 2px; }
+      p { margin: 0; color: var(--muted); font-size: 12px; }
+      label { display: block; font-size: 12px; margin: 10px 0 4px; color: var(--text); }
       input {
         width: 100%;
         box-sizing: border-box;
         padding: 8px 10px;
         border-radius: 8px;
-        border: 1px solid #27272f;
-        background: #09090b;
-        color: #fafafa;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--text);
         font-size: 12px;
       }
       .row { display: flex; gap: 8px; margin-top: 12px; }
@@ -40,32 +74,47 @@
         flex: 1;
         padding: 9px 12px;
         border-radius: 8px;
-        border: 1px solid #27272f;
-        background: #38bdf8;
-        color: #09090b;
+        border: 1px solid transparent;
+        background: var(--primary);
+        color: #FFFFFF;
         font-weight: 600;
         font-size: 12px;
         cursor: pointer;
       }
-      button.secondary { background: #1c1c22; color: #fafafa; }
+      button:hover { background: var(--primary-hover); }
+      button.secondary {
+        background: var(--elevated);
+        color: var(--text);
+        border-color: var(--border);
+      }
       .badge {
         display: inline-block;
         padding: 3px 10px;
         border-radius: 999px;
         font-size: 11px;
         font-weight: 600;
-        background: rgba(56, 189, 248, 0.15);
-        color: #38bdf8;
+        background: var(--primary-subtle);
+        color: var(--primary);
       }
     </style>
   </head>
   <body>
-    <div class="card">
-      <h1>DevTrack Desktop Companion</h1>
-      <p>Independent Windows foreground window, idle, and schedule tracker.</p>
-      <div style="margin-top: 12px">
-        <span id="statusBadge" class="badge">Loading...</span>
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 100 100" fill="none">
+        <path d="M 14 34 L 50 54 L 50 86 L 14 66 Z" fill="#191D24" />
+        <path d="M 50 54 L 86 34 L 86 66 L 50 86 Z" fill="#111318" />
+        <path d="M 50 14 L 86 34 L 50 54 L 14 34 Z" fill="#FF7133" />
+        <path d="M 24 52 L 36 62 L 24 66" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M 57 72 L 64 63 L 70 66 L 78 52" stroke="#35C98A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <div>
+        <h1>Dev<span style="color: var(--primary)">Track</span> Companion</h1>
+        <p>Obsidian Ember · Windows Foreground Tracker</p>
       </div>
+    </div>
+
+    <div class="card">
+      <span id="statusBadge" class="badge">Loading...</span>
       <p id="activeApp" style="margin-top: 10px">Active App: —</p>
       <p id="pendingCount" style="margin-top: 4px">Queued segments: 0</p>
       <div class="row">
@@ -84,7 +133,7 @@
       <div class="row">
         <button id="saveBtn">Save Connection</button>
       </div>
-      <p id="feedback" style="margin-top: 8px; color: #34d399"></p>
+      <p id="feedback" style="margin-top: 8px; color: var(--success)"></p>
     </div>
 
     <script>

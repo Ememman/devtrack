@@ -1,7 +1,7 @@
 'use client';
 
+import { ArrowUpRightFromSquare, CodePullRequest } from '@gravity-ui/icons';
 import { useQuery } from '@tanstack/react-query';
-import { ExternalLink, GitPullRequest } from 'lucide-react';
 import { useState } from 'react';
 import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
 import { PageHeader } from '@/components/shared/page-header';
@@ -29,10 +29,10 @@ export default function PullRequestsPage() {
             key={s || 'all'}
             type="button"
             onClick={() => setStatus(s)}
-            className={`rounded-full border px-3 py-1 text-xs capitalize ${
+            className={`rounded-full border px-3 py-1 text-xs capitalize cursor-pointer ${
               status === s
-                ? 'border-purple-500 bg-purple-500/15 text-purple-400'
-                : 'border-border text-muted-foreground'
+                ? 'border-primary bg-primary/14 text-primary'
+                : 'border-border text-muted-foreground hover:text-foreground'
             }`}
           >
             {s || 'All'}
@@ -51,11 +51,11 @@ export default function PullRequestsPage() {
       ) : (
         <div className="space-y-2">
           {prs.map((pr) => (
-            <Card key={pr.id} className="border-border/70 bg-card/80">
+            <Card key={pr.id}>
               <CardContent className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <GitPullRequest className="h-4 w-4 text-purple-400" />
+                    <CodePullRequest className="h-4 w-4 text-primary" />
                     <span className="text-sm font-medium text-foreground">
                       #{pr.prNumber} {pr.title}
                     </span>
@@ -79,9 +79,9 @@ export default function PullRequestsPage() {
                   href={pr.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-xs text-sky-400 hover:underline"
+                  className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
                 >
-                  GitHub <ExternalLink className="h-3.5 w-3.5" />
+                  GitHub <ArrowUpRightFromSquare className="h-3.5 w-3.5" />
                 </a>
               </CardContent>
             </Card>

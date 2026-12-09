@@ -1,7 +1,7 @@
 'use client';
 
+import { ArrowUpRightFromSquare, Bug } from '@gravity-ui/icons';
 import { useQuery } from '@tanstack/react-query';
-import { CircleDot, ExternalLink } from 'lucide-react';
 import { useState } from 'react';
 import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
 import { PageHeader } from '@/components/shared/page-header';
@@ -29,10 +29,10 @@ export default function IssuesPage() {
             key={s || 'all'}
             type="button"
             onClick={() => setStatus(s)}
-            className={`rounded-full border px-3 py-1 text-xs capitalize ${
+            className={`rounded-full border px-3 py-1 text-xs capitalize cursor-pointer ${
               status === s
-                ? 'border-sky-500 bg-sky-500/15 text-sky-400'
-                : 'border-border text-muted-foreground'
+                ? 'border-primary bg-primary/14 text-primary'
+                : 'border-border text-muted-foreground hover:text-foreground'
             }`}
           >
             {s || 'All'}
@@ -51,11 +51,11 @@ export default function IssuesPage() {
       ) : (
         <div className="space-y-2">
           {issues.map((iss) => (
-            <Card key={iss.id} className="border-border/70 bg-card/80">
+            <Card key={iss.id}>
               <CardContent className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <CircleDot className="h-4 w-4 text-emerald-400" />
+                    <Bug className="h-4 w-4 text-[color:var(--success)]" />
                     <span className="text-sm font-medium text-foreground">
                       #{iss.issueNumber} {iss.title}
                     </span>
@@ -72,9 +72,9 @@ export default function IssuesPage() {
                   href={iss.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-xs text-sky-400 hover:underline"
+                  className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
                 >
-                  GitHub <ExternalLink className="h-3.5 w-3.5" />
+                  GitHub <ArrowUpRightFromSquare className="h-3.5 w-3.5" />
                 </a>
               </CardContent>
             </Card>

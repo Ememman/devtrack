@@ -4,50 +4,86 @@
     <meta charset="UTF-8" />
     <title>DevTrack Extension</title>
     <style>
+      :root {
+        --bg: #F8F9FB;
+        --surface: #FFFFFF;
+        --elevated: #F0F1F4;
+        --primary: #E85D26;
+        --primary-hover: #D94D1B;
+        --text: #20242B;
+        --muted: #68707D;
+        --border: #E1E4E9;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #111318;
+          --surface: #191D24;
+          --elevated: #232832;
+          --primary: #FF7133;
+          --primary-hover: #FF8957;
+          --text: #F5F5F5;
+          --muted: #A0A6B2;
+          --border: #303641;
+        }
+      }
       body {
-        width: 300px;
+        width: 310px;
         margin: 0;
         padding: 14px;
-        background: #09090b;
-        color: #fafafa;
-        font-family: system-ui, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        font-family: Inter, system-ui, sans-serif;
         font-size: 12px;
       }
-      h1 { font-size: 15px; margin: 0 0 6px; }
-      p { color: #a1a1aa; margin: 0 0 10px; }
+      .brand { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+      h1 { font-size: 14px; margin: 0; }
+      p { color: var(--muted); margin: 0 0 10px; line-height: 1.4; }
       input {
         width: 100%;
         box-sizing: border-box;
         padding: 7px 9px;
-        border-radius: 6px;
-        border: 1px solid #27272f;
-        background: #111115;
-        color: #fafafa;
+        border-radius: 7px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
         margin-bottom: 8px;
       }
       button {
         width: 100%;
         padding: 8px;
-        border-radius: 6px;
-        border: none;
-        background: #38bdf8;
-        color: #09090b;
+        border-radius: 7px;
+        border: 1px solid transparent;
+        background: var(--primary);
+        color: #FFFFFF;
         font-weight: 600;
         cursor: pointer;
         margin-bottom: 8px;
       }
-      button.secondary { background: #1c1c22; color: #fafafa; }
+      button:hover { background: var(--primary-hover); }
+      button.secondary {
+        background: var(--elevated);
+        color: var(--text);
+        border-color: var(--border);
+      }
       ul { list-style: none; padding: 0; margin: 6px 0 0; max-height: 140px; overflow-y: auto; }
       li {
         display: flex;
         justify-content: space-between;
-        padding: 4px 0;
-        border-bottom: 1px solid #27272f;
+        padding: 5px 0;
+        border-bottom: 1px solid var(--border);
+        color: var(--text);
       }
     </style>
   </head>
   <body>
-    <h1>DevTrack Browser Companion</h1>
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 100 100" fill="none">
+        <path d="M 14 34 L 50 54 L 50 86 L 14 66 Z" fill="#191D24" />
+        <path d="M 50 54 L 86 34 L 86 66 L 50 86 Z" fill="#111318" />
+        <path d="M 50 14 L 86 34 L 50 54 L 14 34 Z" fill="#FF7133" />
+      </svg>
+      <h1>Dev<span style="color: var(--primary)">Track</span> Browser</h1>
+    </div>
     <p>Tracks only active foreground tabs on authorized domains. Incognito is never tracked.</p>
     <button id="toggleBtn" class="secondary">Pause Tracking</button>
     <input id="domainInput" placeholder="Add domain (e.g., reddit.com)" />

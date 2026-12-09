@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, Circle, Plus, Trash2 } from 'lucide-react';
+import { Circle, CircleCheck, Plus, TrashBin } from '@gravity-ui/icons';
 import { useState } from 'react';
 import { PageHeader } from '@/components/shared/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -124,7 +124,7 @@ export default function ProjectsPage() {
                     size="icon"
                     onClick={() => deleteProject.mutate(p.id)}
                   >
-                    <Trash2 className="h-4 w-4 text-rose-400" />
+                    <TrashBin className="h-4 w-4 text-[color:var(--danger)]" />
                   </Button>
                 </div>
               </div>
@@ -135,7 +135,7 @@ export default function ProjectsPage() {
                 </div>
                 <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
                   <div
-                    className="h-full bg-emerald-500 transition-all"
+                    className="h-full bg-[color:var(--success)] transition-all"
                     style={{ width: `${p.progressPercentage}%` }}
                   />
                 </div>
@@ -154,7 +154,7 @@ export default function ProjectsPage() {
                     className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-xs hover:bg-accent"
                   >
                     {m.completed ? (
-                      <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                      <CircleCheck className="h-4 w-4 text-[color:var(--success)]" />
                     ) : (
                       <Circle className="h-4 w-4 text-muted-foreground" />
                     )}

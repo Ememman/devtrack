@@ -45,9 +45,9 @@ export default function ActivityPage() {
               key={s || 'all'}
               type="button"
               onClick={() => setSource(s)}
-              className={`rounded-full border px-3 py-1 text-xs capitalize transition-colors ${
+              className={`rounded-full border px-3 py-1 text-xs capitalize transition-colors cursor-pointer ${
                 source === s
-                  ? 'border-sky-500 bg-sky-500/15 text-sky-400'
+                  ? 'border-primary bg-primary/14 text-primary'
                   : 'border-border text-muted-foreground hover:text-foreground'
               }`}
             >

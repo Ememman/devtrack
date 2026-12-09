@@ -1,28 +1,32 @@
 'use client';
 
 import type { ActivityClassification } from '@devtrack/shared-types';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  Download,
-  Github,
-  Laptop,
+  ArrowDownToLine,
+  ArrowsRotateRight,
+  Display,
+  LogoGithub,
+  Moon,
   Pause,
   Play,
   Plus,
-  RefreshCw,
-  Shield,
-  Trash2,
-} from 'lucide-react';
+  ShieldCheck,
+  Sun,
+  TrashBin,
+} from '@gravity-ui/icons';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { PageHeader } from '@/components/shared/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { useTheme, type ThemePreference } from '@/providers/theme-provider';
 import { devtrackService } from '@/services/devtrack.service';
 
 export default function SettingsPage() {
   const queryClient = useQueryClient();
+  const { theme, setTheme } = useTheme();
   const [ghToken, setGhToken] = useState('');
   const [deviceName, setDeviceName] = useState('Windows Workstation');
   const [issuedDeviceToken, setIssuedDeviceToken] = useState<string | null>(null);
@@ -130,24 +134,67 @@ export default function SettingsPage() {
     URL.revokeObjectURL(url);
   };
 
+  const handleThemeSelect = (next: ThemePreference) => {
+    setTheme(next);
+    void devtrackService.updateSettings({ theme: next }).catch(() => {});
+  };
+
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <PageHeader
         title="Settings"
-        description="Manage GitHub 24/7 sync, Electron companion devices, application classifications, working schedule, and privacy controls."
+        description="Manage appearance, GitHub 24/7 sync, Electron companion devices, application classifications, working schedule, and privacy controls."
       />
 
       {feedback ? (
-        <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-400">
+        <div className="rounded-lg border border-[color:var(--success)]/35 bg-[color:var(--success)]/12 p-3 text-xs text-[color:var(--success)]">
           {feedback}
         </div>
       ) : null}
+
+      {/* Appearance & Theme */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Appearance — Obsidian Ember</CardTitle>
+          <CardDescription>
+            Follows your system theme by default and persists your preference locally and in your account.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-3 gap-3 sm:max-w-md">
+            {(
+              [
+                { value: 'system', label: 'System', icon: Display },
+                { value: 'dark', label: 'Dark', icon: Moon },
+                { value: 'light', label: 'Light', icon: Sun },
+              ] as const
+            ).map(({ value, label, icon: Icon }) => {
+              const active = theme === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => handleThemeSelect(value)}
+                  className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                    active
+                      ? 'border-primary bg-primary/14 text-primary'
+                      : 'border-border bg-elevated/50 text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
 
       {/* GitHub Connection */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Github className="h-4 w-4 text-sky-400" />
+            <LogoGithub className="h-4 w-4 text-primary" />
             GitHub Integration (24/7 Independent)
           </CardTitle>
           <CardDescription>
@@ -156,7 +203,7 @@ export default function SettingsPage() {
         </CardHeader>
         <CardContent className="space-y-4">
           {ghProfile?.connected ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/60 bg-background/60 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-elevated/50 p-4">
               <div>
                 <p className="text-sm font-medium text-foreground">
                   Connected as @{ghProfile.username}
@@ -175,7 +222,9 @@ export default function SettingsPage() {
                   onClick={() => syncGh.mutate()}
                   disabled={syncGh.isPending}
                 >
-                  <RefreshCw className={`h-3.5 w-3.5 ${syncGh.isPending ? 'animate-spin' : ''}`} />
+                  <ArrowsRotateRight
+                    className={`h-3.5 w-3.5 ${syncGh.isPending ? 'animate-spin' : ''}`}
+                  />
                   Sync Now
                 </Button>
                 <Button
@@ -213,11 +262,11 @@ export default function SettingsPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Laptop className="h-4 w-4 text-emerald-400" />
+            <Display className="h-4 w-4 text-[color:var(--success)]" />
             Desktop Companion &amp; Browser Extension Devices
           </CardTitle>
           <CardDescription>
-            Register a Windows device token to authenticate your Electron companion (`apps/desktop`).
+            Register a Windows device token to authenticate your Electron companion.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -238,17 +287,17 @@ export default function SettingsPage() {
           </div>
 
           {issuedDeviceToken ? (
-            <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs">
-              <p className="font-medium text-amber-300">
+            <div className="rounded-lg border border-[color:var(--warning)]/40 bg-[color:var(--warning)]/12 p-3 text-xs">
+              <p className="font-medium text-[color:var(--warning)]">
                 Copy this device token now (shown once) and paste it into the Electron Companion:
               </p>
-              <code className="mt-1 block break-all rounded bg-black/40 p-2 font-mono text-foreground">
+              <code className="mt-1 block break-all rounded bg-elevated p-2 font-mono text-foreground">
                 {issuedDeviceToken}
               </code>
             </div>
           ) : null}
 
-          <div className="divide-y divide-border/50 text-xs">
+          <div className="divide-y divide-border text-xs">
             {(devices ?? []).map((d) => (
               <div key={d.id} className="flex items-center justify-between py-2.5">
                 <div>
@@ -290,12 +339,12 @@ export default function SettingsPage() {
             )}
           </Button>
         </CardHeader>
-        <CardContent className="divide-y divide-border/50 text-xs">
+        <CardContent className="divide-y divide-border text-xs">
           {(schedule?.windows ?? []).map((w) => (
             <div key={w.day} className="flex items-center justify-between py-2">
               <span className="capitalize text-foreground">{w.day}</span>
               {w.enabled ? (
-                <span className="font-mono text-emerald-400">
+                <span className="font-mono text-[color:var(--success)]">
                   {w.startTime} – {w.endTime}
                 </span>
               ) : (
@@ -354,7 +403,7 @@ export default function SettingsPage() {
             </Button>
           </div>
 
-          <div className="divide-y divide-border/50 text-xs">
+          <div className="divide-y divide-border text-xs">
             {(rules ?? []).map((r) => (
               <div key={r._id} className="flex items-center justify-between py-2">
                 <div className="flex items-center gap-2">
@@ -380,7 +429,7 @@ export default function SettingsPage() {
                     variant="ghost"
                     onClick={() => deleteRule.mutate(r._id)}
                   >
-                    <Trash2 className="h-3.5 w-3.5 text-rose-400" />
+                    <TrashBin className="h-3.5 w-3.5 text-[color:var(--danger)]" />
                   </Button>
                 </div>
               </div>
@@ -393,13 +442,13 @@ export default function SettingsPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Shield className="h-4 w-4 text-purple-400" />
+            <ShieldCheck className="h-4 w-4 text-primary" />
             Privacy &amp; Data Controls
           </CardTitle>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-3">
           <Button type="button" variant="outline" onClick={() => void handleExport()}>
-            <Download className="h-4 w-4" /> Export All Data (JSON)
+            <ArrowDownToLine className="h-4 w-4" /> Export All Data (JSON)
           </Button>
           <Button
             type="button"
