@@ -25,6 +25,7 @@ import { FloatingInput } from '@/components/ui/floating-input';
 import { useAuth } from '@/hooks/use-auth';
 import { ApiClientError } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
+import { useToast } from '@/providers/toast-provider';
 
 function getPasswordStrength(password: string) {
   const checks = {
@@ -49,6 +50,7 @@ function getPasswordStrength(password: string) {
 export default function RegisterPage() {
   const router = useRouter();
   const { register: registerAccount } = useAuth();
+  const toast = useToast();
   const [serverError, setServerError] = useState<string | null>(null);
 
   const {
@@ -75,13 +77,15 @@ export default function RegisterPage() {
     setServerError(null);
     try {
       await registerAccount(values);
+      toast.success('Account created!', 'Welcome to your DevTrack workspace.');
       router.replace('/dashboard');
     } catch (error) {
-      if (error instanceof ApiClientError) {
-        setServerError(error.message);
-      } else {
-        setServerError('Unable to reach the DevTrack API. Please try again.');
-      }
+      const msg =
+        error instanceof ApiClientError
+          ? error.message
+          : 'Unable to reach the DevTrack API. Please try again.';
+      setServerError(msg);
+      toast.error('Registration failed', msg);
     }
   };
 
@@ -99,7 +103,7 @@ export default function RegisterPage() {
           className="h-1 w-full bg-gradient-to-r from-primary/40 via-primary to-primary/40"
         />
 
-        <CardHeader className="items-center space-y-2 pb-4 pt-7 text-center">
+        <CardHeader className="items-center space-y-2 px-4 pb-4 pt-6 text-center sm:px-6 sm:pt-7">
           <motion.div
             initial={{ scale: 0.86, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
@@ -119,7 +123,7 @@ export default function RegisterPage() {
         </CardHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate>
-          <CardContent className="space-y-5">
+          <CardContent className="space-y-5 px-4 sm:px-6">
             <AnimatePresence mode="wait">
               {serverError ? (
                 <motion.div
@@ -271,7 +275,7 @@ export default function RegisterPage() {
             </div>
           </CardContent>
 
-          <CardFooter className="flex flex-col gap-4 pb-7 pt-2">
+          <CardFooter className="flex flex-col gap-4 px-4 pb-6 pt-2 sm:px-6 sm:pb-7">
             <motion.div
               whileHover={{ scale: isSubmitting ? 1 : 1.01 }}
               whileTap={{ scale: isSubmitting ? 1 : 0.985 }}
