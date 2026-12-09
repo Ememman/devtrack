@@ -156,6 +156,9 @@ importers:
       '@devtrack/validation':
         specifier: workspace:*
         version: link:../../packages/validation
+      '@gravity-ui/icons':
+        specifier: ^2.24.1
+        version: 2.24.1(react@19.3.1)
       '@hookform/resolvers':
         specifier: ^4.1.3
         version: 4.1.3(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))
@@ -192,6 +195,9 @@ importers:
       react-hook-form:
         specifier: ^7.54.2
         version: 7.93.0(@types/react@19.3.3)(react@19.3.1)
+      react-loading-skeleton:
+        specifier: ^3.5.0
+        version: 3.5.0(react@19.3.1)
       recharts:
         specifier: ^2.15.1
         version: 2.15.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -479,6 +485,14 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
+
+  '@gravity-ui/icons@2.24.1':
+    resolution: {integrity: sha512-nV3+sYNnJ6rNI7XojVsLbvOtsP1/j3gDXS7MtFz1bFYb4uiGxAqnfuCpBbheIwInrF/8twQ/EgLoaOtH1lZLZA==}
+    peerDependencies:
+      react: '*'
+    peerDependenciesMeta:
+      react:
+        optional: true
 
   '@hookform/resolvers@4.1.3':
     resolution: {integrity: sha512-Jsv6UOWYTrEFJ/01ZrnwVXs7KDvP8XIo115i++5PWvNkNvkrsTfGiLS6w+eJ57CYtUtDQalUWovCZDHFJ8u1VQ==}
@@ -2901,6 +2915,11 @@ packages:
   react-is@18.3.1:
     resolution: {integrity: sha512-/LLMVyas0ljjAtoYiPqYiL8VWXzUUdThrmU5+n20DZv+a+ClRoevUzw5JxU+Ieh5/c87ytoTBV9G1FiKfNJdmg==}
 
+  react-loading-skeleton@3.5.0:
+    resolution: {integrity: sha512-gxxSyLbrEAdXTKgfbpBEFZCO/P153DnqSCQau2+o6lNy1jgMRr2MmRmOzMmyrwSaSYLRB8g7b0waYPmUjz7IhQ==}
+    peerDependencies:
+      react: '>=16.8.0'
+
   react-smooth@4.0.4:
     resolution: {integrity: sha512-gnGKTpYwqL0Iii09gHobNolvX4Kiq4PKx6eWBCYYix+8cdw+cGo3do906l1NBPKkSWx1DghC1dlWG9L2uGd61Q==}
     peerDependencies:
@@ -3671,6 +3690,12 @@ snapshots:
 
   '@esbuild/win32-x64@0.28.2':
     optional: true
+
+  '@gravity-ui/icons@2.24.1(react@19.3.1)':
+    dependencies:
+      tslib: 2.9.1
+    optionalDependencies:
+      react: 19.3.1
 
   '@hookform/resolvers@4.1.3(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))':
     dependencies:
@@ -5893,6 +5918,10 @@ snapshots:
   react-is@16.13.1: {}
 
   react-is@18.3.1: {}
+
+  react-loading-skeleton@3.5.0(react@19.3.1):
+    dependencies:
+      react: 19.3.1
 
   react-smooth@4.0.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:

@@ -1,7 +1,7 @@
 'use client';
 
+import { Lock, Star } from '@gravity-ui/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Award, Lock } from 'lucide-react';
 import { PageHeader } from '@/components/shared/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -26,15 +26,15 @@ export default function AchievementsPage() {
             key={a.code}
             className={
               a.unlocked
-                ? 'border-purple-500/40 bg-gradient-to-br from-purple-950/30 to-card'
-                : 'border-border/60 bg-card/50 opacity-75'
+                ? 'border-primary/40 bg-primary/5'
+                : 'border-border bg-card/60 opacity-75'
             }
           >
             <CardHeader className="flex flex-row items-start justify-between space-y-0">
               <div className="space-y-1">
                 <CardTitle className="flex items-center gap-2 text-sm">
                   {a.unlocked ? (
-                    <Award className="h-4 w-4 text-purple-400" />
+                    <Star className="h-4 w-4 text-primary" />
                   ) : (
                     <Lock className="h-4 w-4 text-muted-foreground" />
                   )}
@@ -42,7 +42,7 @@ export default function AchievementsPage() {
                 </CardTitle>
                 <CardDescription className="text-xs">{a.description}</CardDescription>
               </div>
-              <Badge variant={a.unlocked ? 'wrapped' : 'neutral'}>
+              <Badge variant={a.unlocked ? 'default' : 'neutral'}>
                 {a.unlocked ? 'Unlocked' : 'Locked'}
               </Badge>
             </CardHeader>

@@ -1,7 +1,7 @@
 'use client';
 
+import { ArrowRightFromSquare, Bars, Person } from '@gravity-ui/icons';
 import { useQuery } from '@tanstack/react-query';
-import { LogOut, User } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { ThemeToggle } from '@/components/shared/theme-toggle';
 import { TrackingStatusIndicator } from '@/components/shared/tracking-status-indicator';
@@ -9,7 +9,11 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/use-auth';
 import { devtrackService } from '@/services/devtrack.service';
 
-export function AppHeader() {
+interface AppHeaderProps {
+  onOpenMobileMenu?: () => void;
+}
+
+export function AppHeader({ onOpenMobileMenu }: AppHeaderProps) {
   const { user, logout } = useAuth();
   const router = useRouter();
 
@@ -26,8 +30,20 @@ export function AppHeader() {
   };
 
   return (
-    <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-border/70 bg-background/85 px-6 backdrop-blur-md">
-      <div className="flex items-center gap-3">
+    <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-border bg-card/85 px-4 backdrop-blur-md sm:px-6">
+      <div className="flex items-center gap-2.5">
+        {onOpenMobileMenu ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="lg:hidden"
+            onClick={onOpenMobileMenu}
+            aria-label="Open navigation"
+          >
+            <Bars className="h-4 w-4" />
+          </Button>
+        ) : null}
         <TrackingStatusIndicator
           status={desktopStatus?.status ?? 'companion_offline'}
         />
@@ -36,7 +52,7 @@ export function AppHeader() {
       <div className="flex items-center gap-2">
         <ThemeToggle />
         {user ? (
-          <div className="flex items-center gap-3 pl-2">
+          <div className="flex items-center gap-3 border-l border-border pl-3">
             <div className="hidden text-right sm:block">
               <p className="text-xs font-medium leading-none text-foreground">
                 {user.name}
@@ -45,8 +61,8 @@ export function AppHeader() {
                 @{user.username}
               </p>
             </div>
-            <div className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-muted text-muted-foreground">
-              <User className="h-4 w-4" />
+            <div className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-elevated text-muted-foreground">
+              <Person className="h-4 w-4" />
             </div>
             <Button
               type="button"
@@ -56,7 +72,7 @@ export function AppHeader() {
               aria-label="Sign out"
               title="Sign out"
             >
-              <LogOut className="h-4 w-4" />
+              <ArrowRightFromSquare className="h-4 w-4" />
             </Button>
           </div>
         ) : null}

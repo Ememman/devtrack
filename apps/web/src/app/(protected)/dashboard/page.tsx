@@ -1,5 +1,6 @@
 'use client';
 
+import { Flame } from '@gravity-ui/icons';
 import { PageHeader } from '@/components/shared/page-header';
 import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/hooks/use-auth';
@@ -14,7 +15,12 @@ export default function DashboardPage() {
       <PageHeader
         title={`Welcome${user?.name ? `, ${user.name}` : ''}`}
         description="Your personal developer journey and desktop productivity workspace."
-        actions={<Badge variant="development">Phase 1 — Foundation</Badge>}
+        actions={
+          <Badge variant="default">
+            <Flame className="h-3 w-3" />
+            Obsidian Ember
+          </Badge>
+        }
       />
 
       <SystemStatusCard />

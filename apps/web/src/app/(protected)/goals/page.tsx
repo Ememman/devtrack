@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Target, Trash2 } from 'lucide-react';
+import { Plus, TargetDart, TrashBin } from '@gravity-ui/icons';
 import { useState } from 'react';
 import { PageHeader } from '@/components/shared/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -111,7 +111,7 @@ export default function GoalsPage() {
               <CardContent className="space-y-3 p-4">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <Target className="h-4 w-4 text-sky-400" />
+                    <TargetDart className="h-4 w-4 text-primary" />
                     <span className="font-medium text-foreground">{g.title}</span>
                     <Badge variant={g.status === 'completed' ? 'productive' : 'development'}>
                       {g.status}
@@ -136,7 +136,7 @@ export default function GoalsPage() {
                       variant="ghost"
                       onClick={() => deleteGoal.mutate(g.id)}
                     >
-                      <Trash2 className="h-4 w-4 text-rose-400" />
+                      <TrashBin className="h-4 w-4 text-[color:var(--danger)]" />
                     </Button>
                   </div>
                 </div>
@@ -149,7 +149,7 @@ export default function GoalsPage() {
                   </div>
                   <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
                     <div
-                      className="h-full bg-sky-500 transition-all"
+                      className="h-full bg-primary transition-all"
                       style={{ width: `${pct}%` }}
                     />
                   </div>

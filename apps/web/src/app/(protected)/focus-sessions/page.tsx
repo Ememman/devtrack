@@ -2,7 +2,7 @@
 
 import { formatDurationSeconds } from '@devtrack/shared-utils';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Pause, Play, Square, Timer } from 'lucide-react';
+import { Pause, Play, Stop, Stopwatch } from '@gravity-ui/icons';
 import { useEffect, useState } from 'react';
 import { PageHeader } from '@/components/shared/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -72,7 +72,7 @@ export default function FocusSessionsPage() {
       <Card className="border-border/70 bg-card/90">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Timer className="h-5 w-5 text-emerald-400" />
+            <Stopwatch className="h-5 w-5 text-primary" />
             Focus Timer
           </CardTitle>
           <CardDescription>Configure your target duration and start a focus block</CardDescription>
@@ -142,7 +142,7 @@ export default function FocusSessionsPage() {
                     type="button"
                     onClick={() => endMutation.mutate('completed')}
                   >
-                    <Square className="h-4 w-4" /> Complete Session
+                    <Stop className="h-4 w-4" /> Complete Session
                   </Button>
                 </>
               )}

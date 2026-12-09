@@ -2,12 +2,13 @@
 
 import { DEFAULT_TIMEZONE } from '@devtrack/shared-utils';
 import { registerSchema, type RegisterInput } from '@devtrack/validation';
+import { CircleExclamation } from '@gravity-ui/icons';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { DevTrackLogo } from '@/components/shared/devtrack-logo';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -58,8 +59,11 @@ export default function RegisterPage() {
   };
 
   return (
-    <Card className="w-full max-w-md border-border/80 bg-card/90 shadow-xl">
-      <CardHeader className="space-y-1">
+    <Card className="w-full max-w-md border-border bg-card shadow-xl">
+      <CardHeader className="items-center space-y-2 text-center">
+        <div className="h-16 w-16">
+          <DevTrackLogo variant="badge" animated />
+        </div>
         <CardTitle className="text-xl">Create your DevTrack account</CardTitle>
         <CardDescription>
           Default desktop schedule timezone is set to {DEFAULT_TIMEZONE} (customizable later).
@@ -69,8 +73,8 @@ export default function RegisterPage() {
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
         <CardContent className="space-y-4">
           {serverError ? (
-            <div className="flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-400">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <div className="flex items-start gap-2 rounded-lg border border-[color:var(--danger)]/35 bg-[color:var(--danger)]/10 p-3 text-xs text-[color:var(--danger)]">
+              <CircleExclamation className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{serverError}</span>
             </div>
           ) : null}
@@ -80,7 +84,7 @@ export default function RegisterPage() {
               <Label htmlFor="name">Full Name</Label>
               <Input id="name" placeholder="Jane Developer" {...register('name')} />
               {errors.name ? (
-                <p className="text-xs text-rose-400">{errors.name.message}</p>
+                <p className="text-xs text-[color:var(--danger)]">{errors.name.message}</p>
               ) : null}
             </div>
 
@@ -88,7 +92,7 @@ export default function RegisterPage() {
               <Label htmlFor="username">Username</Label>
               <Input id="username" placeholder="janedev" {...register('username')} />
               {errors.username ? (
-                <p className="text-xs text-rose-400">{errors.username.message}</p>
+                <p className="text-xs text-[color:var(--danger)]">{errors.username.message}</p>
               ) : null}
             </div>
           </div>
@@ -103,7 +107,7 @@ export default function RegisterPage() {
               {...register('email')}
             />
             {errors.email ? (
-              <p className="text-xs text-rose-400">{errors.email.message}</p>
+              <p className="text-xs text-[color:var(--danger)]">{errors.email.message}</p>
             ) : null}
           </div>
 
@@ -117,7 +121,7 @@ export default function RegisterPage() {
               {...register('password')}
             />
             {errors.password ? (
-              <p className="text-xs text-rose-400">{errors.password.message}</p>
+              <p className="text-xs text-[color:var(--danger)]">{errors.password.message}</p>
             ) : null}
           </div>
 
@@ -131,7 +135,7 @@ export default function RegisterPage() {
               {...register('confirmPassword')}
             />
             {errors.confirmPassword ? (
-              <p className="text-xs text-rose-400">
+              <p className="text-xs text-[color:var(--danger)]">
                 {errors.confirmPassword.message}
               </p>
             ) : null}
@@ -140,20 +144,13 @@ export default function RegisterPage() {
 
         <CardFooter className="flex flex-col gap-3">
           <Button type="submit" className="w-full" disabled={isSubmitting}>
-            {isSubmitting ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Creating account...
-              </>
-            ) : (
-              'Create account'
-            )}
+            {isSubmitting ? 'Creating account...' : 'Create account'}
           </Button>
           <p className="text-center text-xs text-muted-foreground">
             Already have an account?{' '}
             <Link
               href="/login"
-              className="font-medium text-sky-400 hover:underline"
+              className="font-medium text-primary hover:underline"
             >
               Sign in
             </Link>

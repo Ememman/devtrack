@@ -1,4 +1,3 @@
-import { Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface LoadingSpinnerProps {
@@ -8,8 +7,8 @@ interface LoadingSpinnerProps {
 
 export function LoadingSpinner({ label, className }: LoadingSpinnerProps) {
   return (
-    <div className={cn('flex items-center gap-2 text-sm text-muted-foreground', className)}>
-      <Loader2 className="h-4 w-4 animate-spin text-sky-400" />
+    <div className={cn('flex items-center gap-2.5 text-sm text-muted-foreground', className)}>
+      <span className="h-4 w-4 animate-spin rounded-full border-2 border-border border-t-primary" />
       {label ? <span>{label}</span> : null}
     </div>
   );

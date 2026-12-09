@@ -31,7 +31,7 @@ function createWindow(): void {
     height: 620,
     resizable: false,
     title: 'DevTrack Desktop Companion',
-    backgroundColor: '#09090b',
+    backgroundColor: '#111318',
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.js'),
       contextIsolation: true,

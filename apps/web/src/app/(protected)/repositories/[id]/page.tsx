@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, ExternalLink } from 'lucide-react';
+import { ArrowLeft, ArrowUpRightFromSquare } from '@gravity-ui/icons';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
@@ -40,7 +40,7 @@ export default function RepositoryDetailPage() {
         actions={
           <Button asChild variant="outline" size="sm">
             <a href={repository.url} target="_blank" rel="noreferrer">
-              Open on GitHub <ExternalLink className="h-3.5 w-3.5" />
+              Open on GitHub <ArrowUpRightFromSquare className="h-3.5 w-3.5" />
             </a>
           </Button>
         }

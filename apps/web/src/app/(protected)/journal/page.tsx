@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookOpen, Plus, Trash2 } from 'lucide-react';
+import { BookOpen, Plus, TrashBin } from '@gravity-ui/icons';
 import { useState } from 'react';
 import { PageHeader } from '@/components/shared/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -124,7 +124,7 @@ export default function JournalPage() {
             <CardHeader className="flex flex-row items-start justify-between space-y-0">
               <div>
                 <div className="flex items-center gap-2">
-                  <BookOpen className="h-4 w-4 text-sky-400" />
+                  <BookOpen className="h-4 w-4 text-primary" />
                   <CardTitle className="text-base">{entry.title}</CardTitle>
                   <Badge variant="development">{entry.category.replace('_', ' ')}</Badge>
                 </div>
@@ -138,7 +138,7 @@ export default function JournalPage() {
                 size="icon"
                 onClick={() => deleteEntry.mutate(entry.id)}
               >
-                <Trash2 className="h-4 w-4 text-rose-400" />
+                <TrashBin className="h-4 w-4 text-[color:var(--danger)]" />
               </Button>
             </CardHeader>
             <CardContent className="space-y-3">
