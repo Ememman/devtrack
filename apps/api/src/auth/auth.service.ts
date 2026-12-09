@@ -4,7 +4,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { JwtService } from '@nestjs/jwt';
+import { JwtService, type JwtSignOptions } from '@nestjs/jwt';
 import { InjectModel } from '@nestjs/mongoose';
 import type { AuthResponse, AuthTokens, UserProfile } from '@devtrack/shared-types';
 import { DEFAULT_TIMEZONE } from '@devtrack/shared-utils';
@@ -195,11 +195,17 @@ export class AuthService {
     const [accessToken, refreshToken] = await Promise.all([
       this.jwtService.signAsync(
         { ...basePayload, type: 'access' } satisfies JwtPayload,
-        { secret: accessSecret, expiresIn: accessExpiresIn },
+        {
+          secret: accessSecret,
+          expiresIn: accessExpiresIn as JwtSignOptions['expiresIn'],
+        },
       ),
       this.jwtService.signAsync(
         { ...basePayload, type: 'refresh' } satisfies JwtPayload,
-        { secret: refreshSecret, expiresIn: refreshExpiresIn },
+        {
+          secret: refreshSecret,
+          expiresIn: refreshExpiresIn as JwtSignOptions['expiresIn'],
+        },
       ),
     ]);
 

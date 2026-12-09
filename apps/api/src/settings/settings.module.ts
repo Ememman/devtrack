@@ -1,0 +1,38 @@
+import { Module } from '@nestjs/common';
+import { MongooseModule } from '@nestjs/mongoose';
+import {
+  ActivitySegment,
+  ActivitySegmentSchema,
+  Goal,
+  GoalSchema,
+  JournalEntry,
+  JournalEntrySchema,
+  Project,
+  ProjectSchema,
+  Repository,
+  RepositorySchema,
+  Session,
+  SessionSchema,
+  User,
+  UserPreference,
+  UserPreferenceSchema,
+  UserSchema,
+} from '../schemas';
+import { SettingsController } from './settings.controller';
+
+@Module({
+  imports: [
+    MongooseModule.forFeature([
+      { name: User.name, schema: UserSchema },
+      { name: UserPreference.name, schema: UserPreferenceSchema },
+      { name: Session.name, schema: SessionSchema },
+      { name: Repository.name, schema: RepositorySchema },
+      { name: Project.name, schema: ProjectSchema },
+      { name: JournalEntry.name, schema: JournalEntrySchema },
+      { name: Goal.name, schema: GoalSchema },
+      { name: ActivitySegment.name, schema: ActivitySegmentSchema },
+    ]),
+  ],
+  controllers: [SettingsController],
+})
+export class SettingsModule {}

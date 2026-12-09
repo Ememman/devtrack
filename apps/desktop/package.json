@@ -2,8 +2,23 @@
   "name": "@devtrack/desktop",
   "version": "0.1.0",
   "private": true,
-  "description": "DevTrack Electron Windows Desktop Companion (Scheduled for Phase 4)",
+  "description": "DevTrack Electron Windows Desktop Companion",
+  "main": "dist/main/index.js",
   "scripts": {
-    "typecheck": "node -e \"console.log('@devtrack/desktop scaffold reserved for Phase 4')\""
+    "build": "tsc -p tsconfig.json && node -e \"const fs=require('fs');fs.mkdirSync('dist/renderer',{recursive:true});fs.copyFileSync('src/renderer/index.html','dist/renderer/index.html');\"",
+    "dev": "pnpm build && electron .",
+    "start": "electron .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\""
+  },
+  "dependencies": {
+    "@devtrack/shared-types": "workspace:*",
+    "@devtrack/shared-utils": "workspace:*"
+  },
+  "devDependencies": {
+    "@devtrack/config": "workspace:*",
+    "@types/node": "^22.13.10",
+    "electron": "^35.0.0",
+    "typescript": "^5.7.3"
   }
 }
