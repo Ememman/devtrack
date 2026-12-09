@@ -1,12 +1,28 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { motion } from 'framer-motion';
+import { usePathname } from 'next/navigation';
+import { useEffect, useState, type ReactNode } from 'react';
 import { AppHeader } from '@/components/shared/app-header';
+import { CommandPalette } from '@/components/shared/command-palette';
 import { AppSidebar } from '@/components/shared/sidebar/app-sidebar';
 import { AuthGuard } from '@/guards/auth-guard';
 
 export default function ProtectedLayout({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommandOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   return (
     <AuthGuard>
@@ -16,9 +32,25 @@ export default function ProtectedLayout({ children }: { children: ReactNode }) {
           onCloseMobile={() => setMobileOpen(false)}
         />
         <div className="flex flex-1 flex-col overflow-x-hidden">
-          <AppHeader onOpenMobileMenu={() => setMobileOpen(true)} />
-          <main className="flex-1 p-4 sm:p-6">{children}</main>
+          <AppHeader
+            onOpenMobileMenu={() => setMobileOpen(true)}
+            onOpenCommandPalette={() => setCommandOpen(true)}
+          />
+          <main className="flex-1 p-4 sm:p-6">
+            <motion.div
+              key={pathname}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {children}
+            </motion.div>
+          </main>
         </div>
+        <CommandPalette
+          open={commandOpen}
+          onClose={() => setCommandOpen(false)}
+        />
       </div>
     </AuthGuard>
   );

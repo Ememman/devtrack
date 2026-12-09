@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BookOpen, Plus, TrashBin } from '@gravity-ui/icons';
 import { useState } from 'react';
 import { PageHeader } from '@/components/shared/page-header';
+import { AnimatedSelect } from '@/components/ui/animated-select';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -66,25 +67,21 @@ export default function JournalPage() {
               onChange={(e) => setTitle(e.target.value)}
               className="sm:col-span-2"
             />
-            <select
+            <AnimatedSelect
               value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="h-10 rounded-lg border border-input bg-background px-3 text-sm"
-            >
-              {[
-                'learned',
-                'worked_on',
-                'completed',
-                'challenge',
-                'problem_solved',
-                'reflection',
-                'goal',
-              ].map((c) => (
-                <option key={c} value={c}>
-                  {c.replace('_', ' ')}
-                </option>
-              ))}
-            </select>
+              onChange={setCategory}
+              options={[
+                { value: 'learned', label: 'Learned' },
+                { value: 'worked_on', label: 'Worked On' },
+                { value: 'completed', label: 'Completed' },
+                { value: 'challenge', label: 'Challenge' },
+                { value: 'problem_solved', label: 'Problem Solved' },
+                { value: 'reflection', label: 'Reflection' },
+                { value: 'goal', label: 'Goal' },
+              ]}
+              className="w-full"
+              ariaLabel="Journal category"
+            />
           </div>
           <textarea
             rows={3}
