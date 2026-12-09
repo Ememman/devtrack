@@ -14,7 +14,7 @@ export default function AchievementsPage() {
   });
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="w-full space-y-6">
       <PageHeader
         title="Achievements"
         description="Unlocked strictly from verified GitHub contributions, completed projects, and journal consistency."

@@ -58,8 +58,30 @@ export const devtrackService = {
       totalReviews: number;
       activeDevelopmentDays: number;
       lastSyncedAt: string | null;
+      githubJoinedAt: string | null;
+      contributionYears: number[];
+      contributionsByYear: Record<
+        string,
+        { total: number; days: Record<string, { count: number; level: number }> }
+      >;
       heatmap: Record<string, number>;
+      heatmapLevels: Record<string, number>;
     }>('/activities/summary'),
+  getDayContributions: (date: string) =>
+    apiRequest<{
+      date: string;
+      totalContributions: number;
+      publicActivities: Array<{
+        id: string;
+        type: 'commit' | 'pull_request' | 'issue';
+        title: string;
+        repositoryName: string;
+        url: string;
+        occurredAt: string;
+        badge?: string;
+      }>;
+      privateCount: number;
+    }>(`/github/contributions/day?date=${encodeURIComponent(date)}`),
   listRepositories: (params?: {
     search?: string;
     visibility?: string;

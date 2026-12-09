@@ -61,7 +61,7 @@ export default function CommitsPage() {
   }, [ghSummary]);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="w-full space-y-6">
       <PageHeader
         title="Commits"
         description="Complete tracked commit history and 14-day contribution velocity collected 24/7 across all repositories."

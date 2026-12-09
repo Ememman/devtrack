@@ -20,7 +20,7 @@ export default function YearlyWrappedPage() {
   });
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="w-full space-y-6">
       <PageHeader
         title="Yearly Wrapped"
         description="Your annual developer journey story — GitHub highlights, desktop productivity, developer identity, and privacy-safe shareable snapshot."

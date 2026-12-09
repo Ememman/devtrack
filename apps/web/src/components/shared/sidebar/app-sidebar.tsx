@@ -32,6 +32,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ComponentType, type SVGProps } from 'react';
 import { DevTrackLogo } from '@/components/shared/devtrack-logo';
 import { Button } from '@/components/ui/button';
+import { HoverTooltip } from '@/components/ui/hover-tooltip';
 import { NAVIGATION_GROUPS } from '@/constants/navigation';
 import { cn } from '@/lib/utils';
 import { devtrackService } from '@/services/devtrack.service';
@@ -111,7 +112,7 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
         {/* Brand Header */}
         <div
           className={cn(
-            'flex h-16 shrink-0 items-center border-b border-primary/35 px-4',
+            'flex h-16 shrink-0 items-center border-b border-border px-4',
             isCollapsed ? 'justify-center px-2' : 'justify-between',
           )}
         >
@@ -190,26 +191,26 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
                     const Icon = ICON_MAP[item.icon] ?? House;
                     const active = isRouteActive(item.href);
                     return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        title={item.label}
-                        className={cn(
-                          'relative flex h-10 w-full items-center justify-center rounded-xl transition-colors',
-                          active
-                            ? 'text-primary-foreground'
-                            : 'text-muted-foreground hover:bg-elevated hover:text-foreground',
-                        )}
-                      >
-                        {active ? (
-                          <motion.span
-                            layoutId="sidebar-collapsed-pill"
-                            transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                            className="absolute inset-0 rounded-xl bg-primary shadow-[0_6px_20px_-4px_rgba(255,113,51,0.55)]"
-                          />
-                        ) : null}
-                        <Icon className="relative z-10 h-4 w-4" />
-                      </Link>
+                      <HoverTooltip key={item.href} label={item.label} side="right" className="w-full">
+                        <Link
+                          href={item.href}
+                          className={cn(
+                            'relative flex h-10 w-full items-center justify-center rounded-xl transition-colors',
+                            active
+                              ? 'text-primary-foreground'
+                              : 'text-muted-foreground hover:bg-elevated hover:text-foreground',
+                          )}
+                        >
+                          {active ? (
+                            <motion.span
+                              layoutId="sidebar-collapsed-pill"
+                              transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                              className="absolute inset-0 rounded-xl bg-primary shadow-[0_6px_20px_-4px_rgba(255,113,51,0.55)]"
+                            />
+                          ) : null}
+                          <Icon className="relative z-10 h-4 w-4" />
+                        </Link>
+                      </HoverTooltip>
                     );
                   })}
                 </div>
@@ -264,7 +265,7 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
                       transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
                       className="overflow-hidden"
                     >
-                      <ul className="relative mt-1.5 ml-4 space-y-1 border-l border-primary/30 pl-3.5">
+                      <ul className="relative mt-1.5 ml-4 space-y-1 border-l border-border/80 pl-3.5">
                         {group.items.map((item) => {
                           const Icon = ICON_MAP[item.icon] ?? House;
                           const active = isRouteActive(item.href);
@@ -276,7 +277,7 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
                                 aria-hidden="true"
                                 className={cn(
                                   'pointer-events-none absolute top-1/2 -left-3.5 h-px w-3 -translate-y-1/2 transition-colors',
-                                  active ? 'bg-primary' : 'bg-primary/30',
+                                  active ? 'bg-primary' : 'bg-border/80',
                                 )}
                               />
 
@@ -327,7 +328,7 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
         </nav>
 
         {/* Sticky Sidebar Footer — eliminates dead space & provides 1-click Focus + GitHub Sync */}
-        <div className="mt-auto shrink-0 border-t border-primary/35 p-3">
+        <div className="mt-auto shrink-0 border-t border-border p-3">
           {isCollapsed ? (
             <div className="flex flex-col items-center gap-2">
               <Link
@@ -396,7 +397,7 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
         initial={false}
         animate={{ width: collapsed ? 74 : 264 }}
         transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-        className="relative z-30 hidden h-screen shrink-0 border-r border-primary/35 lg:block"
+        className="relative z-30 hidden h-screen shrink-0 border-r border-border lg:block"
       >
         {renderSidebarBody(false)}
       </motion.aside>

@@ -92,8 +92,10 @@
   --skeleton-highlight: #303641;
 }
 
-* {
-  border-color: var(--border);
+@layer base {
+  * {
+    border-color: var(--border);
+  }
 }
 
 body {

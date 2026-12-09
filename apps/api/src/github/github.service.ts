@@ -328,10 +328,25 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
         if (batch.length < 100) break;
       }
 
-      // 1b. Fetch exact 365-day contribution calendar via GitHub GraphQL API
-      let contributionCalendar: Record<string, number> = {};
-      let totalContributionsYear = 0;
-      try {
+      // 1b. Fetch exact GitHub GraphQL contribution calendars across ALL years since joining GitHub
+      const levelToNum = (lvl?: string): number => {
+        switch (lvl) {
+          case 'FIRST_QUARTILE':
+            return 1;
+          case 'SECOND_QUARTILE':
+            return 2;
+          case 'THIRD_QUARTILE':
+            return 3;
+          case 'FOURTH_QUARTILE':
+            return 4;
+          default:
+            return 0;
+        }
+      };
+
+      const fetchGqlCalendar = async (fromIso?: string, toIso?: string) => {
+        const rangeArgs =
+          fromIso && toIso ? `(from: "${fromIso}", to: "${toIso}")` : '';
         const gqlRes = await fetch('https://api.github.com/graphql', {
           method: 'POST',
           headers: {
@@ -342,13 +357,16 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
           body: JSON.stringify({
             query: `query {
               viewer {
-                contributionsCollection {
+                createdAt
+                contributionsCollection${rangeArgs} {
+                  contributionYears
                   contributionCalendar {
                     totalContributions
                     weeks {
                       contributionDays {
                         date
                         contributionCount
+                        contributionLevel
                       }
                     }
                   }
@@ -357,36 +375,122 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
             }`,
           }),
         });
-
-        if (gqlRes.ok) {
-          const gqlJson = (await gqlRes.json()) as {
-            data?: {
-              viewer?: {
-                contributionsCollection?: {
-                  contributionCalendar?: {
-                    totalContributions: number;
-                    weeks: Array<{
-                      contributionDays: Array<{
-                        date: string;
-                        contributionCount: number;
-                      }>;
+        if (!gqlRes.ok) return null;
+        return (await gqlRes.json()) as {
+          data?: {
+            viewer?: {
+              createdAt?: string;
+              contributionsCollection?: {
+                contributionYears?: number[];
+                contributionCalendar?: {
+                  totalContributions: number;
+                  weeks: Array<{
+                    contributionDays: Array<{
+                      date: string;
+                      contributionCount: number;
+                      contributionLevel: string;
                     }>;
-                  };
+                  }>;
                 };
               };
             };
           };
-          const cal = gqlJson.data?.viewer?.contributionsCollection?.contributionCalendar;
-          if (cal) {
-            totalContributionsYear = cal.totalContributions;
-            for (const week of cal.weeks) {
-              for (const day of week.contributionDays) {
-                if (day.contributionCount > 0) {
-                  contributionCalendar[day.date] = day.contributionCount;
-                }
+        };
+      };
+
+      const contributionCalendar: Record<string, number> = {};
+      const contributionsByYear: Record<
+        string,
+        { total: number; days: Record<string, { count: number; level: number }> }
+      > = {};
+      let totalContributionsYear = 0;
+      let githubJoinedAt: Date | null = account.githubJoinedAt ?? null;
+      let contributionYears: number[] = account.contributionYears ?? [];
+
+      try {
+        const rolling = await fetchGqlCalendar();
+        if (rolling && 'errors' in rolling) {
+          this.logger.warn(
+            `GitHub GraphQL returned errors: ${JSON.stringify((rolling as { errors?: unknown }).errors)}`,
+          );
+        }
+        const viewer = rolling?.data?.viewer;
+        const currentYear = new Date().getUTCFullYear();
+        let joinedYear = currentYear;
+
+        if (viewer?.createdAt) {
+          githubJoinedAt = new Date(viewer.createdAt);
+          joinedYear = githubJoinedAt.getUTCFullYear();
+        } else {
+          // Fallback to REST /user created_at if GraphQL viewer.createdAt wasn't returned
+          try {
+            const restUser = await this.githubFetch<{ created_at?: string }>('/user', accessToken);
+            if (restUser.created_at) {
+              githubJoinedAt = new Date(restUser.created_at);
+              joinedYear = githubJoinedAt.getUTCFullYear();
+            }
+          } catch {
+            // ignore
+          }
+        }
+
+        const yearsFromGh = viewer?.contributionsCollection?.contributionYears ?? [];
+        const earliestYear = Math.min(
+          joinedYear,
+          ...(yearsFromGh.length > 0 ? yearsFromGh : [currentYear]),
+        );
+
+        // Build contiguous descending year list from currentYear back to joinedYear (e.g., [2026, 2025, 2024])
+        const allYears: number[] = [];
+        for (let y = currentYear; y >= Math.max(earliestYear, currentYear - 12); y--) {
+          allYears.push(y);
+        }
+        contributionYears = allYears;
+
+        const rollingCal = viewer?.contributionsCollection?.contributionCalendar;
+        if (rollingCal) {
+          totalContributionsYear = rollingCal.totalContributions;
+          const rollingDays: Record<string, { count: number; level: number }> = {};
+          for (const week of rollingCal.weeks) {
+            for (const day of week.contributionDays) {
+              if (day.contributionCount > 0) {
+                contributionCalendar[day.date] = day.contributionCount;
+                rollingDays[day.date] = {
+                  count: day.contributionCount,
+                  level: levelToNum(day.contributionLevel),
+                };
               }
             }
           }
+          contributionsByYear.last = {
+            total: rollingCal.totalContributions,
+            days: rollingDays,
+          };
+        }
+
+        // Fetch every calendar year since joining GitHub (up to 10 most recent years)
+        for (const yr of contributionYears.slice(0, 10)) {
+          const yrJson = await fetchGqlCalendar(
+            `${yr}-01-01T00:00:00Z`,
+            `${yr}-12-31T23:59:59Z`,
+          );
+          const cal = yrJson?.data?.viewer?.contributionsCollection?.contributionCalendar;
+          if (!cal) continue;
+          const yrDays: Record<string, { count: number; level: number }> = {};
+          for (const week of cal.weeks) {
+            for (const day of week.contributionDays) {
+              if (day.contributionCount > 0) {
+                yrDays[day.date] = {
+                  count: day.contributionCount,
+                  level: levelToNum(day.contributionLevel),
+                };
+              }
+            }
+          }
+          contributionsByYear[String(yr)] = {
+            total: cal.totalContributions,
+            days: yrDays,
+          };
         }
       } catch (err) {
         this.logger.warn(
@@ -666,12 +770,26 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
         }
       }
 
-      account.lastSyncedAt = new Date();
-      if (Object.keys(contributionCalendar).length > 0) {
-        account.contributionCalendar = contributionCalendar;
-        account.totalContributionsYear = totalContributionsYear;
+      const updateFields: Record<string, unknown> = {
+        lastSyncedAt: new Date(),
+      };
+      if (githubJoinedAt) updateFields.githubJoinedAt = githubJoinedAt;
+      if (contributionYears.length > 0) {
+        updateFields.contributionYears = contributionYears;
       }
-      await account.save();
+      if (Object.keys(contributionCalendar).length > 0) {
+        updateFields.contributionCalendar = contributionCalendar;
+        updateFields.totalContributionsYear = totalContributionsYear;
+      }
+      if (Object.keys(contributionsByYear).length > 0) {
+        updateFields.contributionsByYear = contributionsByYear;
+      }
+
+      // Use atomic $set update so Mongoose Mixed/Object maps persist reliably every sync
+      await this.githubAccountModel.updateOne(
+        { _id: account._id },
+        { $set: updateFields },
+      );
 
       syncLog.status = 'completed';
       syncLog.recordsProcessed = recordsProcessed;
@@ -682,7 +800,7 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
         await this.notificationsService.create(
           userObjId,
           'GitHub Sync Complete',
-          `Processed ${recordsProcessed} records across ${repos.length} repositories.`,
+          `Synced ${repos.length} repositories and ${contributionYears.length} contribution years (${totalContributionsYear} contributions in the last year).`,
           'success',
         );
       }
@@ -690,7 +808,7 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
       return {
         status: 'completed',
         recordsProcessed,
-        syncedAt: account.lastSyncedAt.toISOString(),
+        syncedAt: (updateFields.lastSyncedAt as Date).toISOString(),
       };
     } catch (error) {
       syncLog.status = 'failed';
@@ -984,25 +1102,30 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
         .exec(),
     ]);
 
-    // Merge real GitHub GraphQL contributionCalendar (365-day exact graph) with tracked commits
-    const heatmap: Record<string, number> = {
-      ...(ghAccount?.contributionCalendar ?? {}),
-    };
-    const commitCountsByDay: Record<string, number> = {};
-    for (const c of allCommitDates) {
-      const dayKey = c.committedAt.toISOString().slice(0, 10);
-      commitCountsByDay[dayKey] = (commitCountsByDay[dayKey] ?? 0) + 1;
-    }
-    for (const [dayKey, count] of Object.entries(commitCountsByDay)) {
-      heatmap[dayKey] = Math.max(heatmap[dayKey] ?? 0, count);
+    // Prefer exact GitHub GraphQL contributionCalendar (matches GitHub.com 1:1)
+    const hasGraphql =
+      ghAccount?.contributionsByYear &&
+      Object.keys(ghAccount.contributionsByYear).length > 0;
+    const rollingCal = ghAccount?.contributionsByYear?.last;
+
+    const heatmap: Record<string, number> = {};
+    const heatmapLevels: Record<string, number> = {};
+
+    if (rollingCal) {
+      for (const [dayKey, info] of Object.entries(rollingCal.days)) {
+        heatmap[dayKey] = info.count;
+        heatmapLevels[dayKey] = info.level;
+      }
+    } else {
+      for (const c of allCommitDates) {
+        const dayKey = c.committedAt.toISOString().slice(0, 10);
+        heatmap[dayKey] = (heatmap[dayKey] ?? 0) + 1;
+      }
     }
 
-    const totalFromTracked =
-      totalCommits + totalIssuesCreated + totalPrsOpened + totalReviews;
-    const totalContributions = Math.max(
-      totalFromTracked,
-      ghAccount?.totalContributionsYear ?? 0,
-    );
+    const totalContributions = hasGraphql
+      ? (rollingCal?.total ?? ghAccount?.totalContributionsYear ?? 0)
+      : totalCommits + totalIssuesCreated + totalPrsOpened + totalReviews;
 
     return {
       totalRepositories,
@@ -1017,7 +1140,141 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
       lastSyncedAt: ghAccount?.lastSyncedAt
         ? ghAccount.lastSyncedAt.toISOString()
         : null,
+      githubJoinedAt: ghAccount?.githubJoinedAt
+        ? ghAccount.githubJoinedAt.toISOString()
+        : null,
+      contributionYears: ghAccount?.contributionYears ?? [],
+      contributionsByYear: ghAccount?.contributionsByYear ?? {},
       heatmap,
+      heatmapLevels,
+    };
+  }
+
+  /**
+   * Privacy-aware day contribution details:
+   * - Public repository activities show full commit/PR/issue details + GitHub URL
+   * - Private repository activities are masked behind a locked count (never expose private repo names/messages)
+   */
+  async getDayContributions(userId: string, dateKey: string) {
+    const userObjId = new Types.ObjectId(userId);
+    const start = new Date(`${dateKey}T00:00:00.000Z`);
+    const end = new Date(`${dateKey}T23:59:59.999Z`);
+
+    const [repos, commits, prs, issues, ghAccount] = await Promise.all([
+      this.repoModel
+        .find({ userId: userObjId })
+        .select('_id fullName visibility')
+        .lean()
+        .exec(),
+      this.commitModel
+        .find({ userId: userObjId, committedAt: { $gte: start, $lte: end } })
+        .sort({ committedAt: -1 })
+        .lean()
+        .exec(),
+      this.prModel
+        .find({
+          userId: userObjId,
+          $or: [
+            { openedAt: { $gte: start, $lte: end } },
+            { mergedAt: { $gte: start, $lte: end } },
+          ],
+        })
+        .lean()
+        .exec(),
+      this.issueModel
+        .find({ userId: userObjId, openedAt: { $gte: start, $lte: end } })
+        .lean()
+        .exec(),
+      this.githubAccountModel
+        .findOne({ userId: userObjId, isActive: true })
+        .select('contributionsByYear')
+        .lean()
+        .exec(),
+    ]);
+
+    const visibilityByRepoId = new Map(
+      repos.map((r) => [r._id.toString(), r.visibility]),
+    );
+
+    const publicActivities: Array<{
+      id: string;
+      type: 'commit' | 'pull_request' | 'issue';
+      title: string;
+      repositoryName: string;
+      url: string;
+      occurredAt: string;
+      badge?: string;
+    }> = [];
+
+    let privateTrackedCount = 0;
+
+    for (const c of commits) {
+      const vis = visibilityByRepoId.get(c.repositoryId.toString());
+      if (vis === 'private') {
+        privateTrackedCount++;
+      } else {
+        publicActivities.push({
+          id: c._id.toString(),
+          type: 'commit',
+          title: c.message,
+          repositoryName: c.repositoryName,
+          url: c.url,
+          occurredAt: c.committedAt.toISOString(),
+          badge: c.sha.slice(0, 7),
+        });
+      }
+    }
+
+    for (const pr of prs) {
+      const vis = visibilityByRepoId.get(pr.repositoryId.toString());
+      if (vis === 'private') {
+        privateTrackedCount++;
+      } else {
+        publicActivities.push({
+          id: pr._id.toString(),
+          type: 'pull_request',
+          title: `#${pr.prNumber} ${pr.title}`,
+          repositoryName: pr.repositoryName,
+          url: pr.url,
+          occurredAt: (pr.mergedAt ?? pr.openedAt).toISOString(),
+          badge: pr.status,
+        });
+      }
+    }
+
+    for (const iss of issues) {
+      const vis = visibilityByRepoId.get(iss.repositoryId.toString());
+      if (vis === 'private') {
+        privateTrackedCount++;
+      } else {
+        publicActivities.push({
+          id: iss._id.toString(),
+          type: 'issue',
+          title: `#${iss.issueNumber} ${iss.title}`,
+          repositoryName: iss.repositoryName,
+          url: iss.url,
+          occurredAt: iss.openedAt.toISOString(),
+          badge: iss.status,
+        });
+      }
+    }
+
+    const yrKey = dateKey.slice(0, 4);
+    const gqlCount =
+      ghAccount?.contributionsByYear?.[yrKey]?.days?.[dateKey]?.count ??
+      ghAccount?.contributionsByYear?.last?.days?.[dateKey]?.count ??
+      publicActivities.length + privateTrackedCount;
+
+    const privateCount = Math.max(
+      privateTrackedCount,
+      Math.max(0, gqlCount - publicActivities.length),
+    );
+
+    return {
+      date: dateKey,
+      totalContributions: gqlCount,
+      publicActivities,
+      privateCount,
     };
   }
 
