@@ -1,0 +1,38 @@
+name: Production Deployments
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  deployments: write
+
+jobs:
+  deploy-web:
+    name: Web Dashboard (Vercel)
+    runs-on: ubuntu-latest
+    environment:
+      name: Production (Vercel)
+      url: https://devtrack-dun-gamma.vercel.app
+    steps:
+      - name: Verify live Web Dashboard
+        run: |
+          status=$(curl -s -o /dev/null -w "%{http_code}" https://devtrack-dun-gamma.vercel.app/login)
+          echo "Web status: $status"
+          test "$status" -ge 200 -a "$status" -lt 400
+
+  deploy-api:
+    name: Backend API (Render)
+    runs-on: ubuntu-latest
+    environment:
+      name: Production (Render API)
+      url: https://devtrack-vqsz.onrender.com/api/v1/health
+    steps:
+      - name: Verify live NestJS API health
+        run: |
+          status=$(curl -s -o /dev/null -w "%{http_code}" --retry 3 --retry-delay 10 https://devtrack-vqsz.onrender.com/api/v1/health)
+          echo "API health status: $status"
+          test "$status" -eq 200
