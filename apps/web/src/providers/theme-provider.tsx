@@ -36,6 +36,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const resolved = pref === 'system' ? resolveSystemTheme() : pref;
     setResolvedTheme(resolved);
     document.documentElement.classList.toggle('dark', resolved === 'dark');
+    document.documentElement.style.colorScheme = resolved;
   }, []);
 
   useEffect(() => {

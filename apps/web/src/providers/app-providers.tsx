@@ -5,6 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { createQueryClient } from '@/query-client';
 import { AuthProvider } from './auth-provider';
 import { ThemeProvider } from './theme-provider';
+import { ToastProvider } from './toast-provider';
 
 export function AppProviders({ children }: { children: ReactNode }) {
   const [queryClient] = useState(() => createQueryClient());
@@ -12,7 +13,9 @@ export function AppProviders({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
-        <AuthProvider>{children}</AuthProvider>
+        <ToastProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </ToastProvider>
       </ThemeProvider>
     </QueryClientProvider>
   );
