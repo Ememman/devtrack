@@ -15,8 +15,23 @@ export function configureApp(app: INestApplication): void {
     .map((origin) => origin.trim())
     .filter(Boolean);
 
+  // Trust first proxy (Render, Cloudflare, Nginx) so rate limiting & IPs are accurate
+  const httpAdapter = app.getHttpAdapter();
+  const instance = httpAdapter.getInstance() as { set?: (key: string, val: unknown) => void };
+  if (typeof instance.set === 'function') {
+    instance.set('trust proxy', 1);
+  }
+
   app.setGlobalPrefix(apiPrefix);
-  app.use(helmet());
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+      hsts: {
+        maxAge: 31536000,
+        includeSubDomains: true,
+      },
+    }),
+  );
   app.use(cookieParser());
 
   app.enableCors({

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Inter, JetBrains_Mono } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { AppProviders } from '@/providers/app-providers';
+// @ts-ignore Next.js provides the CSS module type declarations in the Next.js environment.
 import './globals.css';
 
 const inter = Inter({
