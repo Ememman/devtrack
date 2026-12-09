@@ -8,8 +8,11 @@ import {
   Patch,
   Post,
   Query,
+  type RawBodyRequest,
+  Req,
   UnauthorizedException,
 } from '@nestjs/common';
+import type { Request } from 'express';
 import { ConfigService } from '@nestjs/config';
 import { IsArray, IsString, MinLength } from 'class-validator';
 import type { AuthenticatedUser } from '../auth/auth.types';
@@ -143,15 +146,15 @@ export class GitHubController {
   handleWebhook(
     @Headers('x-github-event') eventType: string,
     @Headers('x-hub-signature-256') signature: string | undefined,
+    @Req() req: RawBodyRequest<Request>,
     @Body() payload: Record<string, unknown>,
   ) {
     const secret = this.configService.get<string>('GITHUB_WEBHOOK_SECRET');
     if (secret) {
-      const valid = verifyGitHubWebhookSignature(
-        JSON.stringify(payload),
-        signature,
-        secret,
-      );
+      const rawPayload = req.rawBody
+        ? req.rawBody.toString('utf8')
+        : JSON.stringify(payload);
+      const valid = verifyGitHubWebhookSignature(rawPayload, signature, secret);
       if (!valid) {
         throw new UnauthorizedException('Invalid GitHub webhook signature');
       }

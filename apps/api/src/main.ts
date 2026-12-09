@@ -5,11 +5,11 @@ import { AppModule } from './app.module';
 import { configureApp } from './app.setup';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { rawBody: true });
   configureApp(app);
 
   const configService = app.get(ConfigService);
-  const port = configService.get<number>('API_PORT', 4000);
+  const port = Number(process.env.PORT) || configService.get<number>('API_PORT', 4000);
   const apiPrefix = configService.get<string>('API_PREFIX', 'api/v1');
 
   await app.listen(port);
