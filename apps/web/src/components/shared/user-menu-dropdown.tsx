@@ -12,6 +12,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/hooks/use-auth';
+import { resolveUserAvatar } from '@/lib/avatar';
 import { cn } from '@/lib/utils';
 
 export function UserMenuDropdown() {
@@ -37,9 +38,7 @@ export function UserMenuDropdown() {
 
   if (!user) return null;
 
-  const avatarSrc =
-    user.avatarUrl ||
-    `https://api.multiavatar.com/${encodeURIComponent(user.username)}.svg`;
+  const avatarSrc = resolveUserAvatar(user.avatarUrl, user.username);
 
   const handleLogout = async () => {
     setOpen(false);

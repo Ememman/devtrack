@@ -306,6 +306,24 @@ export const devtrackService = {
       `/wrapped/yearly?year=${year}&refresh=${refresh}`,
     ),
   getInsights: () => apiRequest<InsightItem[]>('/insights'),
+  listNotifications: () =>
+    apiRequest<{
+      items: Array<{
+        id: string;
+        title: string;
+        message: string;
+        level: 'info' | 'success' | 'warning' | 'error';
+        read: boolean;
+        createdAt: string;
+      }>;
+      unreadCount: number;
+    }>('/notifications'),
+  markNotificationRead: (id: string) =>
+    apiRequest(`/notifications/${id}/read`, { method: 'PATCH' }),
+  markAllNotificationsRead: () =>
+    apiRequest('/notifications/read-all', { method: 'POST' }),
+  updateJournal: (id: string, body: Record<string, unknown>) =>
+    apiRequest<JournalEntryRecord>(`/journal/${id}`, { method: 'PATCH', body }),
   updateSettings: (body: Record<string, unknown>) =>
     apiRequest('/settings', { method: 'PATCH', body }),
   exportData: () => apiRequest<Record<string, unknown>>('/settings/export'),
