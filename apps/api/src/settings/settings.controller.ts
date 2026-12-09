@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, Patch } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { IsBoolean, IsNumber, IsOptional, IsString } from 'class-validator';
+import { IsBoolean, IsNumber, IsOptional, IsString, MaxLength } from 'class-validator';
 import { Model, Types } from 'mongoose';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -27,6 +27,11 @@ class UpdateSettingsDto {
   @IsString()
   @IsOptional()
   name?: string;
+
+  @IsString()
+  @MaxLength(500_000)
+  @IsOptional()
+  avatarUrl?: string;
 
   @IsString()
   @IsOptional()
@@ -77,13 +82,14 @@ export class SettingsController {
     @Body() dto: UpdateSettingsDto,
   ) {
     const userObjId = new Types.ObjectId(user.userId);
-    if (dto.name || dto.timezone) {
+    if (dto.name || dto.timezone || dto.avatarUrl !== undefined) {
       await this.userModel.updateOne(
         { _id: userObjId },
         {
           $set: {
             ...(dto.name ? { name: dto.name.trim() } : {}),
             ...(dto.timezone ? { timezone: dto.timezone } : {}),
+            ...(dto.avatarUrl !== undefined ? { avatarUrl: dto.avatarUrl } : {}),
           },
         },
       );
