@@ -17,8 +17,17 @@ export class User {
   @Prop({ required: true, trim: true })
   name!: string;
 
-  @Prop({ required: true, select: false })
-  passwordHash!: string;
+  @Prop({ required: false, select: false })
+  passwordHash?: string;
+
+  @Prop({ required: false, sparse: true })
+  googleId?: string;
+
+  @Prop({ required: false, sparse: true })
+  githubId?: string;
+
+  @Prop({ type: [String], default: ['local'] })
+  authProviders!: string[];
 
   @Prop({ required: false })
   avatarUrl?: string;
