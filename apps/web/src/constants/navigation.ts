@@ -7,13 +7,17 @@ export interface NavItem {
 }
 
 export interface NavGroup {
+  id: string;
   title: string;
+  icon: string;
   items: NavItem[];
 }
 
 export const NAVIGATION_GROUPS: NavGroup[] = [
   {
+    id: 'overview',
     title: 'Overview',
+    icon: 'LayoutCellsLarge',
     items: [
       { label: 'Dashboard', href: '/dashboard', icon: 'LayoutDashboard', phase: 1, available: true },
       { label: 'Activity', href: '/activity', icon: 'Activity', phase: 3, available: true },
@@ -21,7 +25,9 @@ export const NAVIGATION_GROUPS: NavGroup[] = [
     ],
   },
   {
+    id: 'github',
     title: 'GitHub',
+    icon: 'LogoGithub',
     items: [
       { label: 'Repositories', href: '/repositories', icon: 'FolderGit2', phase: 3, available: true },
       { label: 'Commits', href: '/commits', icon: 'GitCommitHorizontal', phase: 3, available: true },
@@ -31,7 +37,9 @@ export const NAVIGATION_GROUPS: NavGroup[] = [
     ],
   },
   {
+    id: 'journey',
     title: 'Developer Journey',
+    icon: 'Compass',
     items: [
       { label: 'Projects', href: '/projects', icon: 'Kanban', phase: 7, available: true },
       { label: 'Developer Journal', href: '/journal', icon: 'BookOpen', phase: 7, available: true },
@@ -41,7 +49,9 @@ export const NAVIGATION_GROUPS: NavGroup[] = [
     ],
   },
   {
+    id: 'wrapped',
     title: 'Wrapped & System',
+    icon: 'Sparkles',
     items: [
       { label: 'Monthly Wrapped', href: '/wrapped/monthly', icon: 'Sparkles', phase: 8, available: true },
       { label: 'Yearly Wrapped', href: '/wrapped/yearly', icon: 'Trophy', phase: 9, available: true },

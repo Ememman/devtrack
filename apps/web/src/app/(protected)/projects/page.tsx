@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Circle, CircleCheck, Plus, TrashBin } from '@gravity-ui/icons';
 import { useState } from 'react';
 import { PageHeader } from '@/components/shared/page-header';
+import { AnimatedSelect } from '@/components/ui/animated-select';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -103,21 +104,22 @@ export default function ProjectsPage() {
                   </CardDescription>
                 </div>
                 <div className="flex items-center gap-2">
-                  <select
+                  <AnimatedSelect
+                    size="sm"
                     value={p.status}
-                    onChange={(e) =>
-                      updateStatus.mutate({ id: p.id, status: e.target.value })
+                    onChange={(nextStatus) =>
+                      updateStatus.mutate({ id: p.id, status: nextStatus })
                     }
-                    className="h-8 rounded-md border border-input bg-background px-2 text-xs"
-                  >
-                    {['planning', 'in_progress', 'on_hold', 'completed', 'archived'].map(
-                      (st) => (
-                        <option key={st} value={st}>
-                          {st.replace('_', ' ')}
-                        </option>
-                      ),
-                    )}
-                  </select>
+                    options={[
+                      { value: 'planning', label: 'Planning' },
+                      { value: 'in_progress', label: 'In Progress' },
+                      { value: 'on_hold', label: 'On Hold' },
+                      { value: 'completed', label: 'Completed' },
+                      { value: 'archived', label: 'Archived' },
+                    ]}
+                    className="w-36"
+                    ariaLabel="Project status"
+                  />
                   <Button
                     type="button"
                     variant="ghost"

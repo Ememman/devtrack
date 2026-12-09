@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Cpu, Plus } from '@gravity-ui/icons';
 import { useState } from 'react';
 import { PageHeader } from '@/components/shared/page-header';
+import { AnimatedSelect } from '@/components/ui/animated-select';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -46,19 +47,21 @@ export default function TechnologiesPage() {
             onChange={(e) => setName(e.target.value)}
             className="max-w-xs"
           />
-          <select
+          <AnimatedSelect
             value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            className="h-10 rounded-lg border border-input bg-background px-3 text-sm"
-          >
-            {['language', 'framework', 'library', 'database', 'tool', 'cloud', 'platform'].map(
-              (c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ),
-            )}
-          </select>
+            onChange={setCategory}
+            options={[
+              { value: 'language', label: 'Language' },
+              { value: 'framework', label: 'Framework' },
+              { value: 'library', label: 'Library' },
+              { value: 'database', label: 'Database' },
+              { value: 'tool', label: 'Tool' },
+              { value: 'cloud', label: 'Cloud' },
+              { value: 'platform', label: 'Platform' },
+            ]}
+            className="w-40"
+            ariaLabel="Technology category"
+          />
           <Button
             type="button"
             disabled={!name.trim() || addMutation.isPending}

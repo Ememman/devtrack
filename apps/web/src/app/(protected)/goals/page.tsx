@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, TargetDart, TrashBin } from '@gravity-ui/icons';
 import { useState } from 'react';
 import { PageHeader } from '@/components/shared/page-header';
+import { AnimatedSelect } from '@/components/ui/animated-select';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -66,25 +67,29 @@ export default function GoalsPage() {
             onChange={(e) => setTitle(e.target.value)}
             className="min-w-60 flex-1"
           />
-          <select
+          <AnimatedSelect
             value={type}
-            onChange={(e) => setType(e.target.value as 'manual' | 'auto_github')}
-            className="h-10 rounded-lg border border-input bg-background px-3 text-sm"
-          >
-            <option value="manual">Manual Goal</option>
-            <option value="auto_github">Auto GitHub Metric</option>
-          </select>
+            onChange={(val) => setType(val as 'manual' | 'auto_github')}
+            options={[
+              { value: 'manual', label: 'Manual Goal' },
+              { value: 'auto_github', label: 'Auto GitHub Metric' },
+            ]}
+            className="w-44"
+            ariaLabel="Goal type"
+          />
           {type === 'auto_github' ? (
-            <select
+            <AnimatedSelect
               value={metricKey}
-              onChange={(e) => setMetricKey(e.target.value)}
-              className="h-10 rounded-lg border border-input bg-background px-3 text-sm"
-            >
-              <option value="commits">Commits</option>
-              <option value="repositories">Repositories</option>
-              <option value="merged_prs">Merged PRs</option>
-              <option value="completed_projects">Completed Projects</option>
-            </select>
+              onChange={setMetricKey}
+              options={[
+                { value: 'commits', label: 'Commits' },
+                { value: 'repositories', label: 'Repositories' },
+                { value: 'merged_prs', label: 'Merged PRs' },
+                { value: 'completed_projects', label: 'Completed Projects' },
+              ]}
+              className="w-44"
+              ariaLabel="GitHub metric"
+            />
           ) : null}
           <Input
             type="number"

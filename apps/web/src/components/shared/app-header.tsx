@@ -1,21 +1,24 @@
 'use client';
 
-import { ArrowRightFromSquare, Bars, Person } from '@gravity-ui/icons';
+import { Bars, Magnifier } from '@gravity-ui/icons';
 import { useQuery } from '@tanstack/react-query';
-import { useRouter } from 'next/navigation';
 import { ThemeToggle } from '@/components/shared/theme-toggle';
 import { TrackingStatusIndicator } from '@/components/shared/tracking-status-indicator';
+import { UserMenuDropdown } from '@/components/shared/user-menu-dropdown';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/use-auth';
 import { devtrackService } from '@/services/devtrack.service';
 
 interface AppHeaderProps {
   onOpenMobileMenu?: () => void;
+  onOpenCommandPalette?: () => void;
 }
 
-export function AppHeader({ onOpenMobileMenu }: AppHeaderProps) {
-  const { user, logout } = useAuth();
-  const router = useRouter();
+export function AppHeader({
+  onOpenMobileMenu,
+  onOpenCommandPalette,
+}: AppHeaderProps) {
+  const { user } = useAuth();
 
   const { data: desktopStatus } = useQuery({
     queryKey: ['desktop', 'status'],
@@ -24,13 +27,8 @@ export function AppHeader({ onOpenMobileMenu }: AppHeaderProps) {
     enabled: Boolean(user),
   });
 
-  const handleLogout = async () => {
-    await logout();
-    router.replace('/login');
-  };
-
   return (
-    <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-border bg-card/85 px-4 backdrop-blur-md sm:px-6">
+    <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-border bg-card/85 px-4 backdrop-blur-md sm:px-6">
       <div className="flex items-center gap-2.5">
         {onOpenMobileMenu ? (
           <Button
@@ -50,32 +48,21 @@ export function AppHeader({ onOpenMobileMenu }: AppHeaderProps) {
       </div>
 
       <div className="flex items-center gap-2">
-        <ThemeToggle />
-        {user ? (
-          <div className="flex items-center gap-3 border-l border-border pl-3">
-            <div className="hidden text-right sm:block">
-              <p className="text-xs font-medium leading-none text-foreground">
-                {user.name}
-              </p>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">
-                @{user.username}
-              </p>
-            </div>
-            <div className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-elevated text-muted-foreground">
-              <Person className="h-4 w-4" />
-            </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={handleLogout}
-              aria-label="Sign out"
-              title="Sign out"
-            >
-              <ArrowRightFromSquare className="h-4 w-4" />
-            </Button>
-          </div>
+        {onOpenCommandPalette ? (
+          <button
+            type="button"
+            onClick={onOpenCommandPalette}
+            className="hidden h-9 cursor-pointer items-center gap-2 rounded-lg border border-border bg-elevated/60 px-3 text-xs text-muted-foreground transition-all hover:border-primary/50 hover:bg-elevated hover:text-foreground md:flex"
+          >
+            <Magnifier className="h-3.5 w-3.5" />
+            <span>Quick jump...</span>
+            <kbd className="ml-2 rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[10px]">
+              Ctrl K
+            </kbd>
+          </button>
         ) : null}
+        <ThemeToggle />
+        <UserMenuDropdown />
       </div>
     </header>
   );
