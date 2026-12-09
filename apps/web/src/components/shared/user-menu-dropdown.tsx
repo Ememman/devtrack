@@ -37,6 +37,10 @@ export function UserMenuDropdown() {
 
   if (!user) return null;
 
+  const avatarSrc =
+    user.avatarUrl ||
+    `https://api.multiavatar.com/${encodeURIComponent(user.username)}.svg`;
+
   const handleLogout = async () => {
     setOpen(false);
     await logout();
@@ -54,7 +58,16 @@ export function UserMenuDropdown() {
           open && 'border-primary/70 ring-2 ring-primary/15',
         )}
       >
-        <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/15 text-primary">
+        <div className="flex h-6 w-6 items-center justify-center overflow-hidden rounded-full border border-primary/40 bg-primary/15 text-primary">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={avatarSrc}
+            alt={user.name}
+            className="h-full w-full object-cover"
+            onError={(e) => {
+              e.currentTarget.style.display = 'none';
+            }}
+          />
           <Person className="h-3.5 w-3.5" />
         </div>
         <div className="hidden text-left sm:block">
