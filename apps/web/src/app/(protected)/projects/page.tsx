@@ -59,7 +59,7 @@ export default function ProjectsPage() {
   });
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="w-full space-y-6">
       <PageHeader
         title="Projects & Milestones"
         description="Track personal projects, link repositories, and measure progress via milestones."

@@ -220,7 +220,7 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="w-full space-y-6">
       <PageHeader
         title="Settings"
         description="Manage appearance, GitHub 24/7 sync, Electron companion devices, application classifications, working schedule, and privacy controls."

@@ -27,7 +27,7 @@ export default function RepositoryDetailPage() {
   const languages = Object.entries(repository.languages ?? {});
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="w-full space-y-6">
       <Button asChild variant="ghost" size="sm">
         <Link href="/repositories">
           <ArrowLeft className="h-4 w-4" /> Back to Repositories

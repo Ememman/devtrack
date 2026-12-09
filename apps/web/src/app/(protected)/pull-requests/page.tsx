@@ -33,7 +33,7 @@ export default function PullRequestsPage() {
   });
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="w-full space-y-6">
       <PageHeader
         title="Pull Requests"
         description="Track opened, reviewed, merged, and closed pull requests across all repositories."

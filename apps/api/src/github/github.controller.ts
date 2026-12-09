@@ -162,6 +162,14 @@ export class GitHubController {
     return this.githubService.getActivitiesSummary(user.userId);
   }
 
+  @Get('github/contributions/day')
+  getDayContributions(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('date') date: string,
+  ) {
+    return this.githubService.getDayContributions(user.userId, date);
+  }
+
   @Public()
   @Post('webhooks/github')
   handleWebhook(

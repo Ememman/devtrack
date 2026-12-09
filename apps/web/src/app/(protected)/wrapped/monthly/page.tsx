@@ -21,7 +21,7 @@ export default function MonthlyWrappedPage() {
   });
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="w-full space-y-6">
       <PageHeader
         title="Monthly Wrapped"
         description="Interactive Spotify Wrapped-style monthly snapshot combining GitHub contributions, desktop productivity, and learning milestones."

@@ -29,7 +29,7 @@ export function AppHeader({
   });
 
   return (
-    <header className="z-20 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-primary/35 bg-card/90 px-4 backdrop-blur-md sm:px-6">
+    <header className="z-20 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-card/90 px-4 backdrop-blur-md sm:px-6">
       <div className="flex items-center gap-2.5">
         {onOpenMobileMenu ? (
           <Button

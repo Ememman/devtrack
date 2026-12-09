@@ -64,7 +64,7 @@ export default function ProductivityPage() {
   }));
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6">
+    <div className="w-full space-y-6">
       <PageHeader
         title="Productivity & Distraction Analytics"
         description="Calculated exclusively from foreground activity segments during scheduled hours. Idle time is never counted as productive or distracting."

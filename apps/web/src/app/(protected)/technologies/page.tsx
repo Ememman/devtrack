@@ -30,7 +30,7 @@ export default function TechnologiesPage() {
   });
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="w-full space-y-6">
       <PageHeader
         title="Technology Analytics"
         description="Languages from GitHub metadata plus manually tagged frameworks, databases, and tools. Repository percentages are never interpreted as coding hours."
