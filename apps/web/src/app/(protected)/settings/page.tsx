@@ -17,6 +17,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { PageHeader } from '@/components/shared/page-header';
+import { AnimatedSelect } from '@/components/ui/animated-select';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -365,14 +366,16 @@ export default function SettingsPage() {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-wrap gap-2">
-            <select
+            <AnimatedSelect
               value={ruleKind}
-              onChange={(e) => setRuleKind(e.target.value as 'app' | 'domain')}
-              className="h-10 rounded-lg border border-input bg-background px-3 text-xs"
-            >
-              <option value="app">Desktop App (.exe)</option>
-              <option value="domain">Website Domain</option>
-            </select>
+              onChange={(val) => setRuleKind(val as 'app' | 'domain')}
+              options={[
+                { value: 'app', label: 'Desktop App (.exe)' },
+                { value: 'domain', label: 'Website Domain' },
+              ]}
+              className="w-44"
+              ariaLabel="Rule kind"
+            />
             <Input
               placeholder={ruleKind === 'app' ? 'discord.exe' : 'facebook.com'}
               value={ruleIdentifier}
@@ -385,15 +388,17 @@ export default function SettingsPage() {
               onChange={(e) => setRuleDisplayName(e.target.value)}
               className="max-w-xs"
             />
-            <select
+            <AnimatedSelect
               value={ruleClass}
-              onChange={(e) => setRuleClass(e.target.value as ActivityClassification)}
-              className="h-10 rounded-lg border border-input bg-background px-3 text-xs"
-            >
-              <option value="productive">Productive</option>
-              <option value="neutral">Neutral</option>
-              <option value="distracting">Distracting</option>
-            </select>
+              onChange={(val) => setRuleClass(val as ActivityClassification)}
+              options={[
+                { value: 'productive', label: 'Productive' },
+                { value: 'neutral', label: 'Neutral' },
+                { value: 'distracting', label: 'Distracting' },
+              ]}
+              className="w-36"
+              ariaLabel="Classification"
+            />
             <Button
               type="button"
               disabled={!ruleIdentifier.trim()}

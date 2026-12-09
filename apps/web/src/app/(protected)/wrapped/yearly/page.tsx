@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
 import { PageHeader } from '@/components/shared/page-header';
 import { WrappedStoryView } from '@/components/shared/wrapped-story-view';
+import { AnimatedSelect } from '@/components/ui/animated-select';
 import { Button } from '@/components/ui/button';
 import { devtrackService } from '@/services/devtrack.service';
 
@@ -25,17 +26,17 @@ export default function YearlyWrappedPage() {
         description="Your annual developer journey story — GitHub highlights, desktop productivity, developer identity, and privacy-safe shareable snapshot."
         actions={
           <div className="flex items-center gap-2">
-            <select
-              value={year}
-              onChange={(e) => setYear(Number(e.target.value))}
-              className="h-9 rounded-lg border border-input bg-background px-3 text-xs"
-            >
-              {[currentYear, currentYear - 1, currentYear - 2].map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
+            <AnimatedSelect
+              size="sm"
+              value={String(year)}
+              onChange={(val) => setYear(Number(val))}
+              options={[currentYear, currentYear - 1, currentYear - 2].map((y) => ({
+                value: String(y),
+                label: String(y),
+              }))}
+              className="w-28"
+              ariaLabel="Select year"
+            />
             <Button
               type="button"
               size="sm"
