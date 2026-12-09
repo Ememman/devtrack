@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>DevTrack Extension</title>
+    <style>
+      body {
+        width: 300px;
+        margin: 0;
+        padding: 14px;
+        background: #09090b;
+        color: #fafafa;
+        font-family: system-ui, sans-serif;
+        font-size: 12px;
+      }
+      h1 { font-size: 15px; margin: 0 0 6px; }
+      p { color: #a1a1aa; margin: 0 0 10px; }
+      input {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 7px 9px;
+        border-radius: 6px;
+        border: 1px solid #27272f;
+        background: #111115;
+        color: #fafafa;
+        margin-bottom: 8px;
+      }
+      button {
+        width: 100%;
+        padding: 8px;
+        border-radius: 6px;
+        border: none;
+        background: #38bdf8;
+        color: #09090b;
+        font-weight: 600;
+        cursor: pointer;
+        margin-bottom: 8px;
+      }
+      button.secondary { background: #1c1c22; color: #fafafa; }
+      ul { list-style: none; padding: 0; margin: 6px 0 0; max-height: 140px; overflow-y: auto; }
+      li {
+        display: flex;
+        justify-content: space-between;
+        padding: 4px 0;
+        border-bottom: 1px solid #27272f;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>DevTrack Browser Companion</h1>
+    <p>Tracks only active foreground tabs on authorized domains. Incognito is never tracked.</p>
+    <button id="toggleBtn" class="secondary">Pause Tracking</button>
+    <input id="domainInput" placeholder="Add domain (e.g., reddit.com)" />
+    <button id="addBtn">Add Authorized Domain</button>
+    <ul id="domainList"></ul>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

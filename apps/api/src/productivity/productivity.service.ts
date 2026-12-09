@@ -1,0 +1,486 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import type { ActivityEventRecord, ProductivitySummary } from '@devtrack/shared-types';
+import { DEFAULT_TIMEZONE } from '@devtrack/shared-utils';
+import { Model, Types } from 'mongoose';
+import {
+  Activity,
+  ActivityDocument,
+  ActivitySegment,
+  ActivitySegmentDocument,
+  FocusSession,
+  FocusSessionDocument,
+  JournalEntry,
+  JournalEntryDocument,
+  UserPreference,
+  UserPreferenceDocument,
+} from '../schemas';
+
+@Injectable()
+export class ProductivityService {
+  constructor(
+    @InjectModel(ActivitySegment.name)
+    private readonly segmentModel: Model<ActivitySegmentDocument>,
+    @InjectModel(FocusSession.name)
+    private readonly focusModel: Model<FocusSessionDocument>,
+    @InjectModel(Activity.name)
+    private readonly activityModel: Model<ActivityDocument>,
+    @InjectModel(JournalEntry.name)
+    private readonly journalModel: Model<JournalEntryDocument>,
+    @InjectModel(UserPreference.name)
+    private readonly preferenceModel: Model<UserPreferenceDocument>,
+  ) {}
+
+  async getProductivitySummary(
+    userId: string,
+    period: 'daily' | 'weekly' | 'monthly',
+    dateStr?: string,
+  ): Promise<ProductivitySummary> {
+    const userObjId = new Types.ObjectId(userId);
+    const prefs = await this.preferenceModel
+      .findOne({ userId: userObjId })
+      .lean()
+      .exec();
+
+    const timezone = prefs?.timezone ?? DEFAULT_TIMEZONE;
+    const includeNeutral = prefs?.includeNeutralInProductivity ?? true;
+
+    const anchor = dateStr ? new Date(dateStr) : new Date();
+    const start = new Date(anchor);
+    const end = new Date(anchor);
+
+    if (period === 'daily') {
+      start.setUTCHours(0, 0, 0, 0);
+      end.setUTCHours(23, 59, 59, 999);
+    } else if (period === 'weekly') {
+      start.setUTCDate(start.getUTCDate() - 6);
+      start.setUTCHours(0, 0, 0, 0);
+      end.setUTCHours(23, 59, 59, 999);
+    } else {
+      start.setUTCDate(1);
+      start.setUTCHours(0, 0, 0, 0);
+      end.setUTCMonth(end.getUTCMonth() + 1, 0);
+      end.setUTCHours(23, 59, 59, 999);
+    }
+
+    const segments = await this.segmentModel
+      .find({
+        userId: userObjId,
+        startedAt: { $gte: start, $lte: end },
+      })
+      .sort({ startedAt: 1 })
+      .lean()
+      .exec();
+
+    let productiveSeconds = 0;
+    let distractingSeconds = 0;
+    let neutralSeconds = 0;
+    let idleSeconds = 0;
+    let unclassifiedSeconds = 0;
+    let backgroundAudioSeconds = 0;
+
+    let longestProductiveSessionSeconds = 0;
+    let longestDistractionSeconds = 0;
+    let distractionSessionsCount = 0;
+    let totalSwitches = 0;
+    let productiveToDistractingSwitches = 0;
+    let distractingToProductiveSwitches = 0;
+
+    const appTotals = new Map<string, number>();
+    const distractingAppTotals = new Map<string, number>();
+    const distractingDomainTotals = new Map<string, number>();
+    const distractionHours = new Map<number, number>();
+
+    let prevForeground: ActivitySegmentDocument | null = null;
+
+    for (const seg of segments) {
+      if (seg.isBackgroundAudio) {
+        backgroundAudioSeconds += seg.durationSeconds;
+        continue;
+      }
+
+      if (seg.isIdle || seg.classification === 'idle') {
+        idleSeconds += seg.durationSeconds;
+        prevForeground = null;
+        continue;
+      }
+
+      const label = seg.domain ?? seg.appName;
+      appTotals.set(label, (appTotals.get(label) ?? 0) + seg.durationSeconds);
+
+      if (seg.classification === 'productive') {
+        productiveSeconds += seg.durationSeconds;
+        if (seg.durationSeconds > longestProductiveSessionSeconds) {
+          longestProductiveSessionSeconds = seg.durationSeconds;
+        }
+      } else if (seg.classification === 'distracting') {
+        distractingSeconds += seg.durationSeconds;
+        distractionSessionsCount++;
+        if (seg.durationSeconds > longestDistractionSeconds) {
+          longestDistractionSeconds = seg.durationSeconds;
+        }
+        if (seg.domain) {
+          distractingDomainTotals.set(
+            seg.domain,
+            (distractingDomainTotals.get(seg.domain) ?? 0) + seg.durationSeconds,
+          );
+        } else {
+          distractingAppTotals.set(
+            seg.appName,
+            (distractingAppTotals.get(seg.appName) ?? 0) + seg.durationSeconds,
+          );
+        }
+        const hour = seg.startedAt.getHours();
+        distractionHours.set(hour, (distractionHours.get(hour) ?? 0) + seg.durationSeconds);
+      } else if (seg.classification === 'neutral') {
+        neutralSeconds += seg.durationSeconds;
+      } else {
+        unclassifiedSeconds += seg.durationSeconds;
+      }
+
+      if (prevForeground && (prevForeground.domain ?? prevForeground.appName) !== label) {
+        totalSwitches++;
+        if (
+          prevForeground.classification === 'productive' &&
+          seg.classification === 'distracting'
+        ) {
+          productiveToDistractingSwitches++;
+        } else if (
+          prevForeground.classification === 'distracting' &&
+          seg.classification === 'productive'
+        ) {
+          distractingToProductiveSwitches++;
+        }
+      }
+      prevForeground = seg as unknown as ActivitySegmentDocument;
+    }
+
+    const totalActiveSeconds =
+      productiveSeconds + distractingSeconds + neutralSeconds + unclassifiedSeconds;
+    const totalTrackedSeconds = totalActiveSeconds + idleSeconds;
+
+    const denominator = includeNeutral
+      ? productiveSeconds + distractingSeconds + neutralSeconds
+      : productiveSeconds + distractingSeconds;
+
+    const productivityPercentage =
+      denominator > 0 ? Math.round((productiveSeconds / denominator) * 1000) / 10 : 0;
+
+    const topKey = (map: Map<string, number>): string | null => {
+      let best: string | null = null;
+      let max = 0;
+      for (const [k, v] of map.entries()) {
+        if (v > max) {
+          max = v;
+          best = k;
+        }
+      }
+      return best;
+    };
+
+    let mostCommonDistractionHour: number | null = null;
+    let maxHourSec = 0;
+    for (const [h, sec] of distractionHours.entries()) {
+      if (sec > maxHourSec) {
+        maxHourSec = sec;
+        mostCommonDistractionHour = h;
+      }
+    }
+
+    return {
+      period,
+      startDate: start.toISOString(),
+      endDate: end.toISOString(),
+      timezone,
+      scheduledHours: period === 'daily' ? 9 : period === 'weekly' ? 45 : 180,
+      totalTrackedSeconds,
+      totalActiveSeconds,
+      productiveSeconds,
+      distractingSeconds,
+      neutralSeconds,
+      idleSeconds,
+      unclassifiedSeconds,
+      backgroundAudioSeconds,
+      productivityPercentage,
+      includeNeutralInProductivity: includeNeutral,
+      methodology: includeNeutral
+        ? 'Productive ÷ (Productive + Distracting + Neutral) × 100 (excludes idle & unclassified)'
+        : 'Productive ÷ (Productive + Distracting) × 100 (excludes idle, neutral & unclassified)',
+      totalSwitches,
+      productiveToDistractingSwitches,
+      distractingToProductiveSwitches,
+      distractionSessionsCount,
+      averageDistractionSeconds:
+        distractionSessionsCount > 0
+          ? Math.round(distractingSeconds / distractionSessionsCount)
+          : 0,
+      longestDistractionSeconds,
+      longestProductiveSessionSeconds,
+      mostUsedApp: topKey(appTotals),
+      mostDistractingApp: topKey(distractingAppTotals),
+      mostDistractingWebsite: topKey(distractingDomainTotals),
+      mostCommonDistractionHour,
+    };
+  }
+
+  async getApplicationsBreakdown(userId: string) {
+    const userObjId = new Types.ObjectId(userId);
+    const segments = await this.segmentModel
+      .find({ userId: userObjId, isIdle: false })
+      .sort({ startedAt: -1 })
+      .limit(2000)
+      .lean()
+      .exec();
+
+    const byName = new Map<
+      string,
+      {
+        name: string;
+        source: 'desktop' | 'browser';
+        classification: string;
+        totalSeconds: number;
+        sessions: number;
+        isBackgroundAudio: boolean;
+      }
+    >();
+
+    for (const s of segments) {
+      const key = s.domain ?? s.appName;
+      const existing = byName.get(key) ?? {
+        name: key,
+        source: s.source,
+        classification: s.classification,
+        totalSeconds: 0,
+        sessions: 0,
+        isBackgroundAudio: s.isBackgroundAudio,
+      };
+      existing.totalSeconds += s.durationSeconds;
+      existing.sessions += 1;
+      byName.set(key, existing);
+    }
+
+    return Array.from(byName.values()).sort((a, b) => b.totalSeconds - a.totalSeconds);
+  }
+
+  async getDistractionsReport(userId: string) {
+    const userObjId = new Types.ObjectId(userId);
+    const segments = await this.segmentModel
+      .find({
+        userId: userObjId,
+        classification: 'distracting',
+        isIdle: false,
+        isBackgroundAudio: false,
+      })
+      .sort({ startedAt: -1 })
+      .limit(200)
+      .lean()
+      .exec();
+
+    return segments.map((s) => ({
+      id: s._id.toString(),
+      name: s.domain ?? s.appName,
+      source: s.source,
+      startedAt: s.startedAt.toISOString(),
+      endedAt: s.endedAt.toISOString(),
+      durationSeconds: s.durationSeconds,
+    }));
+  }
+
+  async getUnifiedTimeline(userId: string, dateStr?: string, source?: string): Promise<ActivityEventRecord[]> {
+    const userObjId = new Types.ObjectId(userId);
+    const dateFilter: Record<string, Date> = {};
+    if (dateStr) {
+      const start = new Date(dateStr);
+      start.setUTCHours(0, 0, 0, 0);
+      const end = new Date(dateStr);
+      end.setUTCHours(23, 59, 59, 999);
+      dateFilter.$gte = start;
+      dateFilter.$lte = end;
+    }
+
+    const [segments, ghActivities, journalEntries, focusSessions] = await Promise.all([
+      !source || source === 'desktop' || source === 'browser'
+        ? this.segmentModel
+            .find({
+              userId: userObjId,
+              ...(source ? { source } : {}),
+              ...(dateStr ? { startedAt: dateFilter } : {}),
+            })
+            .sort({ startedAt: -1 })
+            .limit(100)
+            .lean()
+            .exec()
+        : [],
+      !source || source === 'github'
+        ? this.activityModel
+            .find({
+              userId: userObjId,
+              ...(dateStr ? { occurredAt: dateFilter } : {}),
+            })
+            .sort({ occurredAt: -1 })
+            .limit(100)
+            .lean()
+            .exec()
+        : [],
+      !source || source === 'journal'
+        ? this.journalModel
+            .find({
+              userId: userObjId,
+              ...(dateStr ? { date: dateFilter } : {}),
+            })
+            .sort({ date: -1 })
+            .limit(50)
+            .lean()
+            .exec()
+        : [],
+      !source || source === 'focus'
+        ? this.focusModel
+            .find({
+              userId: userObjId,
+              ...(dateStr ? { startedAt: dateFilter } : {}),
+            })
+            .sort({ startedAt: -1 })
+            .limit(50)
+            .lean()
+            .exec()
+        : [],
+    ]);
+
+    const events: ActivityEventRecord[] = [
+      ...segments.map((s) => ({
+        id: s._id.toString(),
+        source: s.source,
+        type: s.isIdle ? 'idle' : s.isBackgroundAudio ? 'background_audio' : 'usage',
+        title: s.domain ?? s.appName,
+        subtitle: s.workspaceName
+          ? `Workspace: ${s.workspaceName}`
+          : s.windowTitle ?? undefined,
+        category: s.classification,
+        durationSeconds: s.durationSeconds,
+        occurredAt: s.startedAt.toISOString(),
+      })),
+      ...ghActivities.map((a) => ({
+        id: a._id.toString(),
+        source: a.source,
+        type: a.type,
+        title: a.title,
+        subtitle: a.subtitle,
+        category: 'development',
+        repositoryName: a.repositoryName,
+        url: a.url,
+        occurredAt: a.occurredAt.toISOString(),
+      })),
+      ...journalEntries.map((j) => ({
+        id: j._id.toString(),
+        source: 'journal' as const,
+        type: j.category,
+        title: j.title,
+        subtitle: j.description.slice(0, 120),
+        category: j.category,
+        durationSeconds: j.timeSpentMinutes ? j.timeSpentMinutes * 60 : undefined,
+        occurredAt: j.date.toISOString(),
+      })),
+      ...focusSessions.map((f) => ({
+        id: f._id.toString(),
+        source: 'focus' as const,
+        type: f.status,
+        title: `Focus: ${f.title}`,
+        subtitle: `${f.targetMinutes}m target (${f.completionPercentage}% complete)`,
+        category: 'productive',
+        durationSeconds: f.actualProductiveSeconds,
+        occurredAt: f.startedAt.toISOString(),
+      })),
+    ];
+
+    return events.sort(
+      (a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime(),
+    );
+  }
+
+  // --- Focus Sessions ---
+  async createFocusSession(
+    userId: string,
+    dto: { title: string; projectId?: string; targetMinutes?: number; breakMinutes?: number },
+  ) {
+    const doc = await this.focusModel.create({
+      userId: new Types.ObjectId(userId),
+      title: dto.title,
+      projectId: dto.projectId && Types.ObjectId.isValid(dto.projectId)
+        ? new Types.ObjectId(dto.projectId)
+        : undefined,
+      targetMinutes: dto.targetMinutes ?? 50,
+      breakMinutes: dto.breakMinutes ?? 10,
+      status: 'active',
+      startedAt: new Date(),
+    });
+    return this.mapFocus(doc);
+  }
+
+  async updateFocusSession(
+    userId: string,
+    id: string,
+    dto: {
+      status?: 'active' | 'paused' | 'completed' | 'cancelled';
+      actualProductiveSeconds?: number;
+      distractionSeconds?: number;
+      idleSeconds?: number;
+      interruptionsCount?: number;
+    },
+  ) {
+    const doc = await this.focusModel.findOne({
+      _id: new Types.ObjectId(id),
+      userId: new Types.ObjectId(userId),
+    });
+    if (!doc) throw new NotFoundException('Focus session not found');
+
+    if (dto.status) doc.status = dto.status;
+    if (dto.actualProductiveSeconds !== undefined) {
+      doc.actualProductiveSeconds = dto.actualProductiveSeconds;
+    }
+    if (dto.distractionSeconds !== undefined) {
+      doc.distractionSeconds = dto.distractionSeconds;
+    }
+    if (dto.idleSeconds !== undefined) doc.idleSeconds = dto.idleSeconds;
+    if (dto.interruptionsCount !== undefined) {
+      doc.interruptionsCount = dto.interruptionsCount;
+    }
+    if (dto.status === 'completed' || dto.status === 'cancelled') {
+      doc.endedAt = new Date();
+    }
+    const targetSec = doc.targetMinutes * 60;
+    doc.completionPercentage =
+      targetSec > 0
+        ? Math.min(100, Math.round((doc.actualProductiveSeconds / targetSec) * 100))
+        : 0;
+
+    await doc.save();
+    return this.mapFocus(doc);
+  }
+
+  async listFocusSessions(userId: string) {
+    const items = await this.focusModel
+      .find({ userId: new Types.ObjectId(userId) })
+      .sort({ startedAt: -1 })
+      .limit(50)
+      .exec();
+    return items.map((d) => this.mapFocus(d));
+  }
+
+  private mapFocus(doc: FocusSessionDocument) {
+    return {
+      id: doc._id.toString(),
+      title: doc.title,
+      projectId: doc.projectId ? doc.projectId.toString() : null,
+      targetMinutes: doc.targetMinutes,
+      breakMinutes: doc.breakMinutes,
+      status: doc.status,
+      startedAt: doc.startedAt.toISOString(),
+      endedAt: doc.endedAt ? doc.endedAt.toISOString() : null,
+      actualProductiveSeconds: doc.actualProductiveSeconds,
+      distractionSeconds: doc.distractionSeconds,
+      idleSeconds: doc.idleSeconds,
+      interruptionsCount: doc.interruptionsCount,
+      completionPercentage: doc.completionPercentage,
+    };
+  }
+}

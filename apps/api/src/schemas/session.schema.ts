@@ -17,7 +17,12 @@ export class Session {
   @Prop({ required: true, index: true })
   refreshTokenHash!: string;
 
-  @Prop({ required: true, enum: ['web', 'desktop', 'extension'], default: 'web' })
+  @Prop({
+    type: String,
+    required: true,
+    enum: ['web', 'desktop', 'extension'],
+    default: 'web',
+  })
   deviceType!: SessionDeviceType;
 
   @Prop({ required: false })

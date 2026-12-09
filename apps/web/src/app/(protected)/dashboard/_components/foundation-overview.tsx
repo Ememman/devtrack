@@ -1,15 +1,22 @@
 'use client';
 
-import { DEFAULT_WORKING_SCHEDULE } from '@devtrack/shared-utils';
+import { formatDurationSeconds } from '@devtrack/shared-utils';
+import { useQuery } from '@tanstack/react-query';
 import {
   Clock,
   FolderGit2,
   GitCommitHorizontal,
+  GitPullRequest,
   Laptop,
-  ShieldCheck,
+  Lightbulb,
+  ShieldAlert,
 } from 'lucide-react';
+import Link from 'next/link';
+import { ActivityHeatmap } from '@/components/shared/activity-heatmap';
+import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
 import { StatisticCard } from '@/components/shared/statistic-card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import {
   Card,
   CardContent,
@@ -17,111 +24,176 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { devtrackService } from '@/services/devtrack.service';
 
 export function FoundationOverview() {
+  const { data: ghSummary, isLoading: ghLoading } = useQuery({
+    queryKey: ['activities', 'summary'],
+    queryFn: () => devtrackService.getActivitiesSummary(),
+  });
+
+  const { data: prodSummary, isLoading: prodLoading } = useQuery({
+    queryKey: ['productivity', 'daily'],
+    queryFn: () => devtrackService.getProductivity('daily'),
+  });
+
+  const { data: insights } = useQuery({
+    queryKey: ['insights'],
+    queryFn: () => devtrackService.getInsights(),
+  });
+
+  if (ghLoading || prodLoading) {
+    return (
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <LoadingSkeleton className="h-28" />
+        <LoadingSkeleton className="h-28" />
+        <LoadingSkeleton className="h-28" />
+        <LoadingSkeleton className="h-28" />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatisticCard
           title="GitHub Repositories"
-          value="—"
-          subtitle="Connect GitHub in Phase 2 (24/7 sync)"
+          value={String(ghSummary?.totalRepositories ?? 0)}
+          subtitle={`${ghSummary?.activeDevelopmentDays ?? 0} active dev days`}
           icon={<FolderGit2 className="h-4 w-4" />}
           accentClassName="text-sky-400"
         />
         <StatisticCard
           title="Tracked Commits"
-          value="—"
-          subtitle="Awaiting GitHub historical backfill"
+          value={String(ghSummary?.totalCommits ?? 0)}
+          subtitle={`${ghSummary?.totalContributions ?? 0} total contributions`}
           icon={<GitCommitHorizontal className="h-4 w-4" />}
           accentClassName="text-sky-400"
         />
         <StatisticCard
-          title="Productive Hours"
-          value="—"
-          subtitle="Awaiting Electron companion (Phase 4)"
+          title="Pull Requests Merged"
+          value={String(ghSummary?.totalPrsMerged ?? 0)}
+          subtitle={`${ghSummary?.totalPrsOpened ?? 0} opened · ${ghSummary?.totalIssuesClosed ?? 0} issues closed`}
+          icon={<GitPullRequest className="h-4 w-4" />}
+          accentClassName="text-purple-400"
+        />
+        <StatisticCard
+          title="Today's Productivity"
+          value={`${prodSummary?.productivityPercentage ?? 0}%`}
+          subtitle={`${formatDurationSeconds(prodSummary?.productiveSeconds ?? 0)} productive · ${formatDurationSeconds(prodSummary?.distractingSeconds ?? 0)} distracting`}
           icon={<Laptop className="h-4 w-4" />}
           accentClassName="text-emerald-400"
         />
-        <StatisticCard
-          title="Focus & Idle Time"
-          value="—"
-          subtitle="Idle threshold: 5m (Phase 4 & 6)"
-          icon={<Clock className="h-4 w-4" />}
-          accentClassName="text-amber-400"
-        />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card className="border-border/70 bg-card/80">
-          <CardHeader>
-            <CardTitle>Default Desktop Working Schedule</CardTitle>
-            <CardDescription>
-              Applies only to desktop & browser tracking ({DEFAULT_WORKING_SCHEDULE.timezone}). GitHub sync runs 24/7.
-            </CardDescription>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <Card className="border-border/70 bg-card/80 lg:col-span-2">
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle>Contribution Heatmap (Last 90 Days)</CardTitle>
+              <CardDescription>
+                24/7 GitHub activity collected independently of your working schedule
+              </CardDescription>
+            </div>
+            <Button asChild size="sm" variant="outline">
+              <Link href="/settings">Connect / Sync GitHub</Link>
+            </Button>
           </CardHeader>
           <CardContent>
-            <div className="divide-y divide-border/50 text-xs">
-              {DEFAULT_WORKING_SCHEDULE.windows.map((win) => (
-                <div
-                  key={win.day}
-                  className="flex items-center justify-between py-2"
-                >
-                  <span className="capitalize text-foreground">{win.day}</span>
-                  {win.enabled ? (
-                    <span className="font-mono text-emerald-400">
-                      {win.startTime} – {win.endTime}
-                    </span>
-                  ) : (
-                    <Badge variant="neutral">Disabled</Badge>
-                  )}
-                </div>
-              ))}
-            </div>
+            <ActivityHeatmap data={ghSummary?.heatmap ?? {}} days={91} />
           </CardContent>
         </Card>
 
         <Card className="border-border/70 bg-card/80">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-emerald-400" />
-              Privacy & Integrity Guarantees
+              <Lightbulb className="h-4 w-4 text-amber-400" />
+              Developer Insights
             </CardTitle>
             <CardDescription>
-              Core rules enforced across every DevTrack module
+              Evidence-based observations from your tracked data
             </CardDescription>
           </CardHeader>
-          <CardContent>
-            <ul className="space-y-2.5 text-xs text-muted-foreground">
-              <li className="flex items-start gap-2">
-                <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
-                <span>
-                  <strong className="text-foreground">Real data only:</strong> No
-                  placeholder metrics or simulated desktop activity.
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-400" />
-                <span>
-                  <strong className="text-foreground">24/7 GitHub independence:</strong>{' '}
-                  Commits, PRs, issues, and merges sync regardless of working hours.
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-purple-400" />
-                <span>
-                  <strong className="text-foreground">Zero surveillance:</strong>{' '}
-                  Never captures keystrokes, screenshots, passwords, or source code.
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" />
-                <span>
-                  <strong className="text-foreground">Accurate time accounting:</strong>{' '}
-                  Mutually exclusive foreground segments and separate idle tracking.
-                </span>
-              </li>
-            </ul>
+          <CardContent className="space-y-3">
+            {insights && insights.length > 0 ? (
+              insights.slice(0, 4).map((item) => (
+                <div
+                  key={item.id}
+                  className="rounded-lg border border-border/60 bg-background/60 p-3 text-xs"
+                >
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <span className="font-medium text-foreground">{item.title}</span>
+                    <Badge
+                      variant={
+                        item.kind === 'verified_statistic'
+                          ? 'productive'
+                          : item.kind === 'statistical_trend'
+                            ? 'development'
+                            : 'wrapped'
+                      }
+                    >
+                      {item.kind.replace('_', ' ')}
+                    </Badge>
+                  </div>
+                  <p className="text-muted-foreground">{item.description}</p>
+                </div>
+              ))
+            ) : (
+              <div className="rounded-lg border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
+                Connect GitHub or start the Electron desktop companion in{' '}
+                <Link href="/settings" className="text-sky-400 hover:underline">
+                  Settings
+                </Link>{' '}
+                to generate verified insights.
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Card className="border-border/70 bg-card/80">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-sm">
+              <Clock className="h-4 w-4 text-amber-400" />
+              Today&apos;s Idle &amp; Background Audio
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex items-center justify-between text-xs text-muted-foreground">
+            <span>
+              Idle: <strong className="text-foreground">{formatDurationSeconds(prodSummary?.idleSeconds ?? 0)}</strong>
+            </span>
+            <span>
+              Background Audio (Spotify):{' '}
+              <strong className="text-foreground">
+                {formatDurationSeconds(prodSummary?.backgroundAudioSeconds ?? 0)}
+              </strong>
+            </span>
+          </CardContent>
+        </Card>
+
+        <Card className="border-border/70 bg-card/80">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-sm">
+              <ShieldAlert className="h-4 w-4 text-rose-400" />
+              Distraction Summary (Today)
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex items-center justify-between text-xs text-muted-foreground">
+            <span>
+              Sessions:{' '}
+              <strong className="text-foreground">
+                {prodSummary?.distractionSessionsCount ?? 0}
+              </strong>
+            </span>
+            <span>
+              Top source:{' '}
+              <strong className="text-foreground">
+                {prodSummary?.mostDistractingWebsite ??
+                  prodSummary?.mostDistractingApp ??
+                  'None recorded'}
+              </strong>
+            </span>
           </CardContent>
         </Card>
       </div>

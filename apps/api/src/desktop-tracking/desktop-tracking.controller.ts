@@ -1,0 +1,215 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Headers,
+  Param,
+  Post,
+  Put,
+  UnauthorizedException,
+} from '@nestjs/common';
+import type {
+  ActivityClassification,
+  ActivitySegmentInput,
+  DailyScheduleWindow,
+  TrackingStatus,
+} from '@devtrack/shared-types';
+import { IsArray, IsBoolean, IsNumber, IsOptional, IsString } from 'class-validator';
+import type { AuthenticatedUser } from '../auth/auth.types';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { Public } from '../auth/decorators/public.decorator';
+import { DesktopTrackingService } from './desktop-tracking.service';
+
+class RegisterDeviceDto {
+  @IsString()
+  name!: string;
+
+  @IsString()
+  @IsOptional()
+  platform?: string;
+}
+
+class BatchActivitiesDto {
+  @IsArray()
+  segments!: ActivitySegmentInput[];
+
+  @IsString()
+  @IsOptional()
+  status?: TrackingStatus;
+}
+
+class UpdateScheduleDto {
+  @IsString()
+  @IsOptional()
+  timezone?: string;
+
+  @IsNumber()
+  @IsOptional()
+  idleThresholdMinutes?: number;
+
+  @IsArray()
+  @IsOptional()
+  windows?: DailyScheduleWindow[];
+}
+
+class UpsertRuleDto {
+  @IsString()
+  kind!: 'app' | 'domain';
+
+  @IsString()
+  identifier!: string;
+
+  @IsString()
+  displayName!: string;
+
+  @IsString()
+  classification!: ActivityClassification;
+
+  @IsBoolean()
+  @IsOptional()
+  excluded?: boolean;
+
+  @IsBoolean()
+  @IsOptional()
+  whitelisted?: boolean;
+}
+
+@Controller()
+export class DesktopTrackingController {
+  constructor(private readonly desktopService: DesktopTrackingService) {}
+
+  @Post('desktop/devices/register')
+  registerDevice(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: RegisterDeviceDto,
+  ) {
+    return this.desktopService.registerDevice(user.userId, dto.name, dto.platform);
+  }
+
+  @Get('desktop/devices')
+  listDevices(@CurrentUser() user: AuthenticatedUser) {
+    return this.desktopService.listDevices(user.userId);
+  }
+
+  @Delete('desktop/devices/:id')
+  revokeDevice(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
+    return this.desktopService.revokeDevice(user.userId, id);
+  }
+
+  @Get('desktop/status')
+  getStatus(@CurrentUser() user: AuthenticatedUser) {
+    return this.desktopService.getDesktopStatus(user.userId);
+  }
+
+  @Public()
+  @Post('desktop/sessions/start')
+  async startSession(@Headers('x-device-token') deviceToken?: string) {
+    if (!deviceToken) {
+      throw new UnauthorizedException('Missing X-Device-Token header');
+    }
+    const { userId, deviceId } =
+      await this.desktopService.resolveUserFromDeviceToken(deviceToken);
+    return this.desktopService.startSession(userId, deviceId);
+  }
+
+  @Public()
+  @Post('desktop/sessions/end')
+  async endSession(
+    @Headers('x-device-token') deviceToken?: string,
+    @Body('sessionId') sessionId?: string,
+  ) {
+    if (!deviceToken) {
+      throw new UnauthorizedException('Missing X-Device-Token header');
+    }
+    const { userId, deviceId } =
+      await this.desktopService.resolveUserFromDeviceToken(deviceToken);
+    return this.desktopService.endSession(userId, sessionId, deviceId);
+  }
+
+  @Public()
+  @Post('desktop/activities/batch')
+  async ingestBatch(
+    @Headers('x-device-token') deviceToken: string | undefined,
+    @Body() dto: BatchActivitiesDto,
+  ) {
+    if (!deviceToken) {
+      throw new UnauthorizedException('Missing X-Device-Token header');
+    }
+    const { userId, deviceId } =
+      await this.desktopService.resolveUserFromDeviceToken(deviceToken);
+    return this.desktopService.ingestBatch(
+      userId,
+      dto.segments,
+      deviceId,
+      dto.status,
+    );
+  }
+
+  @Public()
+  @Post('desktop/sync')
+  async syncFromCompanion(
+    @Headers('x-device-token') deviceToken: string | undefined,
+    @Body() dto: BatchActivitiesDto,
+  ) {
+    if (!deviceToken) {
+      throw new UnauthorizedException('Missing X-Device-Token header');
+    }
+    const { userId, deviceId } =
+      await this.desktopService.resolveUserFromDeviceToken(deviceToken);
+    const [ingestResult, schedule] = await Promise.all([
+      this.desktopService.ingestBatch(userId, dto.segments ?? [], deviceId, dto.status),
+      this.desktopService.getOrCreateSchedule(userId),
+    ]);
+    return { ...ingestResult, schedule };
+  }
+
+  @Delete('desktop/history')
+  clearHistory(@CurrentUser() user: AuthenticatedUser) {
+    return this.desktopService.deleteActivityHistory(user.userId);
+  }
+
+  @Get('schedules')
+  getSchedule(@CurrentUser() user: AuthenticatedUser) {
+    return this.desktopService.getOrCreateSchedule(user.userId);
+  }
+
+  @Put('schedules')
+  updateSchedule(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: UpdateScheduleDto,
+  ) {
+    return this.desktopService.updateSchedule(user.userId, dto);
+  }
+
+  @Post('schedules/pause')
+  pause(@CurrentUser() user: AuthenticatedUser) {
+    return this.desktopService.setPaused(user.userId, true);
+  }
+
+  @Post('schedules/resume')
+  resume(@CurrentUser() user: AuthenticatedUser) {
+    return this.desktopService.setPaused(user.userId, false);
+  }
+
+  @Get('classifications')
+  listClassifications(@CurrentUser() user: AuthenticatedUser) {
+    return this.desktopService.ensureDefaultRules(user.userId);
+  }
+
+  @Post('classifications')
+  upsertClassification(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: UpsertRuleDto,
+  ) {
+    return this.desktopService.upsertRule(user.userId, dto);
+  }
+
+  @Delete('classifications/:id')
+  deleteClassification(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+  ) {
+    return this.desktopService.deleteRule(user.userId, id);
+  }
+}

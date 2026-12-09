@@ -1,0 +1,263 @@
+import type {
+  AchievementRecord,
+  ActivityClassification,
+  ActivityEventRecord,
+  CommitRecord,
+  DailyScheduleWindow,
+  FocusSessionRecord,
+  GitHubAccountInfo,
+  GoalRecord,
+  InsightItem,
+  IssueRecord,
+  JournalEntryRecord,
+  ProductivitySummary,
+  ProjectRecord,
+  PullRequestRecord,
+  RepositorySummary,
+  TrackingStatus,
+  WrappedReportRecord,
+} from '@devtrack/shared-types';
+import { apiRequest } from '@/lib/api-client';
+
+export const devtrackService = {
+  // GitHub
+  getGitHubProfile: () => apiRequest<GitHubAccountInfo>('/github/profile'),
+  connectGitHub: (accessToken: string) =>
+    apiRequest<GitHubAccountInfo>('/github/connect', {
+      method: 'POST',
+      body: { accessToken },
+    }),
+  disconnectGitHub: () =>
+    apiRequest<{ disconnected: boolean }>('/github/disconnect', { method: 'DELETE' }),
+  syncGitHub: () =>
+    apiRequest<{ status: string; recordsProcessed: number; syncedAt: string }>(
+      '/github/sync',
+      { method: 'POST' },
+    ),
+  getGitHubSyncStatus: () =>
+    apiRequest<{ latest: Record<string, unknown> | null; history: Record<string, unknown>[] }>(
+      '/github/sync-status',
+    ),
+  getActivitiesSummary: () =>
+    apiRequest<{
+      totalRepositories: number;
+      totalCommits: number;
+      totalContributions: number;
+      totalIssuesCreated: number;
+      totalIssuesClosed: number;
+      totalPrsOpened: number;
+      totalPrsMerged: number;
+      totalReviews: number;
+      activeDevelopmentDays: number;
+      heatmap: Record<string, number>;
+    }>('/activities/summary'),
+  listRepositories: (params?: { search?: string; visibility?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.search) qs.set('search', params.search);
+    if (params?.visibility) qs.set('visibility', params.visibility);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return apiRequest<{ items: RepositorySummary[]; total: number }>(
+      `/repositories${suffix}`,
+    );
+  },
+  getRepositoryDetail: (id: string) =>
+    apiRequest<{
+      repository: RepositorySummary;
+      commits: CommitRecord[];
+      issues: IssueRecord[];
+      pullRequests: PullRequestRecord[];
+      releases: Array<{ id?: string; name: string; tagName: string; url: string; publishedAt: string }>;
+    }>(`/repositories/${id}`),
+  listCommits: (limit = 100) => apiRequest<CommitRecord[]>(`/commits?limit=${limit}`),
+  listIssues: (status?: string) =>
+    apiRequest<IssueRecord[]>(`/issues${status ? `?status=${status}` : ''}`),
+  listPullRequests: (status?: string) =>
+    apiRequest<PullRequestRecord[]>(
+      `/pull-requests${status ? `?status=${status}` : ''}`,
+    ),
+
+  // Desktop & Schedules & Classifications
+  getDesktopStatus: () =>
+    apiRequest<{
+      status: TrackingStatus;
+      lastHeartbeatAt: string | null;
+      isPaused: boolean;
+      activeDevices: number;
+    }>('/desktop/status'),
+  listDevices: () =>
+    apiRequest<
+      Array<{
+        id: string;
+        name: string;
+        platform: string;
+        lastReportedStatus: string;
+        lastHeartbeatAt: string | null;
+      }>
+    >('/desktop/devices'),
+  registerDevice: (name: string) =>
+    apiRequest<{ device: { id: string; name: string }; deviceToken: string }>(
+      '/desktop/devices/register',
+      { method: 'POST', body: { name, platform: 'windows' } },
+    ),
+  revokeDevice: (id: string) =>
+    apiRequest<{ revoked: boolean }>(`/desktop/devices/${id}`, { method: 'DELETE' }),
+  clearDesktopHistory: () =>
+    apiRequest<{ cleared: boolean }>('/desktop/history', { method: 'DELETE' }),
+  getSchedule: () =>
+    apiRequest<{
+      timezone: string;
+      idleThresholdMinutes: number;
+      isPaused: boolean;
+      windows: DailyScheduleWindow[];
+    }>('/schedules'),
+  updateSchedule: (body: {
+    timezone?: string;
+    idleThresholdMinutes?: number;
+    windows?: DailyScheduleWindow[];
+  }) => apiRequest('/schedules', { method: 'PUT', body }),
+  pauseSchedule: () => apiRequest('/schedules/pause', { method: 'POST' }),
+  resumeSchedule: () => apiRequest('/schedules/resume', { method: 'POST' }),
+  listClassifications: () =>
+    apiRequest<
+      Array<{
+        _id: string;
+        kind: 'app' | 'domain';
+        identifier: string;
+        displayName: string;
+        classification: ActivityClassification;
+        excluded: boolean;
+        whitelisted: boolean;
+      }>
+    >('/classifications'),
+  upsertClassification: (body: {
+    kind: 'app' | 'domain';
+    identifier: string;
+    displayName: string;
+    classification: ActivityClassification;
+    excluded?: boolean;
+    whitelisted?: boolean;
+  }) => apiRequest('/classifications', { method: 'POST', body }),
+  deleteClassification: (id: string) =>
+    apiRequest(`/classifications/${id}`, { method: 'DELETE' }),
+
+  // Productivity & Timeline & Focus
+  getProductivity: (period: 'daily' | 'weekly' | 'monthly', date?: string) =>
+    apiRequest<ProductivitySummary>(
+      `/productivity/${period}${date ? `?date=${date}` : ''}`,
+    ),
+  getApplicationsBreakdown: () =>
+    apiRequest<
+      Array<{
+        name: string;
+        source: 'desktop' | 'browser';
+        classification: string;
+        totalSeconds: number;
+        sessions: number;
+        isBackgroundAudio: boolean;
+      }>
+    >('/productivity/applications'),
+  getDistractions: () =>
+    apiRequest<
+      Array<{
+        id: string;
+        name: string;
+        source: string;
+        startedAt: string;
+        endedAt: string;
+        durationSeconds: number;
+      }>
+    >('/productivity/distractions'),
+  getTimeline: (params?: { date?: string; source?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.date) qs.set('date', params.date);
+    if (params?.source) qs.set('source', params.source);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return apiRequest<ActivityEventRecord[]>(`/activities/timeline${suffix}`);
+  },
+  listFocusSessions: () => apiRequest<FocusSessionRecord[]>('/focus-sessions'),
+  createFocusSession: (body: {
+    title: string;
+    targetMinutes: number;
+    breakMinutes: number;
+  }) => apiRequest<FocusSessionRecord>('/focus-sessions', { method: 'POST', body }),
+  updateFocusSession: (
+    id: string,
+    body: {
+      status?: 'active' | 'paused' | 'completed' | 'cancelled';
+      actualProductiveSeconds?: number;
+    },
+  ) =>
+    apiRequest<FocusSessionRecord>(`/focus-sessions/${id}`, {
+      method: 'PATCH',
+      body,
+    }),
+
+  // Developer Journey
+  listProjects: () => apiRequest<ProjectRecord[]>('/projects'),
+  createProject: (body: {
+    name: string;
+    description?: string;
+    status?: string;
+    technologies?: string[];
+  }) => apiRequest<ProjectRecord>('/projects', { method: 'POST', body }),
+  updateProject: (id: string, body: Record<string, unknown>) =>
+    apiRequest<ProjectRecord>(`/projects/${id}`, { method: 'PATCH', body }),
+  deleteProject: (id: string) =>
+    apiRequest(`/projects/${id}`, { method: 'DELETE' }),
+  addMilestone: (projectId: string, title: string) =>
+    apiRequest(`/projects/${projectId}/milestones`, {
+      method: 'POST',
+      body: { title },
+    }),
+  toggleMilestone: (id: string, completed: boolean) =>
+    apiRequest(`/milestones/${id}`, { method: 'PATCH', body: { completed } }),
+
+  listJournal: (params?: { search?: string; category?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.search) qs.set('search', params.search);
+    if (params?.category) qs.set('category', params.category);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return apiRequest<JournalEntryRecord[]>(`/journal${suffix}`);
+  },
+  createJournal: (body: Record<string, unknown>) =>
+    apiRequest<JournalEntryRecord>('/journal', { method: 'POST', body }),
+  deleteJournal: (id: string) =>
+    apiRequest(`/journal/${id}`, { method: 'DELETE' }),
+
+  listTechnologies: () =>
+    apiRequest<
+      Array<{
+        id: string;
+        name: string;
+        category: string;
+        source: string;
+        usageCount: number;
+        lastUsedAt: string;
+      }>
+    >('/technologies'),
+  addTechnology: (name: string, category: string) =>
+    apiRequest('/technologies', { method: 'POST', body: { name, category } }),
+
+  listGoals: () => apiRequest<GoalRecord[]>('/goals'),
+  createGoal: (body: Record<string, unknown>) =>
+    apiRequest<GoalRecord>('/goals', { method: 'POST', body }),
+  updateGoal: (id: string, body: Record<string, unknown>) =>
+    apiRequest<GoalRecord>(`/goals/${id}`, { method: 'PATCH', body }),
+  deleteGoal: (id: string) => apiRequest(`/goals/${id}`, { method: 'DELETE' }),
+
+  listAchievements: () => apiRequest<AchievementRecord[]>('/achievements'),
+
+  // Wrapped & Insights & Settings
+  getMonthlyWrapped: (year: number, month: number, refresh = false) =>
+    apiRequest<WrappedReportRecord>(
+      `/wrapped/monthly?year=${year}&month=${month}&refresh=${refresh}`,
+    ),
+  getYearlyWrapped: (year: number, refresh = false) =>
+    apiRequest<WrappedReportRecord>(
+      `/wrapped/yearly?year=${year}&refresh=${refresh}`,
+    ),
+  getInsights: () => apiRequest<InsightItem[]>('/insights'),
+  updateSettings: (body: Record<string, unknown>) =>
+    apiRequest('/settings', { method: 'PATCH', body }),
+  exportData: () => apiRequest<Record<string, unknown>>('/settings/export'),
+};

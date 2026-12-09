@@ -7,6 +7,7 @@ export default defineConfig({
     root: './',
     environment: 'node',
     include: ['src/**/*.spec.ts'],
+    setupFiles: ['./test/vitest.setup.ts'],
   },
   plugins: [
     swc.vite({

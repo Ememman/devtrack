@@ -2,8 +2,15 @@
   "name": "@devtrack/browser-extension",
   "version": "0.1.0",
   "private": true,
-  "description": "DevTrack Chrome/Edge Manifest V3 Browser Extension (Scheduled for Phase 5)",
+  "description": "DevTrack Chrome & Edge Manifest V3 Browser Extension",
   "scripts": {
-    "typecheck": "node -e \"console.log('@devtrack/browser-extension scaffold reserved for Phase 5')\""
+    "build": "tsc -p tsconfig.json && node -e \"const fs=require('fs');fs.copyFileSync('manifest.json','dist/manifest.json');fs.copyFileSync('src/popup.html','dist/popup.html');\"",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\""
+  },
+  "devDependencies": {
+    "@devtrack/config": "workspace:*",
+    "@types/chrome": "^0.0.308",
+    "typescript": "^5.7.3"
   }
 }
