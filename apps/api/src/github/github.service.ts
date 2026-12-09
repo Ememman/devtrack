@@ -272,11 +272,82 @@ export class GitHubService {
         this.getEncryptionKey(),
       );
 
-      // 1. Fetch repositories (up to 100 most recently updated)
-      const repos = await this.githubFetch<GitHubApiRepo[]>(
-        '/user/repos?per_page=100&sort=updated&affiliation=owner,collaborator',
-        accessToken,
-      );
+      // 1. Fetch ALL repositories across pages (public + private)
+      const repos: GitHubApiRepo[] = [];
+      for (let page = 1; page <= 10; page++) {
+        const batch = await this.githubFetch<GitHubApiRepo[]>(
+          `/user/repos?per_page=100&page=${page}&sort=updated&affiliation=owner,collaborator`,
+          accessToken,
+        );
+        repos.push(...batch);
+        if (batch.length < 100) break;
+      }
+
+      // 1b. Fetch exact 365-day contribution calendar via GitHub GraphQL API
+      let contributionCalendar: Record<string, number> = {};
+      let totalContributionsYear = 0;
+      try {
+        const gqlRes = await fetch('https://api.github.com/graphql', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': 'application/json',
+            'User-Agent': 'DevTrack-App',
+          },
+          body: JSON.stringify({
+            query: `query {
+              viewer {
+                contributionsCollection {
+                  contributionCalendar {
+                    totalContributions
+                    weeks {
+                      contributionDays {
+                        date
+                        contributionCount
+                      }
+                    }
+                  }
+                }
+              }
+            }`,
+          }),
+        });
+
+        if (gqlRes.ok) {
+          const gqlJson = (await gqlRes.json()) as {
+            data?: {
+              viewer?: {
+                contributionsCollection?: {
+                  contributionCalendar?: {
+                    totalContributions: number;
+                    weeks: Array<{
+                      contributionDays: Array<{
+                        date: string;
+                        contributionCount: number;
+                      }>;
+                    }>;
+                  };
+                };
+              };
+            };
+          };
+          const cal = gqlJson.data?.viewer?.contributionsCollection?.contributionCalendar;
+          if (cal) {
+            totalContributionsYear = cal.totalContributions;
+            for (const week of cal.weeks) {
+              for (const day of week.contributionDays) {
+                if (day.contributionCount > 0) {
+                  contributionCalendar[day.date] = day.contributionCount;
+                }
+              }
+            }
+          }
+        }
+      } catch (err) {
+        this.logger.warn(
+          `GitHub GraphQL contribution calendar fetch skipped: ${(err as Error).message}`,
+        );
+      }
 
       for (const repo of repos) {
         let languages: Record<string, number> = {};
@@ -335,54 +406,57 @@ export class GitHubService {
           );
         }
 
-        // Backfill commits for the 15 most recently active repos to stay well within rate limits
-        if (repos.indexOf(repo) < 15) {
+        // Backfill commits across ALL synced repositories (up to 3 pages of 100 commits per repo)
+        if (repos.indexOf(repo) < 60 && repo.size > 0) {
           try {
-            const commits = await this.githubFetch<GitHubApiCommit[]>(
-              `/repos/${repo.full_name}/commits?author=${encodeURIComponent(account.username)}&per_page=30`,
-              accessToken,
-            );
-            for (const c of commits) {
-              const committedAt = new Date(
-                c.commit.author?.date ?? repo.updated_at,
+            for (let cPage = 1; cPage <= 3; cPage++) {
+              const commits = await this.githubFetch<GitHubApiCommit[]>(
+                `/repos/${repo.full_name}/commits?author=${encodeURIComponent(account.username)}&per_page=100&page=${cPage}`,
+                accessToken,
               );
-              await this.commitModel.updateOne(
-                { userId: userObjId, repositoryId: repoDoc._id, sha: c.sha },
-                {
-                  $set: {
-                    userId: userObjId,
-                    repositoryId: repoDoc._id,
-                    repositoryName: repo.full_name,
-                    sha: c.sha,
-                    message: c.commit.message.split('\n')[0] ?? c.commit.message,
-                    authorName: c.commit.author?.name ?? account.username,
-                    authorLogin: c.author?.login ?? account.username,
-                    branch: repo.default_branch,
-                    url: c.html_url,
-                    committedAt,
+              for (const c of commits) {
+                const committedAt = new Date(
+                  c.commit.author?.date ?? repo.updated_at,
+                );
+                await this.commitModel.updateOne(
+                  { userId: userObjId, repositoryId: repoDoc._id, sha: c.sha },
+                  {
+                    $set: {
+                      userId: userObjId,
+                      repositoryId: repoDoc._id,
+                      repositoryName: repo.full_name,
+                      sha: c.sha,
+                      message: c.commit.message.split('\n')[0] ?? c.commit.message,
+                      authorName: c.commit.author?.name ?? account.username,
+                      authorLogin: c.author?.login ?? account.username,
+                      branch: repo.default_branch,
+                      url: c.html_url,
+                      committedAt,
+                    },
                   },
-                },
-                { upsert: true },
-              );
+                  { upsert: true },
+                );
 
-              await this.activityModel.updateOne(
-                { userId: userObjId, externalEventId: `commit:${c.sha}` },
-                {
-                  $set: {
-                    userId: userObjId,
-                    externalEventId: `commit:${c.sha}`,
-                    source: 'github',
-                    type: 'commit',
-                    title: c.commit.message.split('\n')[0] ?? 'Commit',
-                    subtitle: repo.full_name,
-                    repositoryName: repo.full_name,
-                    url: c.html_url,
-                    occurredAt: committedAt,
+                await this.activityModel.updateOne(
+                  { userId: userObjId, externalEventId: `commit:${c.sha}` },
+                  {
+                    $set: {
+                      userId: userObjId,
+                      externalEventId: `commit:${c.sha}`,
+                      source: 'github',
+                      type: 'commit',
+                      title: c.commit.message.split('\n')[0] ?? 'Commit',
+                      subtitle: repo.full_name,
+                      repositoryName: repo.full_name,
+                      url: c.html_url,
+                      occurredAt: committedAt,
+                    },
                   },
-                },
-                { upsert: true },
-              );
-              recordsProcessed++;
+                  { upsert: true },
+                );
+                recordsProcessed++;
+              }
+              if (commits.length < 100) break;
             }
           } catch (err) {
             this.logger.warn(
@@ -393,7 +467,7 @@ export class GitHubService {
           // Backfill issues (excluding PRs)
           try {
             const issues = await this.githubFetch<GitHubApiIssue[]>(
-              `/repos/${repo.full_name}/issues?state=all&per_page=25`,
+              `/repos/${repo.full_name}/issues?state=all&per_page=100`,
               accessToken,
             );
             for (const iss of issues) {
@@ -406,6 +480,7 @@ export class GitHubService {
                     : iss.state === 'closed'
                       ? 'closed'
                       : 'commented';
+              const openedAt = new Date(iss.created_at);
               await this.issueModel.updateOne(
                 { userId: userObjId, githubIssueId: iss.id },
                 {
@@ -421,8 +496,25 @@ export class GitHubService {
                     assignees: (iss.assignees ?? []).map((a) => a.login),
                     role,
                     url: iss.html_url,
-                    openedAt: new Date(iss.created_at),
+                    openedAt,
                     closedAt: iss.closed_at ? new Date(iss.closed_at) : null,
+                  },
+                },
+                { upsert: true },
+              );
+              await this.activityModel.updateOne(
+                { userId: userObjId, externalEventId: `issue:${iss.id}` },
+                {
+                  $set: {
+                    userId: userObjId,
+                    externalEventId: `issue:${iss.id}`,
+                    source: 'github',
+                    type: 'issue',
+                    title: `Issue #${iss.number}: ${iss.title}`,
+                    subtitle: `${repo.full_name} · ${iss.state}`,
+                    repositoryName: repo.full_name,
+                    url: iss.html_url,
+                    occurredAt: openedAt,
                   },
                 },
                 { upsert: true },
@@ -436,7 +528,7 @@ export class GitHubService {
           // Backfill pull requests
           try {
             const prs = await this.githubFetch<GitHubApiPr[]>(
-              `/repos/${repo.full_name}/pulls?state=all&per_page=25`,
+              `/repos/${repo.full_name}/pulls?state=all&per_page=100`,
               accessToken,
             );
             for (const pr of prs) {
@@ -448,6 +540,7 @@ export class GitHubService {
                 : pr.state === 'closed'
                   ? 'closed_unmerged'
                   : 'created';
+              const openedAt = new Date(pr.created_at);
               await this.prModel.updateOne(
                 { userId: userObjId, githubPrId: pr.id },
                 {
@@ -466,9 +559,26 @@ export class GitHubService {
                     deletions: pr.deletions ?? 0,
                     reviewStatus: pr.merged_at ? 'approved' : 'pending',
                     url: pr.html_url,
-                    openedAt: new Date(pr.created_at),
+                    openedAt,
                     closedAt: pr.closed_at ? new Date(pr.closed_at) : null,
                     mergedAt: pr.merged_at ? new Date(pr.merged_at) : null,
+                  },
+                },
+                { upsert: true },
+              );
+              await this.activityModel.updateOne(
+                { userId: userObjId, externalEventId: `pr:${pr.id}` },
+                {
+                  $set: {
+                    userId: userObjId,
+                    externalEventId: `pr:${pr.id}`,
+                    source: 'github',
+                    type: 'pull_request',
+                    title: `PR #${pr.number}: ${pr.title}`,
+                    subtitle: `${repo.full_name} · ${status}`,
+                    repositoryName: repo.full_name,
+                    url: pr.html_url,
+                    occurredAt: pr.merged_at ? new Date(pr.merged_at) : openedAt,
                   },
                 },
                 { upsert: true },
@@ -482,10 +592,11 @@ export class GitHubService {
           // Backfill releases
           try {
             const releases = await this.githubFetch<GitHubApiRelease[]>(
-              `/repos/${repo.full_name}/releases?per_page=10`,
+              `/repos/${repo.full_name}/releases?per_page=20`,
               accessToken,
             );
             for (const rel of releases) {
+              const publishedAt = new Date(rel.published_at ?? rel.created_at);
               await this.releaseModel.updateOne(
                 { userId: userObjId, githubReleaseId: rel.id },
                 {
@@ -497,7 +608,7 @@ export class GitHubService {
                     name: rel.name || rel.tag_name,
                     tagName: rel.tag_name,
                     url: rel.html_url,
-                    publishedAt: new Date(rel.published_at ?? rel.created_at),
+                    publishedAt,
                   },
                 },
                 { upsert: true },
@@ -511,6 +622,10 @@ export class GitHubService {
       }
 
       account.lastSyncedAt = new Date();
+      if (Object.keys(contributionCalendar).length > 0) {
+        account.contributionCalendar = contributionCalendar;
+        account.totalContributionsYear = totalContributionsYear;
+      }
       await account.save();
 
       syncLog.status = 'completed';
@@ -585,6 +700,7 @@ export class GitHubService {
       total,
       page,
       limit,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
     };
   }
 
@@ -656,61 +772,140 @@ export class GitHubService {
     return repo;
   }
 
-  async listCommits(userId: string, limit = 50) {
-    const items = await this.commitModel
-      .find({ userId: new Types.ObjectId(userId) })
-      .sort({ committedAt: -1 })
-      .limit(Math.min(200, limit))
-      .lean()
-      .exec();
-    return items.map((c) => ({
-      ...c,
-      id: c._id.toString(),
-      repositoryId: c.repositoryId.toString(),
-      committedAt: c.committedAt.toISOString(),
-    }));
+  async listCommits(
+    userId: string,
+    query: { search?: string; repository?: string; page?: number; limit?: number } = {},
+  ) {
+    const filter: Record<string, unknown> = { userId: new Types.ObjectId(userId) };
+    if (query.search) {
+      filter.$or = [
+        { message: { $regex: query.search, $options: 'i' } },
+        { repositoryName: { $regex: query.search, $options: 'i' } },
+        { sha: { $regex: query.search, $options: 'i' } },
+      ];
+    }
+    if (query.repository) filter.repositoryName = query.repository;
+
+    const page = Math.max(1, Number(query.page ?? 1));
+    const limit = Math.min(100, Math.max(1, Number(query.limit ?? 20)));
+    const skip = (page - 1) * limit;
+
+    const [items, total] = await Promise.all([
+      this.commitModel
+        .find(filter)
+        .sort({ committedAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean()
+        .exec(),
+      this.commitModel.countDocuments(filter),
+    ]);
+
+    return {
+      items: items.map((c) => ({
+        ...c,
+        id: c._id.toString(),
+        repositoryId: c.repositoryId.toString(),
+        committedAt: c.committedAt.toISOString(),
+      })),
+      total,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+    };
   }
 
-  async listIssues(userId: string, status?: string) {
+  async listIssues(
+    userId: string,
+    query: { search?: string; status?: string; page?: number; limit?: number } = {},
+  ) {
     const filter: Record<string, unknown> = { userId: new Types.ObjectId(userId) };
-    if (status) filter.status = status;
-    const items = await this.issueModel
-      .find(filter)
-      .sort({ openedAt: -1 })
-      .limit(100)
-      .lean()
-      .exec();
-    return items.map((i) => ({
-      ...i,
-      id: i._id.toString(),
-      repositoryId: i.repositoryId.toString(),
-      openedAt: i.openedAt.toISOString(),
-      closedAt: i.closedAt ? i.closedAt.toISOString() : null,
-    }));
+    if (query.status) filter.status = query.status;
+    if (query.search) {
+      filter.$or = [
+        { title: { $regex: query.search, $options: 'i' } },
+        { repositoryName: { $regex: query.search, $options: 'i' } },
+      ];
+    }
+
+    const page = Math.max(1, Number(query.page ?? 1));
+    const limit = Math.min(100, Math.max(1, Number(query.limit ?? 20)));
+    const skip = (page - 1) * limit;
+
+    const [items, total] = await Promise.all([
+      this.issueModel
+        .find(filter)
+        .sort({ openedAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean()
+        .exec(),
+      this.issueModel.countDocuments(filter),
+    ]);
+
+    return {
+      items: items.map((i) => ({
+        ...i,
+        id: i._id.toString(),
+        repositoryId: i.repositoryId.toString(),
+        openedAt: i.openedAt.toISOString(),
+        closedAt: i.closedAt ? i.closedAt.toISOString() : null,
+      })),
+      total,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+    };
   }
 
-  async listPullRequests(userId: string, status?: string) {
+  async listPullRequests(
+    userId: string,
+    query: { search?: string; status?: string; page?: number; limit?: number } = {},
+  ) {
     const filter: Record<string, unknown> = { userId: new Types.ObjectId(userId) };
-    if (status) filter.status = status;
-    const items = await this.prModel
-      .find(filter)
-      .sort({ openedAt: -1 })
-      .limit(100)
-      .lean()
-      .exec();
-    return items.map((pr) => ({
-      ...pr,
-      id: pr._id.toString(),
-      repositoryId: pr.repositoryId.toString(),
-      openedAt: pr.openedAt.toISOString(),
-      closedAt: pr.closedAt ? pr.closedAt.toISOString() : null,
-      mergedAt: pr.mergedAt ? pr.mergedAt.toISOString() : null,
-    }));
+    if (query.status) filter.status = query.status;
+    if (query.search) {
+      filter.$or = [
+        { title: { $regex: query.search, $options: 'i' } },
+        { repositoryName: { $regex: query.search, $options: 'i' } },
+      ];
+    }
+
+    const page = Math.max(1, Number(query.page ?? 1));
+    const limit = Math.min(100, Math.max(1, Number(query.limit ?? 20)));
+    const skip = (page - 1) * limit;
+
+    const [items, total] = await Promise.all([
+      this.prModel
+        .find(filter)
+        .sort({ openedAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean()
+        .exec(),
+      this.prModel.countDocuments(filter),
+    ]);
+
+    return {
+      items: items.map((pr) => ({
+        ...pr,
+        id: pr._id.toString(),
+        repositoryId: pr.repositoryId.toString(),
+        openedAt: pr.openedAt.toISOString(),
+        closedAt: pr.closedAt ? pr.closedAt.toISOString() : null,
+        mergedAt: pr.mergedAt ? pr.mergedAt.toISOString() : null,
+      })),
+      total,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+    };
   }
 
   async getActivitiesSummary(userId: string) {
     const userObjId = new Types.ObjectId(userId);
     const [
+      ghAccount,
       totalRepositories,
       totalCommits,
       totalIssuesCreated,
@@ -718,8 +913,9 @@ export class GitHubService {
       totalPrsOpened,
       totalPrsMerged,
       totalReviews,
-      recentCommits,
+      allCommitDates,
     ] = await Promise.all([
+      this.githubAccountModel.findOne({ userId: userObjId, isActive: true }).lean().exec(),
       this.repoModel.countDocuments({ userId: userObjId }),
       this.commitModel.countDocuments({ userId: userObjId }),
       this.issueModel.countDocuments({ userId: userObjId }),
@@ -729,31 +925,44 @@ export class GitHubService {
       this.reviewModel.countDocuments({ userId: userObjId }),
       this.commitModel
         .find({ userId: userObjId })
-        .sort({ committedAt: -1 })
-        .limit(365)
         .select('committedAt')
         .lean()
         .exec(),
     ]);
 
-    // Build daily contribution heatmap map (YYYY-MM-DD -> count)
-    const heatmap: Record<string, number> = {};
-    for (const c of recentCommits) {
+    // Merge real GitHub GraphQL contributionCalendar (365-day exact graph) with tracked commits
+    const heatmap: Record<string, number> = {
+      ...(ghAccount?.contributionCalendar ?? {}),
+    };
+    const commitCountsByDay: Record<string, number> = {};
+    for (const c of allCommitDates) {
       const dayKey = c.committedAt.toISOString().slice(0, 10);
-      heatmap[dayKey] = (heatmap[dayKey] ?? 0) + 1;
+      commitCountsByDay[dayKey] = (commitCountsByDay[dayKey] ?? 0) + 1;
     }
+    for (const [dayKey, count] of Object.entries(commitCountsByDay)) {
+      heatmap[dayKey] = Math.max(heatmap[dayKey] ?? 0, count);
+    }
+
+    const totalFromTracked =
+      totalCommits + totalIssuesCreated + totalPrsOpened + totalReviews;
+    const totalContributions = Math.max(
+      totalFromTracked,
+      ghAccount?.totalContributionsYear ?? 0,
+    );
 
     return {
       totalRepositories,
       totalCommits,
-      totalContributions:
-        totalCommits + totalIssuesCreated + totalPrsOpened + totalReviews,
+      totalContributions,
       totalIssuesCreated,
       totalIssuesClosed,
       totalPrsOpened,
       totalPrsMerged,
       totalReviews,
       activeDevelopmentDays: Object.keys(heatmap).length,
+      lastSyncedAt: ghAccount?.lastSyncedAt
+        ? ghAccount.lastSyncedAt.toISOString()
+        : null,
       heatmap,
     };
   }

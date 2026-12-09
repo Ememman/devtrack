@@ -1,11 +1,15 @@
 'use client';
 
 import { formatDurationSeconds } from '@devtrack/shared-utils';
-import { useQuery } from '@tanstack/react-query';
+import { ArrowsRotateRight, ArrowUpRightFromSquare, Magnifier } from '@gravity-ui/icons';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { DatePicker } from '@/components/shared/date-picker';
 import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
 import { PageHeader } from '@/components/shared/page-header';
+import { PaginationBar } from '@/components/shared/pagination-bar';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { devtrackService } from '@/services/devtrack.service';
@@ -13,42 +17,88 @@ import { devtrackService } from '@/services/devtrack.service';
 const SOURCES = ['', 'github', 'desktop', 'browser', 'journal', 'focus'] as const;
 
 export default function ActivityPage() {
+  const queryClient = useQueryClient();
   const [date, setDate] = useState('');
   const [source, setSource] = useState<string>('');
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
 
-  const { data: events, isLoading } = useQuery({
-    queryKey: ['timeline', date, source],
+  const { data, isLoading } = useQuery({
+    queryKey: ['timeline', date, source, search, page, limit],
     queryFn: () =>
       devtrackService.getTimeline({
         date: date || undefined,
         source: source || undefined,
+        search: search || undefined,
+        page,
+        limit,
       }),
   });
 
+  const syncMutation = useMutation({
+    mutationFn: () => devtrackService.syncGitHub(),
+    onSuccess: () => {
+      void queryClient.invalidateQueries();
+    },
+  });
+
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="mx-auto max-w-6xl space-y-6">
       <PageHeader
         title="Daily Activity Timeline"
-        description="Chronological stream combining GitHub events, desktop activity, browser domains, journal entries, and focus sessions."
+        description="Complete chronological stream combining all GitHub events, desktop activity, browser domains, journal entries, and focus sessions."
+        actions={
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => syncMutation.mutate()}
+            disabled={syncMutation.isPending}
+          >
+            <ArrowsRotateRight
+              className={`h-3.5 w-3.5 ${syncMutation.isPending ? 'animate-spin' : ''}`}
+            />
+            {syncMutation.isPending ? 'Syncing GitHub...' : 'Sync GitHub'}
+          </Button>
+        }
       />
 
       <div className="flex flex-wrap items-center gap-3">
-        <Input
-          type="date"
+        <div className="relative min-w-56 flex-1 sm:max-w-xs">
+          <Magnifier className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            placeholder="Search activity, repo, or app..."
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            className="pl-9"
+          />
+        </div>
+
+        <DatePicker
           value={date}
-          onChange={(e) => setDate(e.target.value)}
-          className="w-44"
+          onChange={(val) => {
+            setDate(val);
+            setPage(1);
+          }}
         />
+
         <div className="flex flex-wrap gap-1.5">
           {SOURCES.map((s) => (
             <button
               key={s || 'all'}
               type="button"
-              onClick={() => setSource(s)}
-              className={`rounded-full border px-3 py-1 text-xs capitalize transition-colors cursor-pointer ${
+              onClick={() => {
+                setSource(s);
+                setPage(1);
+              }}
+              className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium capitalize transition-colors ${
                 source === s
                   ? 'border-primary bg-primary/14 text-primary'
-                  : 'border-border text-muted-foreground hover:text-foreground'
+                  : 'border-border bg-card text-muted-foreground hover:text-foreground'
               }`}
             >
               {s || 'All Sources'}
@@ -63,52 +113,82 @@ export default function ActivityPage() {
           <LoadingSkeleton className="h-16" />
           <LoadingSkeleton className="h-16" />
         </div>
-      ) : !events || events.length === 0 ? (
+      ) : !data?.items.length ? (
         <Card className="border-dashed">
           <CardContent className="p-8 text-center text-sm text-muted-foreground">
-            No tracked activities found for this filter yet.
+            No tracked activities found for this filter.
           </CardContent>
         </Card>
       ) : (
-        <div className="space-y-2.5">
-          {events.map((ev) => (
-            <Card key={ev.id} className="border-border/70 bg-card/80">
-              <CardContent className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs text-muted-foreground">
-                      {new Date(ev.occurredAt).toLocaleString()}
-                    </span>
-                    <Badge
-                      variant={
-                        ev.category === 'productive'
-                          ? 'productive'
-                          : ev.category === 'distracting'
-                            ? 'distracting'
-                            : ev.category === 'idle'
-                              ? 'idle'
-                              : ev.source === 'github'
-                                ? 'development'
-                                : 'neutral'
-                      }
-                    >
-                      {ev.source} · {ev.category ?? ev.type}
-                    </Badge>
+        <>
+          <div className="space-y-2.5">
+            {data.items.map((ev) => (
+              <Card key={ev.id} className="transition-colors hover:border-primary/40">
+                <CardContent className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs text-muted-foreground">
+                        {new Date(ev.occurredAt).toLocaleString()}
+                      </span>
+                      <Badge
+                        variant={
+                          ev.category === 'productive'
+                            ? 'productive'
+                            : ev.category === 'distracting'
+                              ? 'distracting'
+                              : ev.category === 'idle'
+                                ? 'idle'
+                                : ev.source === 'github'
+                                  ? 'development'
+                                  : 'neutral'
+                        }
+                      >
+                        {ev.source} · {ev.category ?? ev.type}
+                      </Badge>
+                    </div>
+                    <p className="truncate text-sm font-medium text-foreground">
+                      {ev.title}
+                    </p>
+                    {ev.subtitle ? (
+                      <p className="truncate text-xs text-muted-foreground">
+                        {ev.subtitle}
+                      </p>
+                    ) : null}
                   </div>
-                  <p className="text-sm font-medium text-foreground">{ev.title}</p>
-                  {ev.subtitle ? (
-                    <p className="text-xs text-muted-foreground">{ev.subtitle}</p>
-                  ) : null}
-                </div>
-                {ev.durationSeconds ? (
-                  <span className="font-mono text-xs text-muted-foreground">
-                    {formatDurationSeconds(ev.durationSeconds)}
-                  </span>
-                ) : null}
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+                  <div className="flex shrink-0 items-center gap-3">
+                    {ev.durationSeconds ? (
+                      <span className="font-mono text-xs text-muted-foreground">
+                        {formatDurationSeconds(ev.durationSeconds)}
+                      </span>
+                    ) : null}
+                    {ev.url ? (
+                      <a
+                        href={ev.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                      >
+                        View <ArrowUpRightFromSquare className="h-3 w-3" />
+                      </a>
+                    ) : null}
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          <PaginationBar
+            page={data.page}
+            totalPages={data.totalPages}
+            total={data.total}
+            limit={data.limit}
+            onPageChange={setPage}
+            onLimitChange={(next) => {
+              setLimit(next);
+              setPage(1);
+            }}
+          />
+        </>
       )}
     </div>
   );
