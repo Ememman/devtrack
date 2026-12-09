@@ -4,9 +4,11 @@ import { DEFAULT_TIMEZONE } from '@devtrack/shared-utils';
 import { registerSchema, type RegisterInput } from '@devtrack/validation';
 import { CircleExclamation } from '@gravity-ui/icons';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowRight, AtSign, Check, Loader2, Lock, Mail, User } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { DevTrackLogo } from '@/components/shared/devtrack-logo';
 import { OAuthButtons } from '@/components/shared/oauth-buttons';
@@ -19,10 +21,30 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { FloatingInput } from '@/components/ui/floating-input';
 import { useAuth } from '@/hooks/use-auth';
 import { ApiClientError } from '@/lib/api-client';
+import { cn } from '@/lib/utils';
+
+function getPasswordStrength(password: string) {
+  const checks = {
+    length: password.length >= 8,
+    mixedCase: /[a-z]/.test(password) && /[A-Z]/.test(password),
+    number: /\d/.test(password),
+    symbol: /[^A-Za-z0-9]/.test(password),
+  };
+
+  const score = Object.values(checks).filter(Boolean).length;
+  const meta = [
+    { label: '', color: 'bg-muted' },
+    { label: 'Weak', color: 'bg-[color:var(--danger)]' },
+    { label: 'Fair', color: 'bg-amber-500' },
+    { label: 'Good', color: 'bg-sky-500' },
+    { label: 'Strong', color: 'bg-emerald-500' },
+  ][score];
+
+  return { score, checks, ...meta };
+}
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -32,6 +54,7 @@ export default function RegisterPage() {
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<RegisterInput>({
     resolver: zodResolver(registerSchema),
@@ -44,6 +67,9 @@ export default function RegisterPage() {
       timezone: DEFAULT_TIMEZONE,
     },
   });
+
+  const passwordValue = watch('password') ?? '';
+  const strength = useMemo(() => getPasswordStrength(passwordValue), [passwordValue]);
 
   const onSubmit = async (values: RegisterInput) => {
     setServerError(null);
@@ -60,106 +86,228 @@ export default function RegisterPage() {
   };
 
   return (
-    <Card className="w-full max-w-md border-border bg-card shadow-xl">
-      <CardHeader className="items-center space-y-2 text-center">
-        <div className="h-16 w-16">
-          <DevTrackLogo variant="badge" animated />
-        </div>
-        <CardTitle className="text-xl">Create your DevTrack account</CardTitle>
-        <CardDescription>
-          Default desktop schedule timezone is set to {DEFAULT_TIMEZONE} (customizable later).
-        </CardDescription>
-      </CardHeader>
+    <motion.div
+      initial={{ opacity: 0, y: 18, scale: 0.985 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+      className="w-full max-w-lg"
+    >
+      <Card className="relative overflow-hidden border-border/90 bg-card/95 shadow-2xl backdrop-blur-sm">
+        {/* Top Obsidian Ember accent strip */}
+        <div
+          aria-hidden="true"
+          className="h-1 w-full bg-gradient-to-r from-primary/40 via-primary to-primary/40"
+        />
 
-      <form onSubmit={handleSubmit(onSubmit)} noValidate>
-        <CardContent className="space-y-4">
-          {serverError ? (
-            <div className="flex items-start gap-2 rounded-lg border border-[color:var(--danger)]/35 bg-[color:var(--danger)]/10 p-3 text-xs text-[color:var(--danger)]">
-              <CircleExclamation className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>{serverError}</span>
-            </div>
-          ) : null}
+        <CardHeader className="items-center space-y-2 pb-4 pt-7 text-center">
+          <motion.div
+            initial={{ scale: 0.86, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+            className="h-16 w-16"
+          >
+            <DevTrackLogo variant="badge" animated />
+          </motion.div>
+          <CardTitle className="text-2xl font-bold tracking-tight">
+            Create your DevTrack account
+          </CardTitle>
+          <CardDescription className="max-w-sm text-xs sm:text-sm">
+            Default desktop schedule timezone is set to{' '}
+            <span className="font-medium text-foreground">{DEFAULT_TIMEZONE}</span>{' '}
+            (customizable anytime in Settings).
+          </CardDescription>
+        </CardHeader>
 
-          <OAuthButtons />
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="name">Full Name</Label>
-              <Input id="name" placeholder="Jane Developer" {...register('name')} />
-              {errors.name ? (
-                <p className="text-xs text-[color:var(--danger)]">{errors.name.message}</p>
+        <form onSubmit={handleSubmit(onSubmit)} noValidate>
+          <CardContent className="space-y-5">
+            <AnimatePresence mode="wait">
+              {serverError ? (
+                <motion.div
+                  key="server-error"
+                  initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -6, scale: 0.98 }}
+                  transition={{ duration: 0.2 }}
+                  className="flex items-start gap-2.5 rounded-xl border border-[color:var(--danger)]/35 bg-[color:var(--danger)]/10 p-3 text-xs text-[color:var(--danger)]"
+                >
+                  <CircleExclamation className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{serverError}</span>
+                </motion.div>
               ) : null}
+            </AnimatePresence>
+
+            <OAuthButtons />
+
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <FloatingInput
+                  id="name"
+                  label="Full Name"
+                  requiredMark
+                  autoComplete="name"
+                  leftIcon={<User className="h-4 w-4" />}
+                  error={errors.name?.message}
+                  {...register('name')}
+                />
+
+                <FloatingInput
+                  id="username"
+                  label="Username"
+                  requiredMark
+                  autoComplete="username"
+                  leftIcon={<AtSign className="h-4 w-4" />}
+                  error={errors.username?.message}
+                  {...register('username')}
+                />
+              </div>
+
+              <FloatingInput
+                id="email"
+                type="email"
+                label="Email address"
+                requiredMark
+                autoComplete="email"
+                leftIcon={<Mail className="h-4 w-4" />}
+                error={errors.email?.message}
+                {...register('email')}
+              />
+
+              <div className="space-y-2">
+                <FloatingInput
+                  id="password"
+                  type="password"
+                  label="Password"
+                  requiredMark
+                  autoComplete="new-password"
+                  leftIcon={<Lock className="h-4 w-4" />}
+                  error={errors.password?.message}
+                  {...register('password')}
+                />
+
+                <AnimatePresence>
+                  {passwordValue.length > 0 ? (
+                    <motion.div
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="overflow-hidden px-1"
+                    >
+                      <div className="flex items-center gap-1.5 pt-1">
+                        {[1, 2, 3, 4].map((step) => (
+                          <div
+                            key={step}
+                            className="h-1 flex-1 overflow-hidden rounded-full bg-muted"
+                          >
+                            <motion.div
+                              initial={false}
+                              animate={{
+                                scaleX: strength.score >= step ? 1 : 0,
+                              }}
+                              transition={{ duration: 0.22, ease: 'easeOut' }}
+                              style={{ transformOrigin: 'left' }}
+                              className={cn('h-full w-full rounded-full', strength.color)}
+                            />
+                          </div>
+                        ))}
+                        <span className="ml-1.5 min-w-[44px] text-right text-[11px] font-semibold text-muted-foreground">
+                          {strength.label}
+                        </span>
+                      </div>
+
+                      <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                        <span
+                          className={cn(
+                            'inline-flex items-center gap-1 transition-colors',
+                            strength.checks.length && 'text-emerald-500',
+                          )}
+                        >
+                          <Check className="h-3 w-3" />
+                          8+ chars
+                        </span>
+                        <span
+                          className={cn(
+                            'inline-flex items-center gap-1 transition-colors',
+                            strength.checks.mixedCase && 'text-emerald-500',
+                          )}
+                        >
+                          <Check className="h-3 w-3" />
+                          Upper &amp; lower
+                        </span>
+                        <span
+                          className={cn(
+                            'inline-flex items-center gap-1 transition-colors',
+                            strength.checks.number && 'text-emerald-500',
+                          )}
+                        >
+                          <Check className="h-3 w-3" />
+                          Number
+                        </span>
+                        <span
+                          className={cn(
+                            'inline-flex items-center gap-1 transition-colors',
+                            strength.checks.symbol && 'text-emerald-500',
+                          )}
+                        >
+                          <Check className="h-3 w-3" />
+                          Symbol
+                        </span>
+                      </div>
+                    </motion.div>
+                  ) : null}
+                </AnimatePresence>
+              </div>
+
+              <FloatingInput
+                id="confirmPassword"
+                type="password"
+                label="Confirm Password"
+                requiredMark
+                autoComplete="new-password"
+                leftIcon={<Lock className="h-4 w-4" />}
+                error={errors.confirmPassword?.message}
+                {...register('confirmPassword')}
+              />
             </div>
+          </CardContent>
 
-            <div className="space-y-2">
-              <Label htmlFor="username">Username</Label>
-              <Input id="username" placeholder="janedev" {...register('username')} />
-              {errors.username ? (
-                <p className="text-xs text-[color:var(--danger)]">{errors.username.message}</p>
-              ) : null}
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              autoComplete="email"
-              placeholder="you@example.com"
-              {...register('email')}
-            />
-            {errors.email ? (
-              <p className="text-xs text-[color:var(--danger)]">{errors.email.message}</p>
-            ) : null}
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
-            <Input
-              id="password"
-              type="password"
-              autoComplete="new-password"
-              placeholder="At least 8 characters"
-              {...register('password')}
-            />
-            {errors.password ? (
-              <p className="text-xs text-[color:var(--danger)]">{errors.password.message}</p>
-            ) : null}
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="confirmPassword">Confirm Password</Label>
-            <Input
-              id="confirmPassword"
-              type="password"
-              autoComplete="new-password"
-              placeholder="Re-enter your password"
-              {...register('confirmPassword')}
-            />
-            {errors.confirmPassword ? (
-              <p className="text-xs text-[color:var(--danger)]">
-                {errors.confirmPassword.message}
-              </p>
-            ) : null}
-          </div>
-        </CardContent>
-
-        <CardFooter className="flex flex-col gap-3">
-          <Button type="submit" className="w-full" disabled={isSubmitting}>
-            {isSubmitting ? 'Creating account...' : 'Create account'}
-          </Button>
-          <p className="text-center text-xs text-muted-foreground">
-            Already have an account?{' '}
-            <Link
-              href="/login"
-              className="font-medium text-primary hover:underline"
+          <CardFooter className="flex flex-col gap-4 pb-7 pt-2">
+            <motion.div
+              whileHover={{ scale: isSubmitting ? 1 : 1.01 }}
+              whileTap={{ scale: isSubmitting ? 1 : 0.985 }}
+              className="w-full"
             >
-              Sign in
-            </Link>
-          </p>
-        </CardFooter>
-      </form>
-    </Card>
+              <Button
+                type="submit"
+                className="group h-11 w-full rounded-xl font-semibold shadow-md shadow-primary/20"
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Creating account...
+                  </>
+                ) : (
+                  <>
+                    Create account
+                    <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                  </>
+                )}
+              </Button>
+            </motion.div>
+
+            <p className="text-center text-xs text-muted-foreground">
+              Already have an account?{' '}
+              <Link
+                href="/login"
+                className="font-semibold text-primary transition-colors hover:underline"
+              >
+                Sign in
+              </Link>
+            </p>
+          </CardFooter>
+        </form>
+      </Card>
+    </motion.div>
   );
 }
