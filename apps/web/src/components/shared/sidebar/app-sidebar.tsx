@@ -111,7 +111,7 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
         {/* Brand Header */}
         <div
           className={cn(
-            'flex h-16 shrink-0 items-center border-b border-border px-4',
+            'flex h-16 shrink-0 items-center border-b border-primary/35 px-4',
             isCollapsed ? 'justify-center px-2' : 'justify-between',
           )}
         >
@@ -264,7 +264,7 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
                       transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
                       className="overflow-hidden"
                     >
-                      <ul className="relative mt-1.5 ml-4 space-y-1 border-l border-border/80 pl-3.5">
+                      <ul className="relative mt-1.5 ml-4 space-y-1 border-l border-primary/30 pl-3.5">
                         {group.items.map((item) => {
                           const Icon = ICON_MAP[item.icon] ?? House;
                           const active = isRouteActive(item.href);
@@ -276,7 +276,7 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
                                 aria-hidden="true"
                                 className={cn(
                                   'pointer-events-none absolute top-1/2 -left-3.5 h-px w-3 -translate-y-1/2 transition-colors',
-                                  active ? 'bg-primary' : 'bg-border/80',
+                                  active ? 'bg-primary' : 'bg-primary/30',
                                 )}
                               />
 
@@ -327,7 +327,7 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
         </nav>
 
         {/* Sticky Sidebar Footer — eliminates dead space & provides 1-click Focus + GitHub Sync */}
-        <div className="mt-auto shrink-0 border-t border-border p-3">
+        <div className="mt-auto shrink-0 border-t border-primary/35 p-3">
           {isCollapsed ? (
             <div className="flex flex-col items-center gap-2">
               <Link
@@ -396,7 +396,7 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
         initial={false}
         animate={{ width: collapsed ? 74 : 264 }}
         transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-        className="relative z-30 hidden h-screen shrink-0 border-r border-border lg:block"
+        className="relative z-30 hidden h-screen shrink-0 border-r border-primary/35 lg:block"
       >
         {renderSidebarBody(false)}
       </motion.aside>

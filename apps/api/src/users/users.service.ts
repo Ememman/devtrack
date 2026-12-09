@@ -51,11 +51,13 @@ export class UsersService {
     passwordHash: string;
     timezone: string;
   }): Promise<UserDocument> {
+    const trimmedUsername = params.username.trim();
     const user = await this.userModel.create({
       name: params.name.trim(),
-      username: params.username.trim(),
+      username: trimmedUsername,
       email: params.email.toLowerCase().trim(),
       passwordHash: params.passwordHash,
+      avatarUrl: `https://api.multiavatar.com/${encodeURIComponent(trimmedUsername)}.svg`,
       timezone: params.timezone,
     });
 
@@ -126,7 +128,9 @@ export class UsersService {
       name: params.name.trim() || candidate,
       username: candidate,
       email: normalizedEmail,
-      avatarUrl: params.avatarUrl,
+      avatarUrl:
+        params.avatarUrl ||
+        `https://api.multiavatar.com/${encodeURIComponent(candidate)}.svg`,
       timezone: 'Asia/Manila',
       githubConnected: params.provider === 'github',
       [providerField]: params.providerId,

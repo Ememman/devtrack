@@ -8,26 +8,89 @@ import {
   LogoGithub,
   Moon,
   Pause,
+  Person,
   Play,
   Plus,
   ShieldCheck,
+  Sparkles,
   Sun,
   TrashBin,
 } from '@gravity-ui/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { PageHeader } from '@/components/shared/page-header';
 import { AnimatedSelect } from '@/components/ui/animated-select';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { useAuth } from '@/hooks/use-auth';
 import { useTheme, type ThemePreference } from '@/providers/theme-provider';
 import { devtrackService } from '@/services/devtrack.service';
 
 export default function SettingsPage() {
   const queryClient = useQueryClient();
+  const { user, refreshUser } = useAuth();
   const { theme, setTheme } = useTheme();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [displayName, setDisplayName] = useState(user?.name ?? '');
+  const [avatarUrl, setAvatarUrl] = useState(
+    user?.avatarUrl ??
+      (user?.username
+        ? `https://api.multiavatar.com/${encodeURIComponent(user.username)}.svg`
+        : ''),
+  );
+
+  useEffect(() => {
+    if (user) {
+      setDisplayName(user.name);
+      setAvatarUrl(
+        user.avatarUrl ||
+          `https://api.multiavatar.com/${encodeURIComponent(user.username)}.svg`,
+      );
+    }
+  }, [user]);
+
+  const saveProfile = useMutation({
+    mutationFn: () =>
+      devtrackService.updateSettings({
+        name: displayName.trim() || undefined,
+        avatarUrl,
+      }),
+    onSuccess: async () => {
+      await refreshUser();
+      setFeedback('Profile & avatar updated.');
+    },
+  });
+
+  const handleRandomizeAvatar = () => {
+    const seed = `devtrack-${Math.random().toString(36).slice(2, 10)}`;
+    setAvatarUrl(`https://api.multiavatar.com/${encodeURIComponent(seed)}.svg`);
+  };
+
+  const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 256;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        setAvatarUrl(canvas.toDataURL('image/webp', 0.85));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  };
   const [ghToken, setGhToken] = useState('');
   const [deviceName, setDeviceName] = useState('Windows Workstation');
   const [issuedDeviceToken, setIssuedDeviceToken] = useState<string | null>(null);
@@ -152,6 +215,73 @@ export default function SettingsPage() {
           {feedback}
         </div>
       ) : null}
+
+      {/* Profile & Avatar */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Person className="h-4 w-4 text-primary" />
+            Profile &amp; Avatar
+          </CardTitle>
+          <CardDescription>
+            Upload your own profile photo or generate a unique random avatar via Multiavatar.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-primary/50 bg-elevated shadow-md">
+            {avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={avatarUrl}
+                alt={displayName || 'Profile avatar'}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <Person className="h-8 w-8 text-muted-foreground" />
+            )}
+          </div>
+
+          <div className="flex-1 space-y-3">
+            <div className="flex flex-wrap gap-2">
+              <Input
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                placeholder="Display name"
+                className="max-w-xs"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleRandomizeAvatar}
+              >
+                <Sparkles className="h-3.5 w-3.5 text-primary" />
+                Randomize (Multiavatar)
+              </Button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={handleAvatarUpload}
+                className="hidden"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                Upload Photo
+              </Button>
+              <Button
+                type="button"
+                onClick={() => saveProfile.mutate()}
+                disabled={saveProfile.isPending}
+              >
+                {saveProfile.isPending ? 'Saving...' : 'Save Profile'}
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Appearance & Theme */}
       <Card>
