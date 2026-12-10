@@ -1,0 +1,22 @@
+name: Keep Render API Warm
+
+on:
+  schedule:
+    # Ping every 10 minutes to reduce Render free-tier 15-minute idle spin-downs
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    name: Ping DevTrack API
+    runs-on: ubuntu-latest
+    steps:
+      - name: Health check ping
+        run: |
+          status=$(curl -s -o /dev/null -w "%{http_code}" --max-time 60 https://devtrack-vqsz.onrender.com/api/v1/health/ping)
+          echo "Ping status: $status"
+          if [ "$status" -eq 404 ]; then
+            status=$(curl -s -o /dev/null -w "%{http_code}" --max-time 60 https://devtrack-vqsz.onrender.com/api/v1/health)
+            echo "Fallback health status: $status"
+          fi
+          test "$status" -eq 200
