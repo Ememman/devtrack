@@ -11,4 +11,10 @@ export class HealthController {
   check() {
     return this.healthService.getHealth();
   }
+
+  @Public()
+  @Get('ping')
+  ping() {
+    return { ok: true, timestamp: new Date().toISOString() };
+  }
 }
