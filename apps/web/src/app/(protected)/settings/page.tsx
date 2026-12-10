@@ -243,7 +243,7 @@ export default function SettingsPage() {
             Upload your own profile photo or generate a unique random avatar via Multiavatar.
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center">
+        <CardContent className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
           <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-primary/50 bg-elevated shadow-md">
             {avatarUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -257,40 +257,45 @@ export default function SettingsPage() {
             )}
           </div>
 
-          <div className="flex-1 space-y-3">
-            <div className="flex flex-wrap gap-2">
+          <div className="w-full flex-1 space-y-3">
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
               <Input
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 placeholder="Display name"
-                className="max-w-xs"
+                className="w-full sm:max-w-xs"
               />
-              <Button
-                type="button"
-                variant="outline"
-                onClick={handleRandomizeAvatar}
-              >
-                <Sparkles className="h-3.5 w-3.5 text-primary" />
-                Randomize (Multiavatar)
-              </Button>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                onChange={handleAvatarUpload}
-                className="hidden"
-              />
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => fileInputRef.current?.click()}
-              >
-                Upload Photo
-              </Button>
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleRandomizeAvatar}
+                  className="w-full sm:w-auto"
+                >
+                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" />
+                  <span className="truncate">Randomize</span>
+                </Button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={handleAvatarUpload}
+                  className="hidden"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="w-full sm:w-auto"
+                >
+                  Upload Photo
+                </Button>
+              </div>
               <Button
                 type="button"
                 onClick={() => saveProfile.mutate()}
                 disabled={saveProfile.isPending}
+                className="w-full sm:w-auto"
               >
                 {saveProfile.isPending ? 'Saving...' : 'Save Profile'}
               </Button>
@@ -385,18 +390,19 @@ export default function SettingsPage() {
               </div>
             </div>
           ) : (
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
               <Input
                 type="password"
                 placeholder="ghp_... (GitHub Personal Access Token)"
                 value={ghToken}
                 onChange={(e) => setGhToken(e.target.value)}
-                className="max-w-md flex-1"
+                className="w-full sm:max-w-md sm:flex-1"
               />
               <Button
                 type="button"
                 disabled={ghToken.trim().length < 10 || connectGh.isPending}
                 onClick={() => connectGh.mutate()}
+                className="w-full sm:w-auto"
               >
                 Connect GitHub
               </Button>
@@ -417,17 +423,18 @@ export default function SettingsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
             <Input
               value={deviceName}
               onChange={(e) => setDeviceName(e.target.value)}
               placeholder="Device name"
-              className="max-w-xs"
+              className="w-full sm:max-w-xs"
             />
             <Button
               type="button"
               onClick={() => registerDevice.mutate()}
               disabled={!deviceName.trim() || registerDevice.isPending}
+              className="w-full sm:w-auto"
             >
               <Plus className="h-4 w-4" /> Register Device
             </Button>
@@ -467,14 +474,14 @@ export default function SettingsPage() {
 
       {/* Working Schedule Editor */}
       <Card>
-        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <div>
             <CardTitle>Desktop Working Schedule ({schedule?.timezone ?? 'Asia/Manila'})</CardTitle>
             <CardDescription>
               Customize active days, working hours, and idle threshold. Applies only to desktop &amp; browser tracking (GitHub runs 24/7).
             </CardDescription>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button type="button" size="sm" variant="outline" onClick={() => togglePause.mutate()}>
               {schedule?.isPaused ? (
                 <>
@@ -514,7 +521,10 @@ export default function SettingsPage() {
 
           <div className="divide-y divide-border text-xs">
             {editableWindows.map((w, idx) => (
-              <div key={w.day} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+              <div
+                key={w.day}
+                className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
+              >
                 <label className="flex cursor-pointer items-center gap-2.5">
                   <input
                     type="checkbox"
@@ -535,7 +545,7 @@ export default function SettingsPage() {
                 </label>
 
                 {w.enabled ? (
-                  <div className="flex items-center gap-2">
+                  <div className="flex w-full items-center gap-2 sm:w-auto">
                     <Input
                       type="time"
                       value={w.startTime ?? '09:00'}
@@ -544,9 +554,9 @@ export default function SettingsPage() {
                         next[idx] = { ...w, startTime: e.target.value };
                         setEditableWindows(next);
                       }}
-                      className="h-8 w-28 font-mono text-xs"
+                      className="h-8 flex-1 font-mono text-xs sm:w-28 sm:flex-none"
                     />
-                    <span className="text-muted-foreground">to</span>
+                    <span className="shrink-0 text-muted-foreground">to</span>
                     <Input
                       type="time"
                       value={w.endTime ?? '18:00'}
@@ -555,11 +565,11 @@ export default function SettingsPage() {
                         next[idx] = { ...w, endTime: e.target.value };
                         setEditableWindows(next);
                       }}
-                      className="h-8 w-28 font-mono text-xs"
+                      className="h-8 flex-1 font-mono text-xs sm:w-28 sm:flex-none"
                     />
                   </div>
                 ) : (
-                  <Badge variant="neutral">Disabled</Badge>
+                  <Badge variant="neutral" className="w-fit">Disabled</Badge>
                 )}
               </div>
             ))}
@@ -576,7 +586,7 @@ export default function SettingsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
             <AnimatedSelect
               value={ruleKind}
               onChange={(val) => setRuleKind(val as 'app' | 'domain')}
@@ -584,20 +594,20 @@ export default function SettingsPage() {
                 { value: 'app', label: 'Desktop App (.exe)' },
                 { value: 'domain', label: 'Website Domain' },
               ]}
-              className="w-44"
+              className="w-full"
               ariaLabel="Rule kind"
             />
             <Input
               placeholder={ruleKind === 'app' ? 'discord.exe' : 'facebook.com'}
               value={ruleIdentifier}
               onChange={(e) => setRuleIdentifier(e.target.value)}
-              className="max-w-xs"
+              className="w-full"
             />
             <Input
               placeholder="Display name"
               value={ruleDisplayName}
               onChange={(e) => setRuleDisplayName(e.target.value)}
-              className="max-w-xs"
+              className="w-full"
             />
             <AnimatedSelect
               value={ruleClass}
@@ -607,13 +617,14 @@ export default function SettingsPage() {
                 { value: 'neutral', label: 'Neutral' },
                 { value: 'distracting', label: 'Distracting' },
               ]}
-              className="w-36"
+              className="w-full"
               ariaLabel="Classification"
             />
             <Button
               type="button"
               disabled={!ruleIdentifier.trim()}
               onClick={() => upsertRule.mutate()}
+              className="w-full sm:col-span-2 lg:col-span-1"
             >
               Save Rule
             </Button>
@@ -621,13 +632,22 @@ export default function SettingsPage() {
 
           <div className="divide-y divide-border text-xs">
             {(rules ?? []).map((r) => (
-              <div key={r._id} className="flex items-center justify-between py-2">
-                <div className="flex items-center gap-2">
-                  <Badge variant="outline">{r.kind}</Badge>
-                  <span className="font-medium text-foreground">{r.displayName}</span>
-                  <span className="font-mono text-muted-foreground">({r.identifier})</span>
+              <div
+                key={r._id}
+                className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="flex min-w-0 items-start gap-2.5 sm:items-center">
+                  <Badge variant="outline" className="mt-0.5 shrink-0 sm:mt-0">
+                    {r.kind}
+                  </Badge>
+                  <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-2">
+                    <p className="truncate font-medium text-foreground">{r.displayName}</p>
+                    <p className="truncate font-mono text-[11px] text-muted-foreground">
+                      ({r.identifier})
+                    </p>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex shrink-0 items-center justify-between gap-2 pl-12 sm:justify-end sm:pl-0">
                   <Badge
                     variant={
                       r.classification === 'productive'
@@ -643,6 +663,7 @@ export default function SettingsPage() {
                     type="button"
                     size="icon"
                     variant="ghost"
+                    aria-label={`Delete ${r.displayName} rule`}
                     onClick={() => deleteRule.mutate(r._id)}
                   >
                     <TrashBin className="h-3.5 w-3.5 text-[color:var(--danger)]" />
@@ -662,13 +683,19 @@ export default function SettingsPage() {
             Privacy &amp; Data Controls
           </CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-wrap gap-3">
-          <Button type="button" variant="outline" onClick={() => void handleExport()}>
+        <CardContent className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => void handleExport()}
+            className="w-full sm:w-auto"
+          >
             <ArrowDownToLine className="h-4 w-4" /> Export All Data (JSON)
           </Button>
           <Button
             type="button"
             variant="destructive"
+            className="w-full sm:w-auto"
             onClick={() => {
               void devtrackService.clearDesktopHistory().then(() => {
                 setFeedback('Desktop & browser activity history cleared.');

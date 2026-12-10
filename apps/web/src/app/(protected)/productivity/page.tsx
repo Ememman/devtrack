@@ -203,9 +203,12 @@ export default function ProductivityPage() {
               ) : (
                 <div className="divide-y divide-border text-xs">
                   {apps.map((app) => (
-                    <div key={`${app.source}-${app.name}`} className="flex items-center justify-between py-2.5">
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium text-foreground">{app.name}</span>
+                    <div
+                      key={`${app.source}-${app.name}`}
+                      className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <div className="flex min-w-0 flex-wrap items-center gap-2">
+                        <span className="truncate font-medium text-foreground">{app.name}</span>
                         <Badge variant="outline">{app.source}</Badge>
                         <Badge
                           variant={
@@ -219,7 +222,7 @@ export default function ProductivityPage() {
                           {app.classification}
                         </Badge>
                       </div>
-                      <span className="font-mono text-muted-foreground">
+                      <span className="shrink-0 font-mono text-muted-foreground">
                         {formatDurationSeconds(app.totalSeconds)} ({app.sessions} segments)
                       </span>
                     </div>
