@@ -160,14 +160,17 @@ export default function FocusSessionsPage() {
             <p className="py-4 text-muted-foreground">No focus sessions recorded yet.</p>
           ) : (
             (sessions ?? []).map((s) => (
-              <div key={s.id} className="flex items-center justify-between py-3">
-                <div>
-                  <p className="font-medium text-foreground">{s.title}</p>
+              <div
+                key={s.id}
+                className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="min-w-0">
+                  <p className="truncate font-medium text-foreground">{s.title}</p>
                   <p className="text-muted-foreground">
                     {new Date(s.startedAt).toLocaleString()} · Target {s.targetMinutes}m
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex shrink-0 items-center gap-2">
                   <span className="font-mono">
                     {formatDurationSeconds(s.actualProductiveSeconds)}
                   </span>
