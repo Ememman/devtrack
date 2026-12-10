@@ -65,7 +65,7 @@ export default function ActivityPage() {
       />
 
       <div className="flex flex-wrap items-center gap-3">
-        <div className="relative min-w-56 flex-1 sm:max-w-xs">
+        <div className="relative w-full sm:min-w-56 sm:max-w-xs sm:flex-1">
           <Magnifier className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder="Search activity, repo, or app..."
