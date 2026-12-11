@@ -128,8 +128,17 @@ export function NotificationsDropdown() {
     };
   }, [open, selected]);
 
-  const items = (data?.items ?? []) as NotificationRecord[];
-  const unread = data?.unreadCount ?? 0;
+  const items = useMemo(() => {
+    const raw = (data?.items ?? []) as NotificationRecord[];
+    const seen = new Set<string>();
+    return raw.filter((item) => {
+      const key = `${item.title}::${item.message}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [data?.items]);
+  const unread = useMemo(() => items.filter((n) => !n.read).length, [items]);
 
   const filteredItems = useMemo(
     () => (filter === 'unread' ? items.filter((n) => !n.read) : items),

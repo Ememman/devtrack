@@ -16,8 +16,21 @@ export class NotificationsService {
     message: string,
     level: 'info' | 'success' | 'warning' | 'error' = 'info',
   ) {
+    const userObjId =
+      typeof userId === 'string' ? new Types.ObjectId(userId) : userId;
+
+    // Prevent duplicate notifications with the same title + message for this user
+    const existing = await this.notificationModel
+      .findOne({ userId: userObjId, title, message })
+      .sort({ createdAt: -1 })
+      .exec();
+
+    if (existing) {
+      return existing;
+    }
+
     return this.notificationModel.create({
-      userId: typeof userId === 'string' ? new Types.ObjectId(userId) : userId,
+      userId: userObjId,
       title,
       message,
       level,
@@ -27,24 +40,49 @@ export class NotificationsService {
 
   async list(userId: string) {
     const userObjId = new Types.ObjectId(userId);
-    const [items, unreadCount] = await Promise.all([
-      this.notificationModel
-        .find({ userId: userObjId })
-        .sort({ createdAt: -1 })
-        .limit(30)
-        .lean()
-        .exec(),
-      this.notificationModel.countDocuments({ userId: userObjId, read: false }),
-    ]);
+    const rawItems = await this.notificationModel
+      .find({ userId: userObjId })
+      .sort({ createdAt: -1 })
+      .limit(60)
+      .lean()
+      .exec();
+
+    // Collapse any previously stored duplicate (title + message) rows, keeping the newest one
+    const seen = new Set<string>();
+    const uniqueItems: typeof rawItems = [];
+    const duplicateIds: Types.ObjectId[] = [];
+
+    for (const item of rawItems) {
+      const key = `${item.title}::${item.message}`;
+      if (seen.has(key)) {
+        duplicateIds.push(item._id as Types.ObjectId);
+      } else {
+        seen.add(key);
+        uniqueItems.push(item);
+      }
+    }
+
+    // Clean up stale duplicates in MongoDB so counts stay permanently accurate
+    if (duplicateIds.length > 0) {
+      void this.notificationModel
+        .deleteMany({ _id: { $in: duplicateIds } })
+        .exec()
+        .catch(() => {});
+    }
+
+    const limited = uniqueItems.slice(0, 30);
+    const unreadCount = limited.filter((n) => !n.read).length;
 
     return {
-      items: items.map((n) => ({
+      items: limited.map((n) => ({
         id: n._id.toString(),
         title: n.title,
         message: n.message,
         level: n.level,
         read: n.read,
-        createdAt: (n as unknown as { createdAt?: Date }).createdAt?.toISOString() ?? new Date().toISOString(),
+        createdAt:
+          (n as unknown as { createdAt?: Date }).createdAt?.toISOString() ??
+          new Date().toISOString(),
       })),
       unreadCount,
     };
