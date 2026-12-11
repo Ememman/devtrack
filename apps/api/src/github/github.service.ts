@@ -118,6 +118,10 @@ interface GitHubApiRelease {
 export class GitHubService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(GitHubService.name);
   private scheduledSyncTimer: NodeJS.Timeout | null = null;
+  private readonly activeSyncs = new Map<
+    string,
+    Promise<{ status: string; recordsProcessed: number; syncedAt: string }>
+  >();
 
   constructor(
     private readonly configService: ConfigService,
@@ -287,6 +291,22 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
   }
 
   async syncUserGitHub(
+    userId: string,
+    trigger: 'manual' | 'webhook' | 'scheduled' = 'manual',
+  ) {
+    const existingSync = this.activeSyncs.get(userId);
+    if (existingSync) {
+      return existingSync;
+    }
+
+    const runPromise = this.executeSyncUserGitHub(userId, trigger).finally(() => {
+      this.activeSyncs.delete(userId);
+    });
+    this.activeSyncs.set(userId, runPromise);
+    return runPromise;
+  }
+
+  private async executeSyncUserGitHub(
     userId: string,
     trigger: 'manual' | 'webhook' | 'scheduled' = 'manual',
   ) {
