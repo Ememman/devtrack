@@ -12,6 +12,7 @@ import {
   Req,
   UnauthorizedException,
 } from '@nestjs/common';
+import { timingSafeEqual } from 'crypto';
 import type { Request } from 'express';
 import { ConfigService } from '@nestjs/config';
 import { IsArray, IsString, MinLength } from 'class-validator';
@@ -200,5 +201,24 @@ export class GitHubController {
       return { received: true, duplicate: true };
     }
     return this.githubService.handleWebhookEvent(eventType ?? 'unknown', payload);
+  }
+
+  /**
+   * External cron endpoint (e.g. UptimeRobot / cron-job.org / GitHub Actions)
+   * secured by timing-safe `X-Cron-Secret` header matching `CRON_SYNC_SECRET`.
+   */
+  @Public()
+  @Post('github/cron/sync-all')
+  async triggerCronSyncAll(@Headers('x-cron-secret') providedSecret?: string) {
+    const expectedSecret = this.configService.get<string>('CRON_SYNC_SECRET');
+    if (!expectedSecret || !providedSecret) {
+      throw new UnauthorizedException('Invalid or missing cron secret');
+    }
+    const a = Buffer.from(expectedSecret, 'utf8');
+    const b = Buffer.from(providedSecret, 'utf8');
+    if (a.length !== b.length || !timingSafeEqual(a, b)) {
+      throw new UnauthorizedException('Invalid or missing cron secret');
+    }
+    return this.githubService.runScheduledFallbackSync();
   }
 }
