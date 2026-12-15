@@ -10,10 +10,19 @@ import * as http from 'http';
 import { isWithinWorkingSchedule } from './schedule';
 import { detectWindowsForegroundApp } from './windows-tracker';
 
+export interface FocusTimerBridgePayload {
+  active: boolean;
+  title?: string;
+  remainingSeconds?: number;
+  targetMinutes?: number;
+  running?: boolean;
+}
+
 export interface CompanionConfig {
   apiUrl: string;
   deviceToken: string;
   bridgePort: number;
+  onFocusTimerUpdate?: (payload: FocusTimerBridgePayload) => void;
 }
 
 interface ActiveSegmentState {
@@ -274,6 +283,24 @@ export class DesktopTrackerEngine {
       if (req.method === 'OPTIONS') {
         res.writeHead(204);
         res.end();
+        return;
+      }
+      if (req.method === 'POST' && req.url === '/focus-timer') {
+        let body = '';
+        req.on('data', (chunk) => {
+          body += chunk;
+        });
+        req.on('end', () => {
+          try {
+            const parsed = JSON.parse(body) as FocusTimerBridgePayload;
+            this.config.onFocusTimerUpdate?.(parsed);
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ ok: true }));
+          } catch {
+            res.writeHead(400);
+            res.end();
+          }
+        });
         return;
       }
       if (req.method === 'POST' && req.url === '/browser-event') {
