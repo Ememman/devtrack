@@ -24,3 +24,11 @@ The Electron companion hosts a loopback-only HTTP bridge (`apps/desktop/src/main
 1. Open the **DevTrack Desktop Companion** and copy the **Bridge Pairing Secret** from the *Local Bridge Pairing* card.
 2. In the **Chrome/Edge Extension popup**, paste the secret under *Companion Pairing* and click **Save & Verify Pairing** (stored in `chrome.storage.local`, never synced to cloud). Optionally copy your 32-char Extension ID back into the Companion's *Pinned Extension ID* field.
 3. In **DevTrack Web → Settings → Devices → Local Companion Bridge Pairing**, paste the secret and click **Save & Verify Pairing**.
+
+
+## 3. Privacy Filter, Offline Queue & System Tray (Phases 1–3)
+- **Local Privacy Filter (`apps/desktop/src/main/privacy-filter.ts`)**: Runs *before* any segment enters memory or network. Blocks password managers (1Password, Bitwarden, KeePass, etc.), banking/incognito/OTP titles, strips window titles for messaging/email apps (Discord, Slack, Teams, WhatsApp, Outlook), and supports custom regex redaction.
+- **Global Pause Hotkey**: `Ctrl+Shift+P` (`Cmd+Shift+P` on macOS) immediately toggles tracking pause/resume.
+- **Persistent Offline Queue (`apps/desktop/src/main/offline-queue.ts`)**: Disk-backed atomic queue (`queue.json` via `.tmp` + rename), jittered exponential backoff on network/5xx errors, `X-Idempotency-Key` batch headers, and automatic `serverTime` clock-skew correction (>15s drift).
+- **Windows System Tray**: Closing the window minimizes to the Windows notification tray (**Open DevTrack**, **Pause/Resume Tracking**, **Sync Now**, **Quit**).
+- **Automated Releases**: Pushing a `v*` git tag triggers `.github/workflows/release-desktop.yml` to build and publish the Windows installer to GitHub Releases.
