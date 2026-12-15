@@ -5,7 +5,7 @@
   "description": "DevTrack Electron Windows Desktop Companion",
   "main": "dist/main/index.js",
   "scripts": {
-    "build": "tsc -p tsconfig.json && node -e \"const fs=require('fs');fs.mkdirSync('dist/renderer',{recursive:true});fs.copyFileSync('src/renderer/index.html','dist/renderer/index.html');\"",
+    "build": "tsc -p tsconfig.json && node -e \"const fs=require('fs');fs.mkdirSync('dist/renderer',{recursive:true});fs.copyFileSync('src/renderer/index.html','dist/renderer/index.html');fs.copyFileSync('src/renderer/app.js','dist/renderer/app.js');\"",
     "dev": "pnpm build && electron .",
     "start": "electron .",
     "package:win": "pnpm build && npx --yes electron-builder --win",
@@ -27,8 +27,17 @@
       "target": [
         "nsis",
         "portable"
-      ]
+      ],
+      "verifyUpdateCodeSignature": true
     },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Ememman",
+        "repo": "devtrack",
+        "releaseType": "release"
+      }
+    ],
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,

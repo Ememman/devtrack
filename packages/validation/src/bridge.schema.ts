@@ -24,3 +24,31 @@ export const bridgeFocusTimerSchema = z.object({
 
 export type BridgeBrowserEventInput = z.infer<typeof bridgeBrowserEventSchema>;
 export type BridgeFocusTimerInput = z.infer<typeof bridgeFocusTimerSchema>;
+
+const ALLOWED_COMPANION_API_URL = z
+  .string()
+  .trim()
+  .url('API URL must be a valid URL')
+  .refine(
+    (val) =>
+      /^https:\/\/[^\s]+$/i.test(val) ||
+      /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/[^\s]*)?$/i.test(val),
+    'API URL must use HTTPS (or http://localhost for local development)',
+  );
+
+export const ipcSetPausedSchema = z.boolean();
+
+export const ipcSaveConfigSchema = z.object({
+  apiUrl: ALLOWED_COMPANION_API_URL,
+  deviceToken: z.string().trim().max(256),
+});
+
+export const ipcSetExtensionIdsSchema = z
+  .array(
+    z
+      .string()
+      .trim()
+      .toLowerCase()
+      .regex(/^[a-p]{32}$/, 'Extension ID must be 32 characters (a-p)'),
+  )
+  .max(10);
