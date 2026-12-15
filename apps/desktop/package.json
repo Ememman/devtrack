@@ -8,8 +8,32 @@
     "build": "tsc -p tsconfig.json && node -e \"const fs=require('fs');fs.mkdirSync('dist/renderer',{recursive:true});fs.copyFileSync('src/renderer/index.html','dist/renderer/index.html');\"",
     "dev": "pnpm build && electron .",
     "start": "electron .",
+    "package:win": "pnpm build && npx --yes electron-builder --win",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\""
+  },
+  "build": {
+    "appId": "com.devtrack.companion",
+    "productName": "DevTrack Companion",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
   },
   "dependencies": {
     "@devtrack/shared-types": "workspace:*",

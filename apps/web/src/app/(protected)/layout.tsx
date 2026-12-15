@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AppHeader } from '@/components/shared/app-header';
 import { CommandPalette } from '@/components/shared/command-palette';
+import { FloatingFocusOverlay } from '@/components/shared/floating-focus-overlay';
 import { AppSidebar } from '@/components/shared/sidebar/app-sidebar';
 import { AuthGuard } from '@/guards/auth-guard';
 
@@ -52,6 +53,7 @@ export default function ProtectedLayout({ children }: { children: ReactNode }) {
           open={commandOpen}
           onClose={() => setCommandOpen(false)}
         />
+        <FloatingFocusOverlay />
       </div>
     </AuthGuard>
   );

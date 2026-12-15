@@ -5,6 +5,7 @@
     "module": "ES2022",
     "moduleResolution": "Bundler",
     "lib": ["ES2022", "DOM"],
+    "types": ["chrome"],
     "rootDir": "./src",
     "outDir": "./dist",
     "declaration": false,
