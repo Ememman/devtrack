@@ -1,28 +1,26 @@
 import type {
   ActivitySegmentInput,
+  BridgeFocusTimerPayload,
   TrackingStatus,
   WorkingScheduleConfig,
 } from '@devtrack/shared-types';
 import { DEFAULT_WORKING_SCHEDULE } from '@devtrack/shared-utils';
 import { randomUUID } from 'crypto';
 import { powerMonitor } from 'electron';
-import * as http from 'http';
+import { LocalBridgeServer } from './local-bridge';
 import { isWithinWorkingSchedule } from './schedule';
 import { detectWindowsForegroundApp } from './windows-tracker';
 
-export interface FocusTimerBridgePayload {
-  active: boolean;
-  title?: string;
-  remainingSeconds?: number;
-  targetMinutes?: number;
-  running?: boolean;
-}
+export type FocusTimerBridgePayload = BridgeFocusTimerPayload;
 
 export interface CompanionConfig {
   apiUrl: string;
   deviceToken: string;
   bridgePort: number;
-  onFocusTimerUpdate?: (payload: FocusTimerBridgePayload) => void;
+  bridgeSecret: string;
+  allowedWebOrigins: string[];
+  allowedExtensionIds: string[];
+  onFocusTimerUpdate?: (payload: BridgeFocusTimerPayload) => void;
 }
 
 interface ActiveSegmentState {
@@ -49,7 +47,7 @@ export class DesktopTrackerEngine {
   private latestBrowserDomain: { domain: string; browserName: string; updatedAt: number } | null = null;
   private pollTimer: NodeJS.Timeout | null = null;
   private syncTimer: NodeJS.Timeout | null = null;
-  private bridgeServer: http.Server | null = null;
+  private bridgeServer: LocalBridgeServer | null = null;
 
   constructor(private config: CompanionConfig) {}
 
@@ -81,7 +79,7 @@ export class DesktopTrackerEngine {
     if (this.syncTimer) clearInterval(this.syncTimer);
     this.closeActiveSegment(new Date());
     void this.syncNow();
-    this.bridgeServer?.close();
+    void this.bridgeServer?.stop();
   }
 
   updateConfig(partial: Partial<CompanionConfig>): void {
@@ -277,63 +275,25 @@ export class DesktopTrackerEngine {
   }
 
   private startBrowserBridge(): void {
-    this.bridgeServer = http.createServer((req, res) => {
-      res.setHeader('Access-Control-Allow-Origin', '*');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-      if (req.method === 'OPTIONS') {
-        res.writeHead(204);
-        res.end();
-        return;
-      }
-      if (req.method === 'POST' && req.url === '/focus-timer') {
-        let body = '';
-        req.on('data', (chunk) => {
-          body += chunk;
-        });
-        req.on('end', () => {
-          try {
-            const parsed = JSON.parse(body) as FocusTimerBridgePayload;
-            this.config.onFocusTimerUpdate?.(parsed);
-            res.writeHead(200, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ ok: true }));
-          } catch {
-            res.writeHead(400);
-            res.end();
-          }
-        });
-        return;
-      }
-      if (req.method === 'POST' && req.url === '/browser-event') {
-        let body = '';
-        req.on('data', (chunk) => {
-          body += chunk;
-        });
-        req.on('end', () => {
-          try {
-            const parsed = JSON.parse(body) as {
-              domain?: string;
-              browserName?: string;
-            };
-            if (parsed.domain) {
-              this.latestBrowserDomain = {
-                domain: parsed.domain.toLowerCase(),
-                browserName: parsed.browserName ?? 'Browser',
-                updatedAt: Date.now(),
-              };
-            }
-            res.writeHead(200, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ ok: true }));
-          } catch {
-            res.writeHead(400);
-            res.end();
-          }
-        });
-        return;
-      }
-      res.writeHead(404);
-      res.end();
+    this.bridgeServer = new LocalBridgeServer({
+      port: this.config.bridgePort,
+      getSecret: () => this.config.bridgeSecret,
+      getAllowedWebOrigins: () => this.config.allowedWebOrigins,
+      getAllowedExtensionIds: () => this.config.allowedExtensionIds,
+      onBrowserEvent: (parsed) => {
+        this.latestBrowserDomain = {
+          domain: parsed.domain.toLowerCase(),
+          browserName: parsed.browserName ?? 'Browser',
+          updatedAt: Date.now(),
+        };
+      },
+      onFocusTimerUpdate: (parsed) => {
+        this.config.onFocusTimerUpdate?.(parsed);
+      },
     });
 
-    this.bridgeServer.listen(this.config.bridgePort, '127.0.0.1');
+    void this.bridgeServer.start().catch(() => {
+      // Port may already be bound by another instance; handled gracefully
+    });
   }
 }

@@ -1,33 +1,21 @@
+import { DEVTRACK_BRIDGE_PORT } from '@devtrack/shared-types';
 import { app, BrowserWindow, ipcMain, screen } from 'electron';
-import * as fs from 'fs';
 import * as path from 'path';
+import {
+  generateBridgeSecret,
+  loadCompanionConfig,
+  saveCompanionConfig,
+  type StoredCompanionConfig,
+} from './secret-store';
 import {
   DesktopTrackerEngine,
   type FocusTimerBridgePayload,
 } from './tracker-engine';
 
-const CONFIG_FILE = path.join(app.getPath('userData'), 'devtrack-companion.json');
-
-function loadSavedConfig(): { apiUrl: string; deviceToken: string } {
-  try {
-    const raw = fs.readFileSync(CONFIG_FILE, 'utf8');
-    return JSON.parse(raw) as { apiUrl: string; deviceToken: string };
-  } catch {
-    return {
-      apiUrl: process.env.DEVTRACK_API_URL ?? 'https://devtrack-vqsz.onrender.com/api/v1',
-      deviceToken: process.env.DEVTRACK_DEVICE_TOKEN ?? '',
-    };
-  }
-}
-
-function saveConfig(cfg: { apiUrl: string; deviceToken: string }): void {
-  fs.mkdirSync(path.dirname(CONFIG_FILE), { recursive: true });
-  fs.writeFileSync(CONFIG_FILE, JSON.stringify(cfg, null, 2), 'utf8');
-}
-
 let mainWindow: BrowserWindow | null = null;
 let focusOverlayWindow: BrowserWindow | null = null;
 let engine: DesktopTrackerEngine | null = null;
+let currentConfig: StoredCompanionConfig | null = null;
 
 function formatTimerClock(sec: number): string {
   const safe = Math.max(0, Math.floor(sec));
@@ -88,7 +76,7 @@ function updateFocusOverlay(payload: FocusTimerBridgePayload): void {
 function createWindow(): void {
   mainWindow = new BrowserWindow({
     width: 480,
-    height: 620,
+    height: 760,
     resizable: false,
     title: 'DevTrack Desktop Companion',
     backgroundColor: '#111318',
@@ -104,16 +92,18 @@ function createWindow(): void {
 }
 
 void app.whenReady().then(() => {
-  // Automatically start packaged Windows app on OS login so no terminal command is needed
   if (app.isPackaged && process.platform === 'win32') {
     app.setLoginItemSettings({ openAtLogin: true });
   }
 
-  const saved = loadSavedConfig();
+  currentConfig = loadCompanionConfig();
   engine = new DesktopTrackerEngine({
-    apiUrl: saved.apiUrl,
-    deviceToken: saved.deviceToken,
-    bridgePort: 47891,
+    apiUrl: currentConfig.apiUrl,
+    deviceToken: currentConfig.deviceToken,
+    bridgePort: DEVTRACK_BRIDGE_PORT,
+    bridgeSecret: currentConfig.bridgeSecret,
+    allowedWebOrigins: currentConfig.allowedWebOrigins,
+    allowedExtensionIds: currentConfig.allowedExtensionIds,
     onFocusTimerUpdate: updateFocusOverlay,
   });
   engine.start();
@@ -126,12 +116,49 @@ void app.whenReady().then(() => {
   ipcMain.handle(
     'tracker:save-config',
     (_e, cfg: { apiUrl: string; deviceToken: string }) => {
-      saveConfig(cfg);
-      engine?.updateConfig(cfg);
+      if (!currentConfig) return engine?.getState();
+      currentConfig = {
+        ...currentConfig,
+        apiUrl: cfg.apiUrl || currentConfig.apiUrl,
+        deviceToken: cfg.deviceToken || currentConfig.deviceToken,
+      };
+      saveCompanionConfig(currentConfig);
+      engine?.updateConfig({
+        apiUrl: currentConfig.apiUrl,
+        deviceToken: currentConfig.deviceToken,
+      });
       return engine?.getState();
     },
   );
   ipcMain.handle('tracker:sync-now', () => engine?.syncNow());
+
+  ipcMain.handle('bridge:get-pairing', () => ({
+    bridgeSecret: currentConfig?.bridgeSecret ?? '',
+    allowedExtensionIds: currentConfig?.allowedExtensionIds ?? [],
+    port: DEVTRACK_BRIDGE_PORT,
+  }));
+
+  ipcMain.handle('bridge:rotate-secret', () => {
+    if (!currentConfig) return { bridgeSecret: '' };
+    currentConfig = {
+      ...currentConfig,
+      bridgeSecret: generateBridgeSecret(),
+    };
+    saveCompanionConfig(currentConfig);
+    engine?.updateConfig({ bridgeSecret: currentConfig.bridgeSecret });
+    return { bridgeSecret: currentConfig.bridgeSecret };
+  });
+
+  ipcMain.handle('bridge:set-extension-ids', (_e, ids: string[]) => {
+    if (!currentConfig) return { allowedExtensionIds: [] };
+    const cleaned = (Array.isArray(ids) ? ids : [])
+      .map((s) => String(s).trim().toLowerCase())
+      .filter((s) => /^[a-p]{32}$/.test(s));
+    currentConfig = { ...currentConfig, allowedExtensionIds: cleaned };
+    saveCompanionConfig(currentConfig);
+    engine?.updateConfig({ allowedExtensionIds: cleaned });
+    return { allowedExtensionIds: cleaned };
+  });
 
   createWindow();
 });

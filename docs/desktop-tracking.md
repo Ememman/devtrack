@@ -1,15 +1,26 @@
-# Desktop & Browser Activity Tracking Specification (Phases 4–5)
+# Desktop & Browser Tracking Architecture
 
-> Status: **Planned for Phases 4–5** (not implemented in Phase 1).
+## 1. Electron Windows Companion (`apps/desktop`)
+- Runs natively on Windows (`win32`) with `contextIsolation: true`, `nodeIntegration: false`, and `sandbox: true`.
+- Polls active foreground window via Win32 (`windows-tracker.ts`) every 5 seconds and batches activity segments to NestJS (`POST /api/v1/desktop/activity/batch`) every 30 seconds using `X-Device-Token`.
+- Enforces the user's configured working schedule (`Asia/Manila` by default) and OS idle threshold (`powerMonitor.getSystemIdleTime()`).
+- Packaged into a standalone Windows installer & portable `.exe` via `pnpm --filter @devtrack/desktop package:win`, with automatic `openAtLogin: true` for packaged builds.
 
-## Core Principles
-- **Independent Desktop Process**: Electron (`apps/desktop`) runs independently of the browser and Next.js web dashboard.
-- **Foreground-Only Active Time**: Usage is calculated strictly from the active foreground window — never merely from running background processes.
-- **Mutually Exclusive Time Accounting**: Background Spotify playback while coding in VS Code does not double-count active hours and is never automatically penalized as distraction.
-- **Idle Detection**: Default 5-minute threshold using Windows OS idle APIs + lock/sleep/wake listeners. Idle time is never classified as productive or distracting.
-- **Working Schedule (`Asia/Manila`)**:
-  - Monday: 08:00 – 17:00
-  - Tuesday – Friday: 09:00 – 18:00
-  - Saturday & Sunday: Disabled
-- **Browser Coordination (Phase 5)**: The Chrome/Edge Manifest V3 extension tracks only active foreground tabs on authorized domains and coordinates with Electron to prevent double-counting generic browser usage and website usage.
-- **Privacy Guarantees**: Never capture keystrokes, typed input, screenshots, screen recordings, passwords, private messages, or source code contents.
+## 2. Hardened Local HTTP Bridge (`127.0.0.1:47891`)
+The Electron companion hosts a loopback-only HTTP bridge (`apps/desktop/src/main/local-bridge.ts`) used by:
+- **Browser Extension (`apps/browser-extension`)**: sends active foreground tab hostnames to `POST /browser-event` to prevent double-counting generic browser vs website usage.
+- **Web Dashboard (`apps/web`)**: pushes active Focus Timer state to `POST /focus-timer` to render the native always-on-top Windows focus overlay.
+
+### Security Controls
+1. **Loopback-Only Binding:** Listens strictly on `127.0.0.1:47891` (never `0.0.0.0`).
+2. **Per-Install Random Secret (`X-DevTrack-Bridge-Secret`):** Generated on first run (`dt_br_` + 48 hex chars), encrypted at rest using Electron `safeStorage` (Windows DPAPI), verified with `crypto.timingSafeEqual`, and rotatable from the Companion UI.
+3. **DNS Rebinding Protection (`Host` Validation):** Rejects any request whose `Host` header is not `127.0.0.1[:port]` or `localhost[:port]` (`403 Forbidden`).
+4. **Strict Origin Allow-List & CORS:** Never emits `Access-Control-Allow-Origin: *`. Only allows configured DevTrack web origins (`https://devtrack-dun-gamma.vercel.app`, `http://localhost:3000`, `http://127.0.0.1:3000`) and Chrome/Edge extension origins (with optional 32-character Extension ID pinning).
+5. **Private Network Access (PNA) Preflight:** Responds to `OPTIONS` preflight requests from allow-listed HTTPS origins with `Access-Control-Allow-Private-Network: true` and `Vary: Origin`.
+6. **Rate Limiting & Payload Validation:** Fixed-window rate limiter (`120 req/min` → `429 Too Many Requests`), `8 KB` body cap (`413 Payload Too Large`), and strict Zod schema validation (`@devtrack/validation`) on every payload (`400 Bad Request`).
+7. **Graceful Degradation:** If Electron is offline or a privacy browser blocks HTTPS → `127.0.0.1` calls, the Web Dashboard silently degrades without breaking Focus Sessions or dashboard analytics.
+
+### Pairing Steps
+1. Open the **DevTrack Desktop Companion** and copy the **Bridge Pairing Secret** from the *Local Bridge Pairing* card.
+2. In the **Chrome/Edge Extension popup**, paste the secret under *Companion Pairing* and click **Save & Verify Pairing** (stored in `chrome.storage.local`, never synced to cloud). Optionally copy your 32-char Extension ID back into the Companion's *Pinned Extension ID* field.
+3. In **DevTrack Web → Settings → Devices → Local Companion Bridge Pairing**, paste the secret and click **Save & Verify Pairing**.

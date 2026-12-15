@@ -6,16 +6,13 @@ import { BrandLogo } from '@/components/shared/brand-logo';
 import { ThemeToggle } from '@/components/shared/theme-toggle';
 import { useAuth } from '@/hooks/use-auth';
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1';
-
 export default function AuthLayout({ children }: { children: ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
   const router = useRouter();
 
-  // Silently pre-warm the Render API as soon as the user lands on Login/Register
+  // Silently pre-warm the Render API via same-origin proxy as soon as the user lands on Login/Register
   useEffect(() => {
-    void fetch(`${API_BASE_URL}/health/ping`, { mode: 'cors' }).catch(() => {});
+    void fetch('/api/v1/health/ping').catch(() => {});
   }, []);
 
   useEffect(() => {
