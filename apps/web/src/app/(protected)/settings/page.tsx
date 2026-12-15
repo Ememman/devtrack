@@ -12,12 +12,21 @@ import {
   Play,
   Plus,
   ShieldCheck,
-  Sparkles,
   Sun,
   TrashBin,
 } from '@gravity-ui/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
+import {
+  CalendarClock,
+  Check,
+  Copy,
+  Search,
+  Shuffle,
+  SlidersHorizontal,
+  Upload,
+} from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { PageHeader } from '@/components/shared/page-header';
 import { AnimatedSelect } from '@/components/ui/animated-select';
 import { Badge } from '@/components/ui/badge';
@@ -26,20 +35,95 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/hooks/use-auth';
 import { generateMultiavatarDataUri, resolveUserAvatar } from '@/lib/avatar';
+import { cn } from '@/lib/utils';
 import { useTheme, type ThemePreference } from '@/providers/theme-provider';
+import { useToast } from '@/providers/toast-provider';
 import { devtrackService } from '@/services/devtrack.service';
+
+function parseTimeToMinutes(time?: string | null): number {
+  if (!time || !time.includes(':')) return 0;
+  const [h, m] = time.split(':').map(Number);
+  return (Number.isFinite(h) ? h : 0) * 60 + (Number.isFinite(m) ? m : 0);
+}
+
+function getWindowDurationHours(w: DailyScheduleWindow): number {
+  if (!w.enabled || !w.startTime || !w.endTime) return 0;
+  const diff = parseTimeToMinutes(w.endTime) - parseTimeToMinutes(w.startTime);
+  return diff > 0 ? Math.round((diff / 60) * 10) / 10 : 0;
+}
+
+function EmberSwitch({
+  checked,
+  onChange,
+  label,
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className={cn(
+        'relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
+        checked
+          ? 'border-primary bg-primary shadow-sm shadow-primary/35'
+          : 'border-border bg-elevated hover:border-foreground/30',
+      )}
+    >
+      <motion.span
+        layout
+        transition={{ type: 'spring', stiffness: 520, damping: 32 }}
+        className={cn(
+          'pointer-events-none block h-4 w-4 rounded-full bg-white shadow-sm',
+          checked ? 'translate-x-5' : 'translate-x-1',
+        )}
+      />
+    </button>
+  );
+}
+
+const SETTINGS_SECTIONS = [
+  { id: 'profile', label: 'Profile' },
+  { id: 'appearance', label: 'Appearance' },
+  { id: 'github', label: 'GitHub' },
+  { id: 'devices', label: 'Devices' },
+  { id: 'schedule', label: 'Schedule' },
+  { id: 'classifications', label: 'Classifications' },
+  { id: 'privacy', label: 'Privacy' },
+] as const;
+
+const IDLE_PRESETS = [3, 5, 10, 15];
 
 export default function SettingsPage() {
   const queryClient = useQueryClient();
   const { user, refreshUser } = useAuth();
   const { theme, setTheme } = useTheme();
+  const toast = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+
   const [displayName, setDisplayName] = useState(user?.name ?? '');
   const [avatarUrl, setAvatarUrl] = useState(
     resolveUserAvatar(user?.avatarUrl, user?.username ?? 'devtrack'),
   );
   const [editableWindows, setEditableWindows] = useState<DailyScheduleWindow[]>([]);
   const [idleMinutes, setIdleMinutes] = useState(5);
+
+  const [ghToken, setGhToken] = useState('');
+  const [deviceName, setDeviceName] = useState('Windows Workstation');
+  const [issuedDeviceToken, setIssuedDeviceToken] = useState<string | null>(null);
+  const [copiedToken, setCopiedToken] = useState(false);
+
+  const [ruleKind, setRuleKind] = useState<'app' | 'domain'>('app');
+  const [ruleIdentifier, setRuleIdentifier] = useState('');
+  const [ruleDisplayName, setRuleDisplayName] = useState('');
+  const [ruleClass, setRuleClass] = useState<ActivityClassification>('productive');
+  const [ruleSearch, setRuleSearch] = useState('');
+  const [ruleFilterKind, setRuleFilterKind] = useState<'all' | 'app' | 'domain'>('all');
 
   useEffect(() => {
     if (user) {
@@ -56,7 +140,10 @@ export default function SettingsPage() {
       }),
     onSuccess: async () => {
       await refreshUser();
-      setFeedback('Profile & avatar updated.');
+      toast.success('Profile updated', 'Your display name and avatar have been saved.');
+    },
+    onError: () => {
+      toast.error('Update failed', 'Could not save your profile changes.');
     },
   });
 
@@ -83,19 +170,12 @@ export default function SettingsPage() {
         const sy = (img.height - minSide) / 2;
         ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
         setAvatarUrl(canvas.toDataURL('image/webp', 0.85));
+        toast.info('Photo ready', 'Click Save Profile to apply your new avatar.');
       };
       img.src = String(reader.result);
     };
     reader.readAsDataURL(file);
   };
-  const [ghToken, setGhToken] = useState('');
-  const [deviceName, setDeviceName] = useState('Windows Workstation');
-  const [issuedDeviceToken, setIssuedDeviceToken] = useState<string | null>(null);
-  const [ruleKind, setRuleKind] = useState<'app' | 'domain'>('app');
-  const [ruleIdentifier, setRuleIdentifier] = useState('');
-  const [ruleDisplayName, setRuleDisplayName] = useState('');
-  const [ruleClass, setRuleClass] = useState<ActivityClassification>('productive');
-  const [feedback, setFeedback] = useState<string | null>(null);
 
   const { data: ghProfile } = useQuery({
     queryKey: ['github', 'profile'],
@@ -126,8 +206,11 @@ export default function SettingsPage() {
         windows: editableWindows,
       }),
     onSuccess: () => {
-      setFeedback('Working schedule & idle threshold saved.');
+      toast.success('Schedule saved', 'Desktop working hours and idle threshold updated.');
       void queryClient.invalidateQueries({ queryKey: ['schedules'] });
+    },
+    onError: () => {
+      toast.error('Save failed', 'Could not update working schedule.');
     },
   });
 
@@ -140,23 +223,29 @@ export default function SettingsPage() {
     mutationFn: () => devtrackService.connectGitHub(ghToken.trim()),
     onSuccess: () => {
       setGhToken('');
-      setFeedback('GitHub account connected. You can now run a 24/7 sync.');
+      toast.success('GitHub connected', 'You can now run a 24/7 sync.');
       void queryClient.invalidateQueries({ queryKey: ['github'] });
+    },
+    onError: () => {
+      toast.error('GitHub connection failed', 'Check your token scopes and try again.');
     },
   });
 
   const syncGh = useMutation({
     mutationFn: () => devtrackService.syncGitHub(),
     onSuccess: (res) => {
-      setFeedback(`GitHub sync complete: ${res.recordsProcessed} records processed.`);
+      toast.success('GitHub synced', `${res.recordsProcessed} records processed.`);
       void queryClient.invalidateQueries();
+    },
+    onError: () => {
+      toast.error('Sync failed', 'Could not sync GitHub data right now.');
     },
   });
 
   const disconnectGh = useMutation({
     mutationFn: () => devtrackService.disconnectGitHub(),
     onSuccess: () => {
-      setFeedback('GitHub account disconnected.');
+      toast.info('GitHub disconnected', 'Your GitHub token has been removed.');
       void queryClient.invalidateQueries({ queryKey: ['github'] });
     },
   });
@@ -165,19 +254,30 @@ export default function SettingsPage() {
     mutationFn: () => devtrackService.registerDevice(deviceName.trim()),
     onSuccess: (res) => {
       setIssuedDeviceToken(res.deviceToken);
+      setCopiedToken(false);
+      toast.success('Device registered', 'Copy your one-time token into the Electron companion.');
       void queryClient.invalidateQueries({ queryKey: ['desktop', 'devices'] });
     },
   });
 
   const revokeDevice = useMutation({
     mutationFn: (id: string) => devtrackService.revokeDevice(id),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['desktop', 'devices'] }),
+    onSuccess: () => {
+      toast.info('Device revoked', 'That desktop companion token is no longer valid.');
+      void queryClient.invalidateQueries({ queryKey: ['desktop', 'devices'] });
+    },
   });
 
   const togglePause = useMutation({
     mutationFn: () =>
       schedule?.isPaused ? devtrackService.resumeSchedule() : devtrackService.pauseSchedule(),
     onSuccess: () => {
+      toast.info(
+        schedule?.isPaused ? 'Tracking resumed' : 'Tracking paused',
+        schedule?.isPaused
+          ? 'Desktop monitoring will resume on schedule.'
+          : 'Desktop monitoring is paused until resumed.',
+      );
       void queryClient.invalidateQueries({ queryKey: ['schedules'] });
       void queryClient.invalidateQueries({ queryKey: ['desktop', 'status'] });
     },
@@ -194,13 +294,17 @@ export default function SettingsPage() {
     onSuccess: () => {
       setRuleIdentifier('');
       setRuleDisplayName('');
+      toast.success('Rule saved', 'Activity classification rule has been updated.');
       void queryClient.invalidateQueries({ queryKey: ['classifications'] });
     },
   });
 
   const deleteRule = useMutation({
     mutationFn: (id: string) => devtrackService.deleteClassification(id),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['classifications'] }),
+    onSuccess: () => {
+      toast.info('Rule removed', 'Classification rule deleted.');
+      void queryClient.invalidateQueries({ queryKey: ['classifications'] });
+    },
   });
 
   const handleExport = async () => {
@@ -212,35 +316,78 @@ export default function SettingsPage() {
     a.download = `devtrack-export-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
+    toast.success('Export downloaded', 'Your complete DevTrack JSON archive is ready.');
   };
 
   const handleThemeSelect = (next: ThemePreference) => {
     setTheme(next);
+    toast.info(`Theme set to ${next.charAt(0).toUpperCase() + next.slice(1)}`);
     void devtrackService.updateSettings({ theme: next }).catch(() => {});
   };
+
+  const handleCopyToken = async () => {
+    if (!issuedDeviceToken) return;
+    await navigator.clipboard.writeText(issuedDeviceToken);
+    setCopiedToken(true);
+    toast.success('Copied to clipboard', 'Paste this token into your Electron companion.');
+    window.setTimeout(() => setCopiedToken(false), 2500);
+  };
+
+  const scheduleSummary = useMemo(() => {
+    const activeDays = editableWindows.filter((w) => w.enabled).length;
+    const totalHours = editableWindows.reduce(
+      (sum, w) => sum + getWindowDurationHours(w),
+      0,
+    );
+    return { activeDays, totalHours: Math.round(totalHours * 10) / 10 };
+  }, [editableWindows]);
+
+  const filteredRules = useMemo(() => {
+    const list = rules ?? [];
+    const q = ruleSearch.trim().toLowerCase();
+    return list.filter((r) => {
+      if (ruleFilterKind !== 'all' && r.kind !== ruleFilterKind) return false;
+      if (!q) return true;
+      return (
+        r.displayName.toLowerCase().includes(q) ||
+        r.identifier.toLowerCase().includes(q) ||
+        r.classification.toLowerCase().includes(q)
+      );
+    });
+  }, [ruleFilterKind, ruleSearch, rules]);
 
   return (
     <div className="w-full space-y-6">
       <PageHeader
         title="Settings"
-        description="Manage appearance, GitHub 24/7 sync, Electron companion devices, application classifications, working schedule, and privacy controls."
+        description="Manage appearance, GitHub 24/7 sync, Electron companion devices, working schedule, application classifications, and privacy controls."
       />
 
-      {feedback ? (
-        <div className="rounded-lg border border-[color:var(--success)]/35 bg-[color:var(--success)]/12 p-3 text-xs text-[color:var(--success)]">
-          {feedback}
-        </div>
-      ) : null}
+      {/* Section Quick-Jump Bar */}
+      <nav
+        aria-label="Settings sections"
+        className="flex items-center gap-1.5 overflow-x-auto pb-1"
+      >
+        {SETTINGS_SECTIONS.map((sec) => (
+          <a
+            key={sec.id}
+            href={`#${sec.id}`}
+            className="shrink-0 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/50 hover:bg-elevated hover:text-foreground"
+          >
+            {sec.label}
+          </a>
+        ))}
+      </nav>
 
       {/* Profile & Avatar */}
-      <Card>
+      <Card id="profile" className="scroll-mt-6">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Person className="h-4 w-4 text-primary" />
             Profile &amp; Avatar
           </CardTitle>
           <CardDescription>
-            Upload your own profile photo or generate a unique random avatar via Multiavatar.
+            Upload your own profile photo or generate a unique local avatar via Multiavatar.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
@@ -272,7 +419,7 @@ export default function SettingsPage() {
                   onClick={handleRandomizeAvatar}
                   className="w-full sm:w-auto"
                 >
-                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" />
+                  <Shuffle className="h-3.5 w-3.5 shrink-0 text-primary" />
                   <span className="truncate">Randomize</span>
                 </Button>
                 <input
@@ -288,6 +435,7 @@ export default function SettingsPage() {
                   onClick={() => fileInputRef.current?.click()}
                   className="w-full sm:w-auto"
                 >
+                  <Upload className="h-3.5 w-3.5 shrink-0" />
                   Upload Photo
                 </Button>
               </div>
@@ -305,7 +453,7 @@ export default function SettingsPage() {
       </Card>
 
       {/* Appearance & Theme */}
-      <Card>
+      <Card id="appearance" className="scroll-mt-6">
         <CardHeader>
           <CardTitle>Appearance — Obsidian Ember</CardTitle>
           <CardDescription>
@@ -327,11 +475,12 @@ export default function SettingsPage() {
                   key={value}
                   type="button"
                   onClick={() => handleThemeSelect(value)}
-                  className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                  className={cn(
+                    'flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-medium transition-all',
                     active
-                      ? 'border-primary bg-primary/14 text-primary'
-                      : 'border-border bg-elevated/50 text-muted-foreground hover:text-foreground'
-                  }`}
+                      ? 'border-primary bg-primary/14 text-primary shadow-sm ring-2 ring-primary/15'
+                      : 'border-border bg-elevated/50 text-muted-foreground hover:border-foreground/30 hover:text-foreground',
+                  )}
                 >
                   <Icon className="h-4 w-4" />
                   {label}
@@ -343,7 +492,7 @@ export default function SettingsPage() {
       </Card>
 
       {/* GitHub Connection */}
-      <Card>
+      <Card id="github" className="scroll-mt-6">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <LogoGithub className="h-4 w-4 text-primary" />
@@ -355,7 +504,7 @@ export default function SettingsPage() {
         </CardHeader>
         <CardContent className="space-y-4">
           {ghProfile?.connected ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-elevated/50 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-elevated/50 p-4">
               <div>
                 <p className="text-sm font-medium text-foreground">
                   Connected as @{ghProfile.username}
@@ -412,7 +561,7 @@ export default function SettingsPage() {
       </Card>
 
       {/* Desktop Companion Devices */}
-      <Card>
+      <Card id="devices" className="scroll-mt-6">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Display className="h-4 w-4 text-[color:var(--success)]" />
@@ -441,42 +590,87 @@ export default function SettingsPage() {
           </div>
 
           {issuedDeviceToken ? (
-            <div className="rounded-lg border border-[color:var(--warning)]/40 bg-[color:var(--warning)]/12 p-3 text-xs">
-              <p className="font-medium text-[color:var(--warning)]">
-                Copy this device token now (shown once) and paste it into the Electron Companion:
-              </p>
-              <code className="mt-1 block break-all rounded bg-elevated p-2 font-mono text-foreground">
+            <div className="rounded-xl border border-[color:var(--warning)]/40 bg-[color:var(--warning)]/12 p-3.5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-medium text-[color:var(--warning)]">
+                  Copy this device token now (shown once) and paste it into the Electron Companion:
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void handleCopyToken()}
+                  className="h-7 gap-1.5 text-[11px]"
+                >
+                  {copiedToken ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-[color:var(--success)]" />
+                      Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" />
+                      Copy Token
+                    </>
+                  )}
+                </Button>
+              </div>
+              <code className="mt-2 block break-all rounded-lg bg-elevated p-2.5 font-mono text-foreground">
                 {issuedDeviceToken}
               </code>
             </div>
           ) : null}
 
           <div className="divide-y divide-border text-xs">
-            {(devices ?? []).map((d) => (
-              <div key={d.id} className="flex items-center justify-between py-2.5">
-                <div>
-                  <span className="font-medium text-foreground">{d.name}</span>
-                  <span className="ml-2 text-muted-foreground">({d.platform})</span>
-                </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => revokeDevice.mutate(d.id)}
+            {(devices ?? []).length === 0 ? (
+              <p className="py-3 text-muted-foreground">
+                No desktop companion devices registered yet.
+              </p>
+            ) : (
+              (devices ?? []).map((d) => (
+                <div
+                  key={d.id}
+                  className="flex flex-wrap items-center justify-between gap-2 py-2.5"
                 >
-                  Revoke
-                </Button>
-              </div>
-            ))}
+                  <div className="flex items-center gap-2">
+                    <span className="h-2 w-2 rounded-full bg-[color:var(--success)]" />
+                    <span className="font-medium text-foreground">{d.name}</span>
+                    <Badge variant="outline">{d.platform}</Badge>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    className="text-[color:var(--danger)] hover:bg-[color:var(--danger)]/10 hover:text-[color:var(--danger)]"
+                    onClick={() => revokeDevice.mutate(d.id)}
+                  >
+                    Revoke
+                  </Button>
+                </div>
+              ))
+            )}
           </div>
         </CardContent>
       </Card>
 
       {/* Working Schedule Editor */}
-      <Card>
+      <Card id="schedule" className="scroll-mt-6">
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-          <div>
-            <CardTitle>Desktop Working Schedule ({schedule?.timezone ?? 'Asia/Manila'})</CardTitle>
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <CardTitle className="flex items-center gap-2">
+                <CalendarClock className="h-4 w-4 text-primary" />
+                Desktop Working Schedule ({schedule?.timezone ?? 'Asia/Manila'})
+              </CardTitle>
+              <Badge variant="outline" className="font-mono text-[11px]">
+                {scheduleSummary.activeDays}d · {scheduleSummary.totalHours}h / week
+              </Badge>
+              {schedule?.isPaused ? (
+                <Badge variant="idle">Paused</Badge>
+              ) : (
+                <Badge variant="productive">Scheduled</Badge>
+              )}
+            </div>
             <CardDescription>
               Customize active days, working hours, and idle threshold. Applies only to desktop &amp; browser tracking (GitHub runs 24/7).
             </CardDescription>
@@ -503,90 +697,186 @@ export default function SettingsPage() {
             </Button>
           </div>
         </CardHeader>
+
         <CardContent className="space-y-4">
-          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-elevated/50 p-3 text-xs">
-            <span className="font-medium text-foreground">Idle Detection Threshold (minutes):</span>
-            <Input
-              type="number"
-              min={1}
-              max={60}
-              value={idleMinutes}
-              onChange={(e) => setIdleMinutes(Math.max(1, Math.min(60, Number(e.target.value) || 5)))}
-              className="h-8 w-20 text-xs"
-            />
-            <span className="text-muted-foreground">
-              Idle time is never counted as productive or distracting.
-            </span>
+          {/* Idle Threshold Control */}
+          <div className="space-y-3 rounded-xl border border-border bg-elevated/45 p-4 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="font-semibold text-foreground">
+                  Idle Detection Threshold
+                </span>
+                <Badge variant="default" className="font-mono">
+                  {idleMinutes} min
+                </Badge>
+              </div>
+              <div className="flex items-center gap-1.5">
+                {IDLE_PRESETS.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setIdleMinutes(preset)}
+                    className={cn(
+                      'cursor-pointer rounded-md border px-2 py-1 font-mono text-[11px] font-medium transition-colors',
+                      idleMinutes === preset
+                        ? 'border-primary bg-primary/15 text-primary'
+                        : 'border-border bg-card text-muted-foreground hover:text-foreground',
+                    )}
+                  >
+                    {preset}m
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <input
+                type="range"
+                min={1}
+                max={60}
+                value={idleMinutes}
+                onChange={(e) => setIdleMinutes(Number(e.target.value))}
+                aria-label="Idle threshold slider"
+                className="h-1.5 flex-1 cursor-pointer accent-[#FF7133]"
+              />
+              <Input
+                type="number"
+                min={1}
+                max={60}
+                value={idleMinutes}
+                onChange={(e) =>
+                  setIdleMinutes(Math.max(1, Math.min(60, Number(e.target.value) || 5)))
+                }
+                className="h-8 w-20 font-mono text-xs"
+              />
+            </div>
+
+            <p className="text-[11px] text-muted-foreground">
+              When no keyboard or mouse activity is detected for {idleMinutes} minutes, tracking pauses automatically. Idle time is never counted as productive or distracting.
+            </p>
           </div>
 
-          <div className="divide-y divide-border text-xs">
-            {editableWindows.map((w, idx) => (
-              <div
-                key={w.day}
-                className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <label className="flex cursor-pointer items-center gap-2.5">
-                  <input
-                    type="checkbox"
-                    checked={w.enabled}
-                    onChange={(e) => {
-                      const next = [...editableWindows];
-                      next[idx] = {
-                        ...w,
-                        enabled: e.target.checked,
-                        startTime: e.target.checked ? w.startTime ?? '09:00' : null,
-                        endTime: e.target.checked ? w.endTime ?? '18:00' : null,
-                      };
-                      setEditableWindows(next);
-                    }}
-                    className="h-4 w-4 accent-[#FF7133]"
-                  />
-                  <span className="w-24 capitalize font-medium text-foreground">{w.day}</span>
-                </label>
+          {/* Weekly Day Rows with Animated EmberSwitch + Visual 24h Window Bar */}
+          <div className="space-y-2 text-xs">
+            {editableWindows.map((w, idx) => {
+              const startMin = parseTimeToMinutes(w.startTime);
+              const endMin = parseTimeToMinutes(w.endTime);
+              const leftPct = Math.max(0, Math.min(100, (startMin / 1440) * 100));
+              const widthPct = Math.max(
+                0,
+                Math.min(100 - leftPct, ((endMin - startMin) / 1440) * 100),
+              );
+              const durationHours = getWindowDurationHours(w);
 
-                {w.enabled ? (
-                  <div className="flex w-full items-center gap-2 sm:w-auto">
-                    <Input
-                      type="time"
-                      value={w.startTime ?? '09:00'}
-                      onChange={(e) => {
-                        const next = [...editableWindows];
-                        next[idx] = { ...w, startTime: e.target.value };
-                        setEditableWindows(next);
-                      }}
-                      className="h-8 flex-1 font-mono text-xs sm:w-28 sm:flex-none"
-                    />
-                    <span className="shrink-0 text-muted-foreground">to</span>
-                    <Input
-                      type="time"
-                      value={w.endTime ?? '18:00'}
-                      onChange={(e) => {
-                        const next = [...editableWindows];
-                        next[idx] = { ...w, endTime: e.target.value };
-                        setEditableWindows(next);
-                      }}
-                      className="h-8 flex-1 font-mono text-xs sm:w-28 sm:flex-none"
-                    />
+              return (
+                <div
+                  key={w.day}
+                  className={cn(
+                    'flex flex-col gap-3 rounded-xl border p-3 transition-colors sm:flex-row sm:items-center sm:justify-between',
+                    w.enabled
+                      ? 'border-border bg-elevated/35 hover:border-primary/40'
+                      : 'border-border/60 bg-background/40 opacity-75',
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-3 sm:justify-start">
+                    <div className="flex items-center gap-3">
+                      <EmberSwitch
+                        checked={w.enabled}
+                        label={`Toggle ${w.day} tracking`}
+                        onChange={(checked) => {
+                          const next = [...editableWindows];
+                          next[idx] = {
+                            ...w,
+                            enabled: checked,
+                            startTime: checked ? w.startTime ?? '09:00' : null,
+                            endTime: checked ? w.endTime ?? '18:00' : null,
+                          };
+                          setEditableWindows(next);
+                        }}
+                      />
+                      <span className="w-24 font-semibold capitalize text-foreground">
+                        {w.day}
+                      </span>
+                    </div>
+                    {w.enabled ? (
+                      <span className="rounded-md bg-primary/12 px-2 py-0.5 font-mono text-[10px] font-semibold text-primary sm:hidden">
+                        {durationHours}h
+                      </span>
+                    ) : null}
                   </div>
-                ) : (
-                  <Badge variant="neutral" className="w-fit">Disabled</Badge>
-                )}
-              </div>
-            ))}
+
+                  {/* Visual 24h schedule bar (md+) */}
+                  <div className="hidden flex-1 items-center gap-3 px-2 md:flex">
+                    <div className="relative h-2 flex-1 overflow-hidden rounded-full bg-elevated">
+                      {w.enabled && widthPct > 0 ? (
+                        <div
+                          className="absolute inset-y-0 rounded-full bg-gradient-to-r from-primary/80 to-primary transition-all duration-300"
+                          style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
+                        />
+                      ) : null}
+                    </div>
+                    <span className="w-10 text-right font-mono text-[11px] text-muted-foreground">
+                      {w.enabled ? `${durationHours}h` : '—'}
+                    </span>
+                  </div>
+
+                  {w.enabled ? (
+                    <div className="flex w-full items-center gap-2 sm:w-auto">
+                      <Input
+                        type="time"
+                        value={w.startTime ?? '09:00'}
+                        onChange={(e) => {
+                          const next = [...editableWindows];
+                          next[idx] = { ...w, startTime: e.target.value };
+                          setEditableWindows(next);
+                        }}
+                        className="h-8 flex-1 font-mono text-xs sm:w-28 sm:flex-none"
+                      />
+                      <span className="shrink-0 text-muted-foreground">to</span>
+                      <Input
+                        type="time"
+                        value={w.endTime ?? '18:00'}
+                        onChange={(e) => {
+                          const next = [...editableWindows];
+                          next[idx] = { ...w, endTime: e.target.value };
+                          setEditableWindows(next);
+                        }}
+                        className="h-8 flex-1 font-mono text-xs sm:w-28 sm:flex-none"
+                      />
+                    </div>
+                  ) : (
+                    <Badge variant="neutral" className="w-fit">
+                      Disabled
+                    </Badge>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </CardContent>
       </Card>
 
       {/* Classification Rules */}
-      <Card>
+      <Card id="classifications" className="scroll-mt-6">
         <CardHeader>
-          <CardTitle>Application &amp; Website Classifications</CardTitle>
-          <CardDescription>
-            Customize whether apps (e.g., Discord, Spotify, VS Code) or domains (e.g., facebook.com, youtube.com) count as productive, neutral, or distracting.
-          </CardDescription>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <SlidersHorizontal className="h-4 w-4 text-primary" />
+                Application &amp; Website Classifications
+              </CardTitle>
+              <CardDescription className="mt-1">
+                Customize whether apps (e.g., Discord, Spotify, VS Code) or domains (e.g., facebook.com, youtube.com) count as productive, neutral, or distracting.
+              </CardDescription>
+            </div>
+            <Badge variant="outline" className="font-mono text-[11px]">
+              {(rules ?? []).length} rules
+            </Badge>
+          </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+          {/* Add Rule Grid */}
+          <div className="grid grid-cols-1 gap-2.5 rounded-xl border border-border bg-elevated/35 p-3 sm:grid-cols-2 lg:grid-cols-5">
             <AnimatedSelect
               value={ruleKind}
               onChange={(val) => setRuleKind(val as 'app' | 'domain')}
@@ -622,66 +912,106 @@ export default function SettingsPage() {
             />
             <Button
               type="button"
-              disabled={!ruleIdentifier.trim()}
+              disabled={!ruleIdentifier.trim() || upsertRule.isPending}
               onClick={() => upsertRule.mutate()}
               className="w-full sm:col-span-2 lg:col-span-1"
             >
+              <Plus className="h-4 w-4" />
               Save Rule
             </Button>
           </div>
 
+          {/* Filter & Search Bar for Rules */}
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative w-full sm:max-w-xs">
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={ruleSearch}
+                onChange={(e) => setRuleSearch(e.target.value)}
+                placeholder="Filter rules by name or domain..."
+                className="h-9 pl-9 text-xs"
+              />
+            </div>
+            <div className="flex items-center gap-1.5">
+              {(['all', 'app', 'domain'] as const).map((kind) => (
+                <button
+                  key={kind}
+                  type="button"
+                  onClick={() => setRuleFilterKind(kind)}
+                  className={cn(
+                    'cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-medium capitalize transition-colors',
+                    ruleFilterKind === kind
+                      ? 'border-primary bg-primary/14 text-primary'
+                      : 'border-border bg-card text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {kind === 'all' ? 'All' : kind === 'app' ? 'Apps' : 'Domains'}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="divide-y divide-border text-xs">
-            {(rules ?? []).map((r) => (
-              <div
-                key={r._id}
-                className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="flex min-w-0 items-start gap-2.5 sm:items-center">
-                  <Badge variant="outline" className="mt-0.5 shrink-0 sm:mt-0">
-                    {r.kind}
-                  </Badge>
-                  <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-2">
-                    <p className="truncate font-medium text-foreground">{r.displayName}</p>
-                    <p className="truncate font-mono text-[11px] text-muted-foreground">
-                      ({r.identifier})
-                    </p>
+            {filteredRules.length === 0 ? (
+              <p className="py-6 text-center text-muted-foreground">
+                No matching classification rules.
+              </p>
+            ) : (
+              filteredRules.map((r) => (
+                <div
+                  key={r._id}
+                  className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="flex min-w-0 items-start gap-2.5 sm:items-center">
+                    <Badge variant="outline" className="mt-0.5 shrink-0 sm:mt-0">
+                      {r.kind}
+                    </Badge>
+                    <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-2">
+                      <p className="truncate font-medium text-foreground">{r.displayName}</p>
+                      <p className="truncate font-mono text-[11px] text-muted-foreground">
+                        ({r.identifier})
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center justify-between gap-2 pl-12 sm:justify-end sm:pl-0">
+                    <Badge
+                      variant={
+                        r.classification === 'productive'
+                          ? 'productive'
+                          : r.classification === 'distracting'
+                            ? 'distracting'
+                            : 'neutral'
+                      }
+                    >
+                      {r.classification}
+                    </Badge>
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      aria-label={`Delete ${r.displayName} rule`}
+                      onClick={() => deleteRule.mutate(r._id)}
+                    >
+                      <TrashBin className="h-3.5 w-3.5 text-[color:var(--danger)]" />
+                    </Button>
                   </div>
                 </div>
-                <div className="flex shrink-0 items-center justify-between gap-2 pl-12 sm:justify-end sm:pl-0">
-                  <Badge
-                    variant={
-                      r.classification === 'productive'
-                        ? 'productive'
-                        : r.classification === 'distracting'
-                          ? 'distracting'
-                          : 'neutral'
-                    }
-                  >
-                    {r.classification}
-                  </Badge>
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="ghost"
-                    aria-label={`Delete ${r.displayName} rule`}
-                    onClick={() => deleteRule.mutate(r._id)}
-                  >
-                    <TrashBin className="h-3.5 w-3.5 text-[color:var(--danger)]" />
-                  </Button>
-                </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </CardContent>
       </Card>
 
       {/* Privacy & Data Export */}
-      <Card>
+      <Card id="privacy" className="scroll-mt-6">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-primary" />
             Privacy &amp; Data Controls
           </CardTitle>
+          <CardDescription>
+            Export your complete activity archive or clear stored desktop and browser usage segments.
+          </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
           <Button
@@ -698,7 +1028,7 @@ export default function SettingsPage() {
             className="w-full sm:w-auto"
             onClick={() => {
               void devtrackService.clearDesktopHistory().then(() => {
-                setFeedback('Desktop & browser activity history cleared.');
+                toast.info('History cleared', 'Desktop & browser activity history has been removed.');
               });
             }}
           >

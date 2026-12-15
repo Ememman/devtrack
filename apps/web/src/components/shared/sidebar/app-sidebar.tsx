@@ -19,12 +19,12 @@ import {
   LayoutCellsLarge,
   LogoGithub,
   Pulse,
-  Sparkles,
   Star,
   Stopwatch,
   TargetDart,
   Xmark,
 } from '@gravity-ui/icons';
+import { Calendar, Flame } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
@@ -56,7 +56,8 @@ const ICON_MAP: Record<string, IconComponent> = {
   Timer: Stopwatch,
   Target: TargetDart,
   Award: Star,
-  Sparkles,
+  Flame,
+  Calendar,
   Trophy: Cup,
   Settings: Gear,
 };

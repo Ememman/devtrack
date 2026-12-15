@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   Clock,
   Info,
-  Sparkles,
   X,
   XCircle,
 } from 'lucide-react';
@@ -370,7 +369,7 @@ export function NotificationsDropdown() {
                             {filteredItems.length === 0 ? (
                               <div className="flex flex-col items-center justify-center gap-2 px-6 py-12 text-center">
                                 <div className="flex h-11 w-11 items-center justify-center rounded-full bg-elevated text-muted-foreground">
-                                  <Sparkles className="h-5 w-5 text-primary" />
+                                  <Bell className="h-5 w-5 text-primary" />
                                 </div>
                                 <p className="text-sm font-medium text-foreground">
                                   {filter === 'unread'
