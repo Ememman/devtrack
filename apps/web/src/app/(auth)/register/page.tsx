@@ -58,7 +58,7 @@ export default function RegisterPage() {
     handleSubmit,
     watch,
     formState: { errors, isSubmitting },
-  } = useForm<RegisterInput>({
+  } = useForm<Omit<RegisterInput, 'timezone'> & { timezone?: string }, unknown, RegisterInput>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
       name: '',
