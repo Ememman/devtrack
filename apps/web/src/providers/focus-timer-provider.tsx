@@ -11,6 +11,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { pushFocusTimerToBridge } from '@/lib/bridge-client';
 import { useToast } from '@/providers/toast-provider';
 import { devtrackService } from '@/services/devtrack.service';
 
@@ -48,7 +49,6 @@ interface FocusTimerContextValue {
 }
 
 const STORAGE_KEY = 'devtrack_active_focus_session';
-const COMPANION_FOCUS_URL = 'http://127.0.0.1:47891/focus-timer';
 
 const FocusTimerContext = createContext<FocusTimerContextValue | null>(null);
 
@@ -150,27 +150,19 @@ export function FocusTimerProvider({ children }: { children: ReactNode }) {
     setIsPipOpen(false);
   }, []);
 
-  // Sync focus timer state to local Electron Desktop Companion bridge (if running)
+  // Sync focus timer state to authenticated local Electron Companion bridge (gracefully degrades if unpaired/offline)
   useEffect(() => {
-    const pushToCompanion = () => {
-      void fetch(COMPANION_FOCUS_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(
-          activeId
-            ? {
-                active: true,
-                title,
-                remainingSeconds,
-                targetMinutes,
-                running,
-              }
-            : { active: false },
-        ),
-      }).catch(() => {});
-    };
-
-    pushToCompanion();
+    void pushFocusTimerToBridge(
+      activeId
+        ? {
+            active: true,
+            title,
+            remainingSeconds,
+            targetMinutes,
+            running,
+          }
+        : { active: false },
+    );
   }, [activeId, title, remainingSeconds, targetMinutes, running]);
 
   const startMutation = useMutation({

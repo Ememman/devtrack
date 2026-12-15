@@ -35,6 +35,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/hooks/use-auth';
 import { generateMultiavatarDataUri, resolveUserAvatar } from '@/lib/avatar';
+import {
+  getSavedBridgeSecret,
+  saveBridgeSecret,
+  verifyLocalBridgePairing,
+  type BridgePairingStatus,
+} from '@/lib/bridge-client';
 import { cn } from '@/lib/utils';
 import { useTheme, type ThemePreference } from '@/providers/theme-provider';
 import { useToast } from '@/providers/toast-provider';
@@ -117,6 +123,37 @@ export default function SettingsPage() {
   const [deviceName, setDeviceName] = useState('Windows Workstation');
   const [issuedDeviceToken, setIssuedDeviceToken] = useState<string | null>(null);
   const [copiedToken, setCopiedToken] = useState(false);
+  const [bridgeSecretInput, setBridgeSecretInput] = useState('');
+  const [bridgeStatus, setBridgeStatus] = useState<BridgePairingStatus>('unpaired');
+  const [verifyingBridge, setVerifyingBridge] = useState(false);
+
+  useEffect(() => {
+    const saved = getSavedBridgeSecret();
+    if (saved) {
+      setBridgeSecretInput(saved);
+      void verifyLocalBridgePairing(saved).then((res) => setBridgeStatus(res.status));
+    }
+  }, []);
+
+  const handleVerifyBridge = async () => {
+    setVerifyingBridge(true);
+    saveBridgeSecret(bridgeSecretInput);
+    const res = await verifyLocalBridgePairing(bridgeSecretInput);
+    setBridgeStatus(res.status);
+    setVerifyingBridge(false);
+    if (res.status === 'paired') {
+      toast.success('Bridge paired', 'Web dashboard can now securely talk to your local Electron companion.');
+    } else if (res.status === 'invalid_secret') {
+      toast.error('Invalid bridge secret', 'Copy the exact secret shown in your Electron Companion app.');
+    } else if (res.status === 'unpaired') {
+      toast.info('Bridge unpaired', 'Local bridge secret removed from this browser.');
+    } else {
+      toast.warning(
+        'Companion offline or blocked by browser',
+        'Ensure Electron Companion is running. Some privacy browsers block HTTPS → localhost calls (DevTrack still works normally via the cloud API).',
+      );
+    }
+  };
 
   const [ruleKind, setRuleKind] = useState<'app' | 'domain'>('app');
   const [ruleIdentifier, setRuleIdentifier] = useState('');
@@ -649,6 +686,56 @@ export default function SettingsPage() {
                 </div>
               ))
             )}
+          </div>
+
+          {/* Local Companion Bridge Pairing (127.0.0.1:47891) */}
+          <div className="space-y-2.5 rounded-xl border border-border bg-elevated/40 p-3.5 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="font-semibold text-foreground">
+                  Local Companion Bridge Pairing (127.0.0.1:47891)
+                </p>
+                <p className="text-[11px] text-muted-foreground">
+                  Paste the per-install Bridge Secret from your Electron Companion to enable the native always-on-top Focus Timer overlay. Stored locally in this browser only.
+                </p>
+              </div>
+              <Badge
+                variant={
+                  bridgeStatus === 'paired'
+                    ? 'productive'
+                    : bridgeStatus === 'invalid_secret'
+                      ? 'distracting'
+                      : 'neutral'
+                }
+              >
+                {bridgeStatus === 'paired'
+                  ? 'Bridge Paired'
+                  : bridgeStatus === 'invalid_secret'
+                    ? 'Invalid Secret'
+                    : bridgeStatus === 'blocked_or_offline'
+                      ? 'Offline / Blocked'
+                      : 'Unpaired'}
+              </Badge>
+            </div>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <Input
+                type="password"
+                value={bridgeSecretInput}
+                onChange={(e) => setBridgeSecretInput(e.target.value)}
+                placeholder="dt_br_... (from Electron Companion → Local Bridge Pairing)"
+                className="w-full font-mono text-xs sm:max-w-md sm:flex-1"
+              />
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={verifyingBridge}
+                onClick={() => void handleVerifyBridge()}
+                className="w-full sm:w-auto"
+              >
+                {verifyingBridge ? 'Verifying...' : 'Save & Verify Pairing'}
+              </Button>
+            </div>
           </div>
         </CardContent>
       </Card>
