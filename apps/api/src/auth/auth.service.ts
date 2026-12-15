@@ -19,7 +19,11 @@ import type {
 import { DEFAULT_TIMEZONE } from '@devtrack/shared-utils';
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'crypto';
 import { Model, Types } from 'mongoose';
-import { decryptSecret, encryptSecret } from '../common/crypto.util';
+import {
+  buildEncryptionKeyring,
+  decryptSecretVersioned,
+  encryptSecretVersioned,
+} from '../common/crypto.util';
 import { GitHubAccount, GitHubAccountDocument } from '../schemas/github.schemas';
 import { Session, SessionDocument } from '../schemas/session.schema';
 import { UserDocument } from '../schemas/user.schema';
@@ -482,9 +486,7 @@ export class AuthService {
 
     // Automatically store encrypted GitHub token so 24/7 GitHub sync works immediately!
     if (this.githubAccountModel) {
-      const encKey =
-        this.configService.get<string>('ENCRYPTION_KEY') ??
-        this.configService.getOrThrow<string>('JWT_ACCESS_SECRET');
+      const keyring = this.getEncryptionKeyring();
       await this.githubAccountModel.findOneAndUpdate(
         { userId: user._id },
         {
@@ -496,7 +498,7 @@ export class AuthService {
             avatarUrl: ghUser.avatar_url,
             profileUrl: ghUser.html_url,
             publicRepos: ghUser.public_repos ?? 0,
-            encryptedAccessToken: encryptSecret(tokenData.access_token, encKey),
+            encryptedAccessToken: encryptSecretVersioned(tokenData.access_token, keyring),
             isActive: true,
           },
         },
@@ -584,11 +586,13 @@ export class AuthService {
   }
 
   // --- TOTP 2FA ---
-  private getEncryptionKey(): string {
-    return (
+  private getEncryptionKeyring() {
+    const activeKey =
       this.configService.get<string>('ENCRYPTION_KEY') ??
-      this.configService.getOrThrow<string>('JWT_ACCESS_SECRET')
-    );
+      this.configService.getOrThrow<string>('JWT_ACCESS_SECRET');
+    const activeKid = this.configService.get<string>('ENCRYPTION_KEY_ID', 'k1');
+    const previousKeys = this.configService.get<string>('ENCRYPTION_KEY_PREVIOUS');
+    return buildEncryptionKeyring(activeKey, activeKid, previousKeys);
   }
 
   async setupTotp(userId: string): Promise<TotpSetupResponse> {
@@ -596,7 +600,7 @@ export class AuthService {
     if (!user) throw new UnauthorizedException('User not found');
 
     const secret = generateTotpSecret();
-    const enc = encryptSecret(secret, this.getEncryptionKey());
+    const enc = encryptSecretVersioned(secret, this.getEncryptionKeyring());
     await this.usersService.updateSecurityFields(user._id, {
       totpSecretEnc: enc,
     });
@@ -613,7 +617,11 @@ export class AuthService {
       throw new BadRequestException('Run 2FA setup first before enabling');
     }
 
-    const secret = decryptSecret(user.totpSecretEnc, this.getEncryptionKey());
+    const keyring = this.getEncryptionKeyring();
+    const { plaintext: secret, needsReencrypt } = decryptSecretVersioned(
+      user.totpSecretEnc,
+      keyring,
+    );
     if (!verifyTotpCode(secret, code)) {
       throw new BadRequestException('Invalid 6-digit authenticator code');
     }
@@ -624,6 +632,9 @@ export class AuthService {
     await this.usersService.updateSecurityFields(user._id, {
       totpEnabled: true,
       totpRecoveryCodeHashes: recoveryHashes,
+      ...(needsReencrypt
+        ? { totpSecretEnc: encryptSecretVersioned(secret, keyring) }
+        : {}),
     });
 
     return { enabled: true, recoveryCodes };
@@ -654,7 +665,18 @@ export class AuthService {
     code: string,
   ): Promise<boolean> {
     if (!user.totpSecretEnc) return false;
-    const secret = decryptSecret(user.totpSecretEnc, this.getEncryptionKey());
+    const keyring = this.getEncryptionKeyring();
+    const { plaintext: secret, needsReencrypt } = decryptSecretVersioned(
+      user.totpSecretEnc,
+      keyring,
+    );
+    if (needsReencrypt) {
+      void this.usersService
+        .updateSecurityFields(user._id, {
+          totpSecretEnc: encryptSecretVersioned(secret, keyring),
+        })
+        .catch(() => {});
+    }
     if (verifyTotpCode(secret, code)) return true;
 
     const hashes = user.totpRecoveryCodeHashes ?? [];
