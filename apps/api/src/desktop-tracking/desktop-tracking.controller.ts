@@ -5,8 +5,10 @@ import {
   Get,
   Headers,
   Param,
+  Patch,
   Post,
   Put,
+  Query,
   UnauthorizedException,
 } from '@nestjs/common';
 import type {
@@ -167,6 +169,92 @@ export class DesktopTrackingController {
   @Delete('desktop/history')
   clearHistory(@CurrentUser() user: AuthenticatedUser) {
     return this.desktopService.deleteActivityHistory(user.userId);
+  }
+
+  @Get('desktop/segments')
+  listSegments(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('date') date?: string,
+    @Query('search') search?: string,
+    @Query('projectId') projectId?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.desktopService.listSegments(user.userId, {
+      date,
+      search,
+      projectId,
+      page: page ? Number(page) : undefined,
+      limit: limit ? Number(limit) : undefined,
+    });
+  }
+
+  @Post('desktop/segments')
+  createManualSegment(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body()
+    body: {
+      appName: string;
+      classification: ActivityClassification;
+      startedAt: string;
+      endedAt: string;
+      projectId?: string | null;
+      windowTitle?: string;
+      domain?: string;
+    },
+  ) {
+    return this.desktopService.createManualSegment(user.userId, body);
+  }
+
+  @Patch('desktop/segments/:id')
+  updateSegment(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body()
+    body: {
+      appName?: string;
+      classification?: ActivityClassification;
+      startedAt?: string;
+      endedAt?: string;
+      projectId?: string | null;
+      windowTitle?: string;
+    },
+  ) {
+    return this.desktopService.updateSegment(user.userId, id, body);
+  }
+
+  @Post('desktop/segments/:id/split')
+  splitSegment(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body('splitAt') splitAt: string,
+  ) {
+    return this.desktopService.splitSegment(user.userId, id, splitAt);
+  }
+
+  @Post('desktop/segments/merge')
+  mergeSegments(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body('segmentIds') segmentIds: string[],
+  ) {
+    return this.desktopService.mergeSegments(user.userId, segmentIds);
+  }
+
+  @Post('desktop/segments/restore')
+  restoreSegments(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body()
+    body: { deleteIds?: string[]; restoreDocs?: Array<Record<string, unknown>> },
+  ) {
+    return this.desktopService.restoreSegments(user.userId, body);
+  }
+
+  @Delete('desktop/segments/:id')
+  deleteSegment(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+  ) {
+    return this.desktopService.deleteSegment(user.userId, id);
   }
 
   @Get('schedules')

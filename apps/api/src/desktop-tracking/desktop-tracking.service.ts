@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type {
   ActivityClassification,
@@ -7,7 +7,7 @@ import type {
   TrackingStatus,
 } from '@devtrack/shared-types';
 import { DEFAULT_WORKING_SCHEDULE } from '@devtrack/shared-utils';
-import { randomBytes } from 'crypto';
+import { randomBytes, randomUUID } from 'crypto';
 import { Model, Types } from 'mongoose';
 import { sha256Hex } from '../common/crypto.util';
 import {
@@ -462,5 +462,344 @@ export class DesktopTrackingService {
       this.distractionModel.deleteMany({ userId: userObjId }),
     ]);
     return { cleared: true };
+  }
+
+  async listSegments(
+    userId: string,
+    opts: {
+      date?: string;
+      search?: string;
+      projectId?: string;
+      page?: number;
+      limit?: number;
+    } = {},
+  ) {
+    const userObjId = new Types.ObjectId(userId);
+    const filter: Record<string, unknown> = { userId: userObjId };
+
+    if (opts.date && /^\d{4}-\d{2}-\d{2}$/.test(opts.date)) {
+      const start = new Date(`${opts.date}T00:00:00.000Z`);
+      const end = new Date(`${opts.date}T23:59:59.999Z`);
+      // Widen by ±14h to cover any timezone, or let exact range filter
+      start.setUTCHours(start.getUTCHours() - 14);
+      end.setUTCHours(end.getUTCHours() + 14);
+      filter.startedAt = { $gte: start, $lte: end };
+    }
+    if (opts.projectId === 'unassigned') {
+      filter.projectId = null;
+    } else if (opts.projectId && Types.ObjectId.isValid(opts.projectId)) {
+      filter.projectId = new Types.ObjectId(opts.projectId);
+    }
+    if (opts.search?.trim()) {
+      const rx = new RegExp(opts.search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+      filter.$or = [{ appName: rx }, { domain: rx }, { windowTitle: rx }, { workspaceName: rx }];
+    }
+
+    const page = Math.max(1, opts.page ?? 1);
+    const limit = Math.min(100, Math.max(1, opts.limit ?? 25));
+    const [items, total] = await Promise.all([
+      this.segmentModel
+        .find(filter)
+        .sort({ startedAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean()
+        .exec(),
+      this.segmentModel.countDocuments(filter),
+    ]);
+
+    return {
+      items,
+      total,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+    };
+  }
+
+  async createManualSegment(
+    userId: string,
+    input: {
+      appName: string;
+      classification: ActivityClassification;
+      startedAt: string;
+      endedAt: string;
+      projectId?: string | null;
+      windowTitle?: string;
+      domain?: string;
+    },
+  ) {
+    const start = new Date(input.startedAt);
+    const end = new Date(input.endedAt);
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) {
+      throw new BadRequestException('endedAt must be after startedAt');
+    }
+    const durationSeconds = Math.max(1, Math.round((end.getTime() - start.getTime()) / 1000));
+    const created = await this.segmentModel.create({
+      userId: new Types.ObjectId(userId),
+      segmentId: `manual_${randomUUID()}`,
+      source: input.domain ? 'browser' : 'desktop',
+      appName: input.appName.trim(),
+      domain: input.domain?.trim() || undefined,
+      windowTitle: input.windowTitle?.trim() || undefined,
+      classification: input.classification,
+      isIdle: input.classification === 'idle',
+      isBackgroundAudio: false,
+      isManual: true,
+      projectId:
+        input.projectId && Types.ObjectId.isValid(input.projectId)
+          ? new Types.ObjectId(input.projectId)
+          : null,
+      startedAt: start,
+      endedAt: end,
+      durationSeconds,
+    });
+    return { segment: created.toObject() };
+  }
+
+  async updateSegment(
+    userId: string,
+    id: string,
+    patch: {
+      appName?: string;
+      classification?: ActivityClassification;
+      startedAt?: string;
+      endedAt?: string;
+      projectId?: string | null;
+      windowTitle?: string;
+    },
+  ) {
+    if (!Types.ObjectId.isValid(id)) throw new BadRequestException('Invalid segment ID');
+    const userObjId = new Types.ObjectId(userId);
+    const existing = await this.segmentModel
+      .findOne({ _id: new Types.ObjectId(id), userId: userObjId })
+      .lean()
+      .exec();
+    if (!existing) throw new NotFoundException('Activity segment not found');
+
+    const start = patch.startedAt ? new Date(patch.startedAt) : new Date(existing.startedAt);
+    const end = patch.endedAt ? new Date(patch.endedAt) : new Date(existing.endedAt);
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) {
+      throw new BadRequestException('endedAt must be after startedAt');
+    }
+    const durationSeconds = Math.max(1, Math.round((end.getTime() - start.getTime()) / 1000));
+
+    const update: Record<string, unknown> = {
+      startedAt: start,
+      endedAt: end,
+      durationSeconds,
+    };
+    if (patch.appName !== undefined) update.appName = patch.appName.trim();
+    if (patch.classification !== undefined) {
+      update.classification = patch.classification;
+      update.isIdle = patch.classification === 'idle';
+    }
+    if (patch.windowTitle !== undefined) update.windowTitle = patch.windowTitle.trim();
+    if (patch.projectId !== undefined) {
+      update.projectId =
+        patch.projectId && Types.ObjectId.isValid(patch.projectId)
+          ? new Types.ObjectId(patch.projectId)
+          : null;
+    }
+
+    const updated = await this.segmentModel
+      .findOneAndUpdate(
+        { _id: new Types.ObjectId(id), userId: userObjId },
+        { $set: update },
+        { new: true },
+      )
+      .lean()
+      .exec();
+
+    return { segment: updated, previous: existing };
+  }
+
+  async splitSegment(userId: string, id: string, splitAtIso: string) {
+    if (!Types.ObjectId.isValid(id)) throw new BadRequestException('Invalid segment ID');
+    const userObjId = new Types.ObjectId(userId);
+    const original = await this.segmentModel
+      .findOne({ _id: new Types.ObjectId(id), userId: userObjId })
+      .lean()
+      .exec();
+    if (!original) throw new NotFoundException('Activity segment not found');
+
+    const start = new Date(original.startedAt);
+    const end = new Date(original.endedAt);
+    const splitAt = new Date(splitAtIso);
+    if (
+      Number.isNaN(splitAt.getTime()) ||
+      splitAt.getTime() <= start.getTime() + 1000 ||
+      splitAt.getTime() >= end.getTime() - 1000
+    ) {
+      throw new BadRequestException('splitAt must fall strictly inside the segment interval');
+    }
+
+    const firstDur = Math.max(1, Math.round((splitAt.getTime() - start.getTime()) / 1000));
+    const secondDur = Math.max(1, Math.round((end.getTime() - splitAt.getTime()) / 1000));
+
+    const first = await this.segmentModel
+      .findOneAndUpdate(
+        { _id: original._id, userId: userObjId },
+        { $set: { endedAt: splitAt, durationSeconds: firstDur } },
+        { new: true },
+      )
+      .lean()
+      .exec();
+
+    const secondDoc = await this.segmentModel.create({
+      userId: userObjId,
+      deviceId: original.deviceId,
+      segmentId: `split_${randomUUID()}`,
+      source: original.source,
+      appName: original.appName,
+      executableName: original.executableName,
+      windowTitle: original.windowTitle,
+      domain: original.domain,
+      browserName: original.browserName,
+      workspaceName: original.workspaceName,
+      isBackgroundAudio: original.isBackgroundAudio,
+      isIdle: original.isIdle,
+      classification: original.classification,
+      projectId: original.projectId ?? null,
+      isManual: true,
+      startedAt: splitAt,
+      endedAt: end,
+      durationSeconds: secondDur,
+    });
+
+    return { first, second: secondDoc.toObject(), original };
+  }
+
+  async mergeSegments(userId: string, segmentIds: string[]) {
+    if (!Array.isArray(segmentIds) || segmentIds.length < 2) {
+      throw new BadRequestException('Provide at least 2 segment IDs to merge');
+    }
+    const validIds = segmentIds
+      .filter((id) => Types.ObjectId.isValid(id))
+      .map((id) => new Types.ObjectId(id));
+    if (validIds.length < 2) {
+      throw new BadRequestException('Provide at least 2 valid segment IDs to merge');
+    }
+
+    const userObjId = new Types.ObjectId(userId);
+    const originals = await this.segmentModel
+      .find({ _id: { $in: validIds }, userId: userObjId })
+      .sort({ startedAt: 1 })
+      .lean()
+      .exec();
+
+    if (originals.length < 2) {
+      throw new NotFoundException('Could not find at least 2 matching segments to merge');
+    }
+
+    const first = originals[0];
+    const earliestStart = new Date(
+      Math.min(...originals.map((s) => new Date(s.startedAt).getTime())),
+    );
+    const latestEnd = new Date(
+      Math.max(...originals.map((s) => new Date(s.endedAt).getTime())),
+    );
+    const totalDuration = originals.reduce((sum, s) => sum + (s.durationSeconds ?? 0), 0);
+
+    const mergedDoc = await this.segmentModel.create({
+      userId: userObjId,
+      deviceId: first.deviceId,
+      segmentId: `merged_${randomUUID()}`,
+      source: first.source,
+      appName: first.appName,
+      executableName: first.executableName,
+      windowTitle: first.windowTitle,
+      domain: first.domain,
+      browserName: first.browserName,
+      workspaceName: first.workspaceName,
+      isBackgroundAudio: first.isBackgroundAudio,
+      isIdle: first.isIdle,
+      classification: first.classification,
+      projectId: first.projectId ?? null,
+      isManual: true,
+      startedAt: earliestStart,
+      endedAt: latestEnd,
+      durationSeconds: Math.max(1, totalDuration),
+    });
+
+    await this.segmentModel.deleteMany({
+      _id: { $in: originals.map((o) => o._id) },
+      userId: userObjId,
+    });
+
+    return { merged: mergedDoc.toObject(), originals };
+  }
+
+  async deleteSegment(userId: string, id: string) {
+    if (!Types.ObjectId.isValid(id)) throw new BadRequestException('Invalid segment ID');
+    const userObjId = new Types.ObjectId(userId);
+    const previous = await this.segmentModel
+      .findOneAndDelete({ _id: new Types.ObjectId(id), userId: userObjId })
+      .lean()
+      .exec();
+    if (!previous) throw new NotFoundException('Activity segment not found');
+    return { deleted: true, previous };
+  }
+
+  async restoreSegments(
+    userId: string,
+    payload: { deleteIds?: string[]; restoreDocs?: Array<Record<string, unknown>> },
+  ) {
+    const userObjId = new Types.ObjectId(userId);
+    if (payload.deleteIds?.length) {
+      const validIds = payload.deleteIds
+        .filter((id) => Types.ObjectId.isValid(id))
+        .map((id) => new Types.ObjectId(id));
+      if (validIds.length > 0) {
+        await this.segmentModel.deleteMany({ _id: { $in: validIds }, userId: userObjId });
+      }
+    }
+
+    let restored = 0;
+    for (const raw of payload.restoreDocs ?? []) {
+      const doc = { ...raw };
+      delete doc._id;
+      delete doc.__v;
+      const startedAt = new Date(String(doc.startedAt));
+      const endedAt = new Date(String(doc.endedAt));
+      if (Number.isNaN(startedAt.getTime()) || Number.isNaN(endedAt.getTime())) continue;
+
+      const segmentId =
+        typeof doc.segmentId === 'string' && doc.segmentId.length > 0
+          ? doc.segmentId
+          : `restored_${randomUUID()}`;
+
+      await this.segmentModel.findOneAndUpdate(
+        { userId: userObjId, segmentId },
+        {
+          $set: {
+            userId: userObjId,
+            segmentId,
+            source: doc.source === 'browser' ? 'browser' : 'desktop',
+            appName: String(doc.appName ?? 'Restored Activity'),
+            executableName: doc.executableName ? String(doc.executableName) : undefined,
+            windowTitle: doc.windowTitle ? String(doc.windowTitle) : undefined,
+            domain: doc.domain ? String(doc.domain) : undefined,
+            browserName: doc.browserName ? String(doc.browserName) : undefined,
+            workspaceName: doc.workspaceName ? String(doc.workspaceName) : undefined,
+            isBackgroundAudio: Boolean(doc.isBackgroundAudio),
+            isIdle: Boolean(doc.isIdle),
+            classification: (doc.classification as ActivityClassification) ?? 'unclassified',
+            projectId:
+              doc.projectId && Types.ObjectId.isValid(String(doc.projectId))
+                ? new Types.ObjectId(String(doc.projectId))
+                : null,
+            isManual: Boolean(doc.isManual),
+            startedAt,
+            endedAt,
+            durationSeconds: Math.max(1, Number(doc.durationSeconds ?? 60)),
+          },
+        },
+        { upsert: true },
+      );
+      restored++;
+    }
+
+    return { restored };
   }
 }
