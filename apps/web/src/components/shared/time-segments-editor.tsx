@@ -2,7 +2,7 @@
 
 import { formatDurationSeconds } from '@devtrack/shared-utils';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Merge, Plus, RotateCcw, Scissors, Trash2 } from 'lucide-react';
+import { FolderSync, Merge, Plus, RotateCcw, Scissors, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -42,6 +42,24 @@ export function TimeSegmentsEditor({ date }: { date?: string }) {
   const { data: projects } = useQuery({
     queryKey: ['projects'],
     queryFn: () => devtrackService.listProjects(),
+  });
+
+  const { data: unassigned } = useQuery({
+    queryKey: ['unassigned-segments-summary'],
+    queryFn: () => devtrackService.getUnassignedSummary(),
+  });
+
+  const autoMapMutation = useMutation({
+    mutationFn: () => devtrackService.autoMapSegments(),
+    onSuccess: (res) => {
+      invalidateAll();
+      void queryClient.invalidateQueries({ queryKey: ['unassigned-segments-summary'] });
+      toast.success(
+        'Auto-mapping complete',
+        `Matched ${res.mapped} of ${res.scanned} unassigned segment(s) to projects.`,
+      );
+    },
+    onError: () => toast.error('Auto-map failed', 'Could not map segments to projects.'),
   });
 
   const invalidateAll = () => {
@@ -153,6 +171,21 @@ export function TimeSegmentsEditor({ date }: { date?: string }) {
           </CardDescription>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {unassigned && unassigned.totalSeconds > 0 && (
+            <Badge variant="outline" className="text-[11px]">
+              Unassigned (14d): {formatDurationSeconds(unassigned.totalSeconds)}
+            </Badge>
+          )}
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={autoMapMutation.isPending}
+            onClick={() => autoMapMutation.mutate()}
+          >
+            <FolderSync className="h-3.5 w-3.5" />
+            {autoMapMutation.isPending ? 'Mapping…' : 'Auto-Map Projects'}
+          </Button>
           {undoAction && (
             <Button
               type="button"

@@ -249,6 +249,16 @@ export class DesktopTrackingController {
     return this.desktopService.restoreSegments(user.userId, body);
   }
 
+  @Post('desktop/segments/auto-map')
+  autoMapSegments(@CurrentUser() user: AuthenticatedUser) {
+    return this.desktopService.autoMapSegmentsToProjects(user.userId);
+  }
+
+  @Get('desktop/segments/unassigned-summary')
+  getUnassignedSummary(@CurrentUser() user: AuthenticatedUser) {
+    return this.desktopService.getUnassignedTimeSummary(user.userId);
+  }
+
   @Delete('desktop/segments/:id')
   deleteSegment(
     @CurrentUser() user: AuthenticatedUser,

@@ -35,6 +35,9 @@ export class Project {
   @Prop()
   workspaceName?: string;
 
+  @Prop({ type: [String], default: [] })
+  domains!: string[];
+
   @Prop({ type: Date, default: null })
   startDate!: Date | null;
 

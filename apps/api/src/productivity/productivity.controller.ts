@@ -81,6 +81,11 @@ export class ProductivityController {
     return this.productivityService.getDistractionsReport(user.userId);
   }
 
+  @Get('productivity/insights')
+  getInsights(@CurrentUser() user: AuthenticatedUser) {
+    return this.productivityService.getProductivityInsights(user.userId);
+  }
+
   @Get('activities/timeline')
   getTimeline(
     @CurrentUser() user: AuthenticatedUser,
