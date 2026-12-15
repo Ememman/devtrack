@@ -51,9 +51,9 @@ export const NAVIGATION_GROUPS: NavGroup[] = [
   {
     id: 'wrapped',
     title: 'Wrapped & System',
-    icon: 'Sparkles',
+    icon: 'Flame',
     items: [
-      { label: 'Monthly Wrapped', href: '/wrapped/monthly', icon: 'Sparkles', phase: 8, available: true },
+      { label: 'Monthly Wrapped', href: '/wrapped/monthly', icon: 'Calendar', phase: 8, available: true },
       { label: 'Yearly Wrapped', href: '/wrapped/yearly', icon: 'Trophy', phase: 9, available: true },
       { label: 'Settings', href: '/settings', icon: 'Settings', phase: 2, available: true },
     ],

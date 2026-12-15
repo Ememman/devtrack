@@ -5,8 +5,8 @@ import {
   ChevronDown,
   Gear,
   Person,
-  Sparkles,
 } from '@gravity-ui/icons';
+import { Flame } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -110,7 +110,7 @@ export function UserMenuDropdown() {
                 onClick={() => setOpen(false)}
                 className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-foreground transition-colors hover:bg-elevated"
               >
-                <Sparkles className="h-3.5 w-3.5 text-primary" />
+                <Flame className="h-3.5 w-3.5 text-primary" />
                 Monthly Wrapped
               </Link>
               <Link
