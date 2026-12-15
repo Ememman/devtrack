@@ -17,6 +17,6 @@
   },
   "devDependencies": {
     "@devtrack/config": "workspace:*",
-    "typescript": "^7.0.2"
+    "typescript": "^5.8.2"
   }
 }
