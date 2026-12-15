@@ -1,12 +1,13 @@
-import { BadRequestException, Body, Controller, Delete, Get, Patch, Res } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Patch, Post, Res } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
-import { IsBoolean, IsNumber, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsBoolean, IsIn, IsNumber, IsOptional, IsString, MaxLength } from 'class-validator';
 import type { Response } from 'express';
 import { Connection, Model, Types } from 'mongoose';
 import { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { CSRF_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE } from '../auth/csrf.util';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { DataLifecycleService } from '../productivity/data-lifecycle.service';
 import {
   ActivitySegment,
   ActivitySegmentDocument,
@@ -51,6 +52,14 @@ class UpdateSettingsDto {
   @IsBoolean()
   @IsOptional()
   includeNeutralInProductivity?: boolean;
+
+  @IsIn([0, 1])
+  @IsOptional()
+  weekStartsOn?: 0 | 1;
+
+  @IsIn([0, 90, 180, 365])
+  @IsOptional()
+  rawSegmentRetentionDays?: 0 | 90 | 180 | 365;
 }
 
 @Controller('settings')
@@ -69,6 +78,7 @@ export class SettingsController {
     @InjectModel(ActivitySegment.name)
     private readonly segmentModel: Model<ActivitySegmentDocument>,
     private readonly auditService: AuditService,
+    private readonly dataLifecycleService: DataLifecycleService,
   ) {}
 
   @Get()
@@ -109,6 +119,12 @@ export class SettingsController {
     if (dto.includeNeutralInProductivity !== undefined) {
       prefUpdate.includeNeutralInProductivity = dto.includeNeutralInProductivity;
     }
+    if (dto.weekStartsOn !== undefined) {
+      prefUpdate.weekStartsOn = dto.weekStartsOn;
+    }
+    if (dto.rawSegmentRetentionDays !== undefined) {
+      prefUpdate.rawSegmentRetentionDays = dto.rawSegmentRetentionDays;
+    }
 
     const preferences = await this.prefModel.findOneAndUpdate(
       { userId: userObjId },
@@ -123,6 +139,17 @@ export class SettingsController {
     });
 
     return { preferences };
+  }
+
+  @Post('retention/compact')
+  async runRetentionCompaction(@CurrentUser() user: AuthenticatedUser) {
+    const result = await this.dataLifecycleService.compactUserSegments(user.userId);
+    void this.auditService.record({
+      userId: new Types.ObjectId(user.userId),
+      action: 'settings.retention_compacted',
+      metadata: result as unknown as Record<string, unknown>,
+    });
+    return result;
   }
 
   @Get('export')

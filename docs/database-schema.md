@@ -57,3 +57,22 @@ Stores per-user configuration defaults initialized on registration.
 ### Data Integrity & Idempotency Guarantees
 - **GitHub records**: Unique compound indexes on `(userId, githubId)` or `(userId, repositoryId, sha)` prevent duplicate ingestion across webhooks, backfill, and scheduled fallback syncs.
 - **Desktop segments**: Unique client-generated `segmentId` per `(userId, deviceId, segmentId)` ensures batch retries are idempotent and never double-count browser vs. desktop foreground usage.
+
+
+## Data Lifecycle, Compaction & Atlas Storage Estimates (M0 Free Tier)
+
+### Retention & Rollup Strategy
+- **Raw `activitysegments`**: Retained for the user's configured `rawSegmentRetentionDays` (`90`, `180` default, `365`, or `0` for forever).
+- **`dailyproductivityrollups`**: Before any raw segment older than `rawSegmentRetentionDays` is deleted, `DataLifecycleService` aggregates its day (bucketed in the user's IANA `timezone`) into `dailyproductivityrollups` (`{ userId, dateKey }` unique index). Raw segments are deleted only after the rollup upsert succeeds.
+- **`auditlogs`**: Automatic 180-day MongoDB TTL index on `createdAt`.
+- **`webhookdeliveries`**: Automatic 30-day MongoDB TTL index on `expiresAt`.
+- **`synclocks`**: Automatic TTL index on `expiresAt` (short 15-minute leases).
+
+### MongoDB Atlas M0 (512 MB) Single-User Storage Estimate
+| Collection | Approx. Doc Size | Annual Volume (1 active dev) | Estimated Size / Year |
+| --- | --- | --- | --- |
+| `activitysegments` (raw, 180d retention) | ~450 B | ~30,000–60,000 docs (capped at 180d) | ~14–27 MB |
+| `dailyproductivityrollups` | ~600 B | 365 docs | ~0.2 MB |
+| `commits`, `pullrequests`, `issues` | ~700 B | ~3,000–8,000 docs | ~3–6 MB |
+| `activities`, `notifications`, `auditlogs` | ~400 B | ~10,000 docs (TTL-bounded) | ~4 MB |
+| **Total (including compound indexes)** | — | — | **~25–45 MB / 512 MB (<10% of M0)** |

@@ -115,6 +115,50 @@ export default function SettingsPage() {
   const toast = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const [compacting, setCompacting] = useState(false);
+
+  const { data: settingsData } = useQuery({
+    queryKey: ['settings'],
+    queryFn: () => devtrackService.getSettings(),
+  });
+
+  const weekStartsOn = (settingsData?.preferences?.weekStartsOn ?? 1) as 0 | 1;
+  const rawRetentionDays = (settingsData?.preferences?.rawSegmentRetentionDays ?? 180) as
+    | 0
+    | 90
+    | 180
+    | 365;
+
+  const updateLifecyclePref = useMutation({
+    mutationFn: (body: { weekStartsOn?: 0 | 1; rawSegmentRetentionDays?: 0 | 90 | 180 | 365 }) =>
+      devtrackService.updateSettings(body),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['settings'] });
+      void queryClient.invalidateQueries({ queryKey: ['productivity'] });
+      toast.success('Preferences saved', 'Calendar & retention settings updated.');
+    },
+    onError: () => toast.error('Update failed', 'Could not save data lifecycle preferences.'),
+  });
+
+  const handleCompactNow = async () => {
+    setCompacting(true);
+    try {
+      const res = await devtrackService.compactRetention();
+      if (res.skipped) {
+        toast.info('Retention set to Forever', 'No raw segments were compacted.');
+      } else {
+        toast.success(
+          'Compaction complete',
+          `Rolled up ${res.rolledUpDays} day(s) and compacted ${res.deletedSegments} raw segment(s).`,
+        );
+      }
+    } catch {
+      toast.error('Compaction failed', 'Could not run retention compaction right now.');
+    } finally {
+      setCompacting(false);
+    }
+  };
+
   const [displayName, setDisplayName] = useState(user?.name ?? '');
   const [avatarUrl, setAvatarUrl] = useState(
     resolveUserAvatar(user?.avatarUrl, user?.username ?? 'devtrack'),
@@ -1140,33 +1184,88 @@ export default function SettingsPage() {
             Export your complete activity archive or clear stored desktop and browser usage segments.
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
-          <Link
-            href="/privacy"
-            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-primary/40 bg-primary/10 px-4 text-xs font-semibold text-primary transition-colors hover:bg-primary/15 sm:w-auto"
-          >
-            <ShieldCheck className="h-4 w-4" /> Open Privacy Center
-          </Link>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => void handleExport()}
-            className="w-full sm:w-auto"
-          >
-            <ArrowDownToLine className="h-4 w-4" /> Export All Data (JSON)
-          </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            className="w-full sm:w-auto"
-            onClick={() => {
-              void devtrackService.clearDesktopHistory().then(() => {
-                toast.info('History cleared', 'Desktop & browser activity history has been removed.');
-              });
-            }}
-          >
-            Clear Desktop Activity History
-          </Button>
+        <CardContent className="space-y-4">
+          <div className="grid gap-3 rounded-xl border border-border bg-elevated/40 p-3.5 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <p className="text-xs font-semibold text-foreground">Calendar Week Start</p>
+              <p className="text-[11px] text-muted-foreground">
+                Controls weekly productivity &amp; analytics bucket boundaries in your timezone.
+              </p>
+              <div className="flex gap-1.5 pt-1">
+                {([1, 0] as const).map((day) => (
+                  <Button
+                    key={day}
+                    type="button"
+                    size="sm"
+                    variant={weekStartsOn === day ? 'default' : 'outline'}
+                    disabled={updateLifecyclePref.isPending}
+                    onClick={() => updateLifecyclePref.mutate({ weekStartsOn: day })}
+                  >
+                    {day === 1 ? 'Monday' : 'Sunday'}
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <p className="text-xs font-semibold text-foreground">Raw Activity Retention</p>
+              <p className="text-[11px] text-muted-foreground">
+                Older segments are aggregated into permanent daily rollups before raw rows are pruned.
+              </p>
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {([90, 180, 365, 0] as const).map((days) => (
+                  <Button
+                    key={days}
+                    type="button"
+                    size="sm"
+                    variant={rawRetentionDays === days ? 'default' : 'outline'}
+                    disabled={updateLifecyclePref.isPending}
+                    onClick={() => updateLifecyclePref.mutate({ rawSegmentRetentionDays: days })}
+                  >
+                    {days === 0 ? 'Forever' : `${days}d`}
+                  </Button>
+                ))}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={compacting || rawRetentionDays === 0}
+                  onClick={() => void handleCompactNow()}
+                >
+                  {compacting ? 'Compacting…' : 'Compact Now'}
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
+            <Link
+              href="/privacy"
+              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-primary/40 bg-primary/10 px-4 text-xs font-semibold text-primary transition-colors hover:bg-primary/15 sm:w-auto"
+            >
+              <ShieldCheck className="h-4 w-4" /> Open Privacy Center
+            </Link>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void handleExport()}
+              className="w-full sm:w-auto"
+            >
+              <ArrowDownToLine className="h-4 w-4" /> Export All Data (JSON)
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              className="w-full sm:w-auto"
+              onClick={() => {
+                void devtrackService.clearDesktopHistory().then(() => {
+                  toast.info('History cleared', 'Desktop & browser activity history has been removed.');
+                });
+              }}
+            >
+              Clear Desktop Activity History
+            </Button>
+          </div>
         </CardContent>
       </Card>
     </div>
