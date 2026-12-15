@@ -26,8 +26,47 @@ export class UsersService {
   async findByEmailWithPassword(email: string): Promise<UserDocument | null> {
     return this.userModel
       .findOne({ email: email.toLowerCase().trim() })
-      .select('+passwordHash')
+      .select('+passwordHash +totpSecretEnc +totpRecoveryCodeHashes')
       .exec();
+  }
+
+  async findByIdWithSecurity(userId: string): Promise<UserDocument | null> {
+    if (!Types.ObjectId.isValid(userId)) return null;
+    return this.userModel
+      .findById(userId)
+      .select('+passwordHash +totpSecretEnc +totpRecoveryCodeHashes')
+      .exec();
+  }
+
+  async findByEmailVerifyTokenHash(tokenHash: string): Promise<UserDocument | null> {
+    return this.userModel
+      .findOne({
+        emailVerifyTokenHash: tokenHash,
+        emailVerifyExpiresAt: { $gt: new Date() },
+      })
+      .select('+emailVerifyTokenHash +emailVerifyExpiresAt')
+      .exec();
+  }
+
+  async findByPasswordResetTokenHash(tokenHash: string): Promise<UserDocument | null> {
+    return this.userModel
+      .findOne({
+        passwordResetTokenHash: tokenHash,
+        passwordResetExpiresAt: { $gt: new Date() },
+      })
+      .select('+passwordResetTokenHash +passwordResetExpiresAt')
+      .exec();
+  }
+
+  async updateSecurityFields(
+    userId: Types.ObjectId,
+    setFields: Record<string, unknown>,
+    unsetFields?: Record<string, 1>,
+  ): Promise<void> {
+    const update: Record<string, unknown> = {};
+    if (Object.keys(setFields).length > 0) update.$set = setFields;
+    if (unsetFields && Object.keys(unsetFields).length > 0) update.$unset = unsetFields;
+    await this.userModel.updateOne({ _id: userId }, update).exec();
   }
 
   async findByEmailOrUsername(
@@ -104,6 +143,10 @@ export class UsersService {
         user.githubConnected = true;
         modified = true;
       }
+      if (!user.emailVerified) {
+        user.emailVerified = true;
+        modified = true;
+      }
       user.lastLoginAt = new Date();
       if (modified) {
         await user.save();
@@ -131,6 +174,7 @@ export class UsersService {
       avatarUrl: params.avatarUrl || `multiavatar:${candidate}`,
       timezone: 'Asia/Manila',
       githubConnected: params.provider === 'github',
+      emailVerified: true,
       [providerField]: params.providerId,
       authProviders: [params.provider],
       lastLoginAt: new Date(),
@@ -176,6 +220,8 @@ export class UsersService {
       avatarUrl: user.avatarUrl,
       timezone: user.timezone,
       githubConnected: user.githubConnected,
+      emailVerified: Boolean(user.emailVerified),
+      totpEnabled: Boolean(user.totpEnabled),
       createdAt: user.createdAt.toISOString(),
       updatedAt: user.updatedAt.toISOString(),
     };

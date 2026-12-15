@@ -44,6 +44,36 @@ export class User {
   @Prop({ required: false })
   lastLoginAt?: Date;
 
+  @Prop({ required: true, default: false })
+  emailVerified!: boolean;
+
+  @Prop({ required: false, select: false })
+  emailVerifyTokenHash?: string;
+
+  @Prop({ required: false, select: false })
+  emailVerifyExpiresAt?: Date;
+
+  @Prop({ required: false, select: false })
+  passwordResetTokenHash?: string;
+
+  @Prop({ required: false, select: false })
+  passwordResetExpiresAt?: Date;
+
+  @Prop({ required: true, default: 0 })
+  failedLoginAttempts!: number;
+
+  @Prop({ type: Date, default: null })
+  lockoutUntil?: Date | null;
+
+  @Prop({ required: true, default: false })
+  totpEnabled!: boolean;
+
+  @Prop({ required: false, select: false })
+  totpSecretEnc?: string;
+
+  @Prop({ type: [String], default: [], select: false })
+  totpRecoveryCodeHashes?: string[];
+
   createdAt!: Date;
   updatedAt!: Date;
 }

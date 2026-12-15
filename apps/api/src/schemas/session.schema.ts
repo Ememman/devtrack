@@ -17,6 +17,9 @@ export class Session {
   @Prop({ required: true, index: true })
   refreshTokenHash!: string;
 
+  @Prop({ required: true, index: true, default: 'legacy' })
+  familyId!: string;
+
   @Prop({
     type: String,
     required: true,
@@ -30,6 +33,9 @@ export class Session {
 
   @Prop({ required: false })
   ipAddress?: string;
+
+  @Prop({ type: Date, default: null })
+  lastUsedAt?: Date | null;
 
   @Prop({ required: true })
   expiresAt!: Date;
@@ -45,3 +51,4 @@ export const SessionSchema = SchemaFactory.createForClass(Session);
 
 SessionSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 SessionSchema.index({ userId: 1, revokedAt: 1 });
+SessionSchema.index({ userId: 1, familyId: 1, revokedAt: 1 });
