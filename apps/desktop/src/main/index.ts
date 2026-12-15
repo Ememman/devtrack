@@ -1,5 +1,15 @@
 import { DEVTRACK_BRIDGE_PORT } from '@devtrack/shared-types';
-import { app, BrowserWindow, globalShortcut, ipcMain, screen, session } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  globalShortcut,
+  ipcMain,
+  Menu,
+  nativeImage,
+  screen,
+  session,
+  Tray,
+} from 'electron';
 import * as path from 'path';
 import {
   ipcSaveConfigSchema,
@@ -19,8 +29,71 @@ import {
 
 let mainWindow: BrowserWindow | null = null;
 let focusOverlayWindow: BrowserWindow | null = null;
+let tray: Tray | null = null;
+let isQuitting = false;
 let engine: DesktopTrackerEngine | null = null;
 let currentConfig: StoredCompanionConfig | null = null;
+
+// 16x16 Obsidian Ember solid PNG icon for native Windows system tray
+const TRAY_ICON_DATA_URL =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAK0lEQVR42mP8z8DwnwEIwDiqYVQDDQYQrx+G4f8/A0MDo0ZQNwMGBgYGAADh5Qf1q6rSAAAAAElFTkSuQmCC';
+
+function refreshTrayMenu(): void {
+  if (!tray) return;
+  const paused = engine?.getState()?.isPaused ?? false;
+  const menu = Menu.buildFromTemplate([
+    {
+      label: 'Open DevTrack Companion',
+      click: () => {
+        if (!mainWindow || mainWindow.isDestroyed()) {
+          createWindow();
+        } else {
+          mainWindow.show();
+          mainWindow.focus();
+        }
+      },
+    },
+    { type: 'separator' },
+    {
+      label: paused ? 'Resume Tracking (Ctrl+Shift+P)' : 'Pause Tracking (Ctrl+Shift+P)',
+      click: () => {
+        engine?.setPaused(!paused);
+        refreshTrayMenu();
+      },
+    },
+    {
+      label: 'Sync Now',
+      click: () => {
+        void engine?.syncNow(true);
+      },
+    },
+    { type: 'separator' },
+    {
+      label: 'Quit DevTrack',
+      click: () => {
+        isQuitting = true;
+        app.quit();
+      },
+    },
+  ]);
+  tray.setContextMenu(menu);
+  tray.setToolTip(paused ? 'DevTrack Companion (Paused)' : 'DevTrack Companion (Active)');
+}
+
+function createTray(): void {
+  if (tray) return;
+  const icon = nativeImage.createFromDataURL(TRAY_ICON_DATA_URL);
+  tray = new Tray(icon);
+  tray.on('double-click', () => {
+    if (!mainWindow || mainWindow.isDestroyed()) {
+      createWindow();
+    } else {
+      mainWindow.show();
+      mainWindow.focus();
+    }
+  });
+  refreshTrayMenu();
+}
 
 // Single-instance lock: prevent duplicate Electron processes & port conflicts
 const gotSingleInstanceLock = app.requestSingleInstanceLock();
@@ -202,12 +275,21 @@ if (gotSingleInstanceLock) {
     });
 
     createWindow();
+    createTray();
+
+    mainWindow?.on('close', (event) => {
+      if (!isQuitting) {
+        event.preventDefault();
+        mainWindow?.hide();
+      }
+    });
 
     // Global pause/resume privacy hotkey (Ctrl+Shift+P / Cmd+Shift+P)
     globalShortcut.register('CommandOrControl+Shift+P', () => {
       const state = engine?.getState();
       if (state) {
         engine?.setPaused(!state.isPaused);
+        refreshTrayMenu();
       }
     });
   });
@@ -217,6 +299,7 @@ if (gotSingleInstanceLock) {
   });
 
   app.on('before-quit', () => {
+    isQuitting = true;
     if (focusOverlayWindow && !focusOverlayWindow.isDestroyed()) {
       focusOverlayWindow.close();
     }
@@ -224,7 +307,8 @@ if (gotSingleInstanceLock) {
   });
 
   app.on('window-all-closed', () => {
-    if (process.platform !== 'darwin') {
+    // Keep running in the system tray until user explicitly clicks Quit
+    if (isQuitting && process.platform !== 'darwin') {
       app.quit();
     }
   });

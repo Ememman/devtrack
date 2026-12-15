@@ -2,10 +2,10 @@
 
 import { formatDurationSeconds } from '@devtrack/shared-utils';
 import { Pause, Play, Stop, Stopwatch } from '@gravity-ui/icons';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { Flame, PictureInPicture2, RotateCcw } from 'lucide-react';
-import { useMemo } from 'react';
+import { BookOpen, Flame, PictureInPicture2, RotateCcw } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
 import { PageHeader } from '@/components/shared/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -49,6 +49,26 @@ export default function FocusSessionsPage() {
   const { data: sessions, isLoading } = useQuery({
     queryKey: ['focus-sessions'],
     queryFn: () => devtrackService.listFocusSessions(),
+  });
+
+  const [eodNote, setEodNote] = useState('');
+  const [eodTomorrow, setEodTomorrow] = useState('');
+  const [eodSaved, setEodSaved] = useState(false);
+
+  const saveEodReflection = useMutation({
+    mutationFn: () =>
+      devtrackService.createJournal({
+        title: `End-of-Day Reflection (${new Date().toLocaleDateString()})`,
+        description: eodNote.trim(),
+        category: 'reflection',
+        date: new Date().toISOString(),
+        tomorrowsGoals: eodTomorrow.trim() || undefined,
+      }),
+    onSuccess: () => {
+      setEodNote('');
+      setEodTomorrow('');
+      setEodSaved(true);
+    },
   });
 
   const stats = useMemo(() => {
@@ -295,6 +315,50 @@ export default function FocusSessionsPage() {
                 </div>
               </div>
             ))
+          )}
+        </CardContent>
+      </Card>
+
+      {/* End-of-Day Reflection -> Developer Journal */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-sm">
+            <BookOpen className="h-4 w-4 text-primary" />
+            End-of-Day Review Prompt
+          </CardTitle>
+          <CardDescription className="text-xs">
+            Wrap up your focus sessions by logging a quick reflection directly to your Developer Journal.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <Input
+            value={eodNote}
+            onChange={(e) => {
+              setEodNote(e.target.value);
+              setEodSaved(false);
+            }}
+            placeholder="What did you ship or learn during today's focus blocks?"
+          />
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Input
+              value={eodTomorrow}
+              onChange={(e) => setEodTomorrow(e.target.value)}
+              placeholder="Tomorrow's #1 priority (optional)"
+              className="sm:flex-1"
+            />
+            <Button
+              type="button"
+              size="sm"
+              disabled={!eodNote.trim() || saveEodReflection.isPending}
+              onClick={() => saveEodReflection.mutate()}
+            >
+              {saveEodReflection.isPending ? 'Saving…' : 'Log to Journal'}
+            </Button>
+          </div>
+          {eodSaved && (
+            <p className="text-xs text-[color:var(--success)]">
+              Saved to your Developer Journal!
+            </p>
           )}
         </CardContent>
       </Card>

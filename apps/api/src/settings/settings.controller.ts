@@ -1,16 +1,34 @@
-import { BadRequestException, Body, Controller, Delete, Get, Patch, Post, Res } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Res,
+} from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { IsBoolean, IsIn, IsNumber, IsOptional, IsString, MaxLength } from 'class-validator';
+import { randomBytes } from 'crypto';
 import type { Response } from 'express';
 import { Connection, Model, Types } from 'mongoose';
 import { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { CSRF_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE } from '../auth/csrf.util';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { sha256Hex } from '../common/crypto.util';
 import { DataLifecycleService } from '../productivity/data-lifecycle.service';
 import {
   ActivitySegment,
   ActivitySegmentDocument,
+  ApiKey,
+  ApiKeyDocument,
+  type ApiKeyScope,
+  Commit,
+  CommitDocument,
   Device,
   DeviceDocument,
   GitHubAccount,
@@ -34,6 +52,8 @@ import {
   UserPreference,
   UserPreferenceDocument,
 } from '../schemas';
+
+import { buildCsv } from './csv.util';
 
 class UpdateSettingsDto {
   @IsString()
@@ -85,6 +105,10 @@ export class SettingsController {
     @InjectModel(Goal.name) private readonly goalModel: Model<GoalDocument>,
     @InjectModel(ActivitySegment.name)
     private readonly segmentModel: Model<ActivitySegmentDocument>,
+    @InjectModel(ApiKey.name)
+    private readonly apiKeyModel: Model<ApiKeyDocument>,
+    @InjectModel(Commit.name)
+    private readonly commitModel: Model<CommitDocument>,
     @InjectModel(GitHubAccount.name)
     private readonly ghAccountModel: Model<GitHubAccountDocument>,
     @InjectModel(Device.name)
@@ -276,6 +300,160 @@ export class SettingsController {
       goals,
       activitySegments,
     };
+  }
+
+  @Get('export/csv')
+  async exportCsv(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('dataset') dataset: string = 'segments',
+    @Res() res: Response,
+  ) {
+    const userObjId = new Types.ObjectId(user.userId);
+    let csv = '';
+    const allowed = new Set(['segments', 'commits', 'journal', 'projects']);
+    const target = allowed.has(dataset) ? dataset : 'segments';
+
+    if (target === 'segments') {
+      const rows = await this.segmentModel
+        .find({ userId: userObjId })
+        .sort({ startedAt: -1 })
+        .limit(5000)
+        .lean()
+        .exec();
+      csv = buildCsv(
+        ['startedAt', 'endedAt', 'durationSeconds', 'source', 'appName', 'domain', 'classification', 'isManual'],
+        rows as unknown as Array<Record<string, unknown>>,
+      );
+    } else if (target === 'commits') {
+      const rows = await this.commitModel
+        .find({ userId: userObjId })
+        .sort({ committedAt: -1 })
+        .limit(5000)
+        .lean()
+        .exec();
+      csv = buildCsv(
+        ['committedAt', 'repositoryName', 'sha', 'branch', 'authorName', 'message', 'url'],
+        rows as unknown as Array<Record<string, unknown>>,
+      );
+    } else if (target === 'journal') {
+      const rows = await this.journalModel
+        .find({ userId: userObjId })
+        .sort({ date: -1 })
+        .limit(2000)
+        .lean()
+        .exec();
+      csv = buildCsv(
+        ['date', 'category', 'title', 'timeSpentMinutes', 'description'],
+        rows as unknown as Array<Record<string, unknown>>,
+      );
+    } else {
+      const rows = await this.projectModel
+        .find({ userId: userObjId })
+        .sort({ createdAt: -1 })
+        .lean()
+        .exec();
+      csv = buildCsv(
+        ['name', 'status', 'progressPercentage', 'workspaceName', 'description'],
+        rows as unknown as Array<Record<string, unknown>>,
+      );
+    }
+
+    void this.auditService.record({
+      userId: userObjId,
+      action: 'settings.csv_exported',
+      metadata: { dataset: target },
+    });
+
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="devtrack-${target}-${new Date().toISOString().slice(0, 10)}.csv"`,
+    );
+    res.send(csv);
+  }
+
+  @Get('api-keys')
+  async listApiKeys(@CurrentUser() user: AuthenticatedUser) {
+    const keys = await this.apiKeyModel
+      .find({ userId: new Types.ObjectId(user.userId), revokedAt: null })
+      .sort({ createdAt: -1 })
+      .lean()
+      .exec();
+    return keys.map((k) => ({
+      id: k._id.toString(),
+      name: k.name,
+      prefix: k.prefix,
+      scopes: k.scopes,
+      lastUsedAt: k.lastUsedAt ? new Date(k.lastUsedAt).toISOString() : null,
+      createdAt: new Date(k.createdAt).toISOString(),
+    }));
+  }
+
+  @Post('api-keys')
+  async createApiKey(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() body: { name?: string; scopes?: ApiKeyScope[] },
+  ) {
+    const name = (body?.name ?? '').trim();
+    if (!name || name.length > 80) {
+      throw new BadRequestException('API key name is required (max 80 chars)');
+    }
+    const validScopes: ApiKeyScope[] = ['read:stats', 'read:activity', 'write:journal'];
+    const requested = Array.isArray(body?.scopes)
+      ? body.scopes.filter((s): s is ApiKeyScope => validScopes.includes(s))
+      : ['read:stats' as ApiKeyScope];
+    const scopes: ApiKeyScope[] = requested.length > 0 ? requested : ['read:stats'];
+
+    const rawKey = `dt_pat_${randomBytes(24).toString('hex')}`;
+    const prefix = rawKey.slice(0, 14);
+    const userObjId = new Types.ObjectId(user.userId);
+
+    const created = await this.apiKeyModel.create({
+      userId: userObjId,
+      name,
+      prefix,
+      keyHash: sha256Hex(rawKey),
+      scopes,
+    });
+
+    void this.auditService.record({
+      userId: userObjId,
+      action: 'apikey.created',
+      metadata: { name, scopes },
+    });
+
+    return {
+      key: {
+        id: created._id.toString(),
+        name: created.name,
+        prefix: created.prefix,
+        scopes: created.scopes,
+        createdAt: created.createdAt.toISOString(),
+      },
+      /** Returned ONCE at creation time */
+      secret: rawKey,
+    };
+  }
+
+  @Delete('api-keys/:id')
+  async revokeApiKey(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+  ) {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new BadRequestException('Invalid API key ID');
+    }
+    const userObjId = new Types.ObjectId(user.userId);
+    await this.apiKeyModel.updateOne(
+      { _id: new Types.ObjectId(id), userId: userObjId, revokedAt: null },
+      { $set: { revokedAt: new Date() } },
+    );
+    void this.auditService.record({
+      userId: userObjId,
+      action: 'apikey.revoked',
+      metadata: { apiKeyId: id },
+    });
+    return { revoked: true };
   }
 
   @Delete('account')

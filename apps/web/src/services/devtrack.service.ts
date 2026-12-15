@@ -497,4 +497,22 @@ export const devtrackService = {
       }>;
       weeklyDigestSummary: string;
     }>('/productivity/insights'),
+  listApiKeys: () =>
+    apiRequest<
+      Array<{
+        id: string;
+        name: string;
+        prefix: string;
+        scopes: string[];
+        lastUsedAt: string | null;
+        createdAt: string;
+      }>
+    >('/settings/api-keys'),
+  createApiKey: (body: { name: string; scopes: string[] }) =>
+    apiRequest<{
+      key: { id: string; name: string; prefix: string; scopes: string[]; createdAt: string };
+      secret: string;
+    }>('/settings/api-keys', { method: 'POST', body }),
+  revokeApiKey: (id: string) =>
+    apiRequest<{ revoked: true }>(`/settings/api-keys/${id}`, { method: 'DELETE' }),
 };

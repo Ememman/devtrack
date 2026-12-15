@@ -4,6 +4,7 @@ export * from './sync-lock.schema';
 export * from './user-preference.schema';
 export * from './github.schemas';
 export * from './audit-log.schema';
+export * from './api-key.schema';
 export * from './desktop.schemas';
 export * from './productivity.schemas';
 export * from './journey.schemas';
