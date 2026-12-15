@@ -185,6 +185,11 @@ export interface WrappedReportRecord {
     mostUsedLanguage: string | null;
     mostExploredTechnology: string | null;
     mostActiveRepository: string | null;
+    topRepositories?: Array<{
+      name: string;
+      commits: number;
+      visibility: 'public' | 'private';
+    }>;
     mostActiveProject: string | null;
     projectsStarted: number;
     projectsCompleted: number;

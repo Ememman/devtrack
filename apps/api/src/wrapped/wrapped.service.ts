@@ -68,9 +68,13 @@ export class WrappedService {
       .lean()
       .exec();
 
-    // Preserve locked snapshots unless explicitly unlocked/forced
-    if (existing && (!forceRegenerate || existing.snapshotLocked)) {
-      return existing.snapshot as unknown as WrappedReportRecord;
+    // Preserve locked snapshots unless explicitly forced or missing real repo names / topRepositories
+    const existingSnap = existing?.snapshot as unknown as WrappedReportRecord | undefined;
+    const needsSchemaUpgrade =
+      existingSnap?.developerHighlights?.mostActiveRepository === 'Private Repository' ||
+      existingSnap?.developerHighlights?.topRepositories === undefined;
+    if (existing && !needsSchemaUpgrade && (!forceRegenerate || existing.snapshotLocked)) {
+      return existingSnap!;
     }
 
     const start = new Date(Date.UTC(year, month - 1, 1, 0, 0, 0));
@@ -134,8 +138,12 @@ export class WrappedService {
       .lean()
       .exec();
 
-    if (existing && (!forceRegenerate || existing.snapshotLocked)) {
-      return existing.snapshot as unknown as WrappedReportRecord;
+    const existingSnap = existing?.snapshot as unknown as WrappedReportRecord | undefined;
+    const needsSchemaUpgrade =
+      existingSnap?.developerHighlights?.mostActiveRepository === 'Private Repository' ||
+      existingSnap?.developerHighlights?.topRepositories === undefined;
+    if (existing && !needsSchemaUpgrade && (!forceRegenerate || existing.snapshotLocked)) {
+      return existingSnap!;
     }
 
     const start = new Date(Date.UTC(year, 0, 1, 0, 0, 0));
@@ -359,17 +367,19 @@ export class WrappedService {
       return best;
     };
 
-    // Privacy-safe public repo name for shareable Wrapped
-    const publicRepoNames = new Set(
-      repos.filter((r) => r.visibility === 'public').map((r) => r.fullName),
+    // Include real repository names (public and private) for the authenticated owner's Wrapped
+    const repoVisibilityMap = new Map<string, 'public' | 'private'>(
+      repos.map((r) => [r.fullName, r.visibility === 'private' ? 'private' : 'public']),
     );
-    const mostActiveRepoRaw = topMapKey(repoCommitCounts);
-    const mostActiveRepository =
-      mostActiveRepoRaw && publicRepoNames.has(mostActiveRepoRaw)
-        ? mostActiveRepoRaw
-        : mostActiveRepoRaw
-          ? 'Private Repository'
-          : null;
+    const rankedRepos = Array.from(repoCommitCounts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([name, commitCount]) => ({
+        name,
+        commits: commitCount,
+        visibility: (repoVisibilityMap.get(name) ?? 'private') as 'public' | 'private',
+      }));
+    const mostActiveRepository = rankedRepos[0]?.name ?? null;
 
     const longestFocusMinutes = focusSessions.reduce(
       (max, f) => Math.max(max, Math.round(f.actualProductiveSeconds / 60)),
@@ -402,23 +412,60 @@ export class WrappedService {
       (p) => p.status === 'completed' && p.updatedAt >= start && p.updatedAt <= end,
     ).length;
 
-    // Build honest, evidence-backed milestones
+    // Build honest, evidence-backed chronological timeline milestones
     const milestones: Array<{ title: string; date: string; source: string }> = [];
     if (commits[0]) {
       milestones.push({
-        title: `First commit of ${label}`,
+        title: `First commit of ${label} in ${commits[0].repositoryName}`,
         date: commits[0].committedAt.toISOString(),
         source: 'github',
       });
     }
+
+    // Peak commit day
+    const dayCommitCounts = new Map<string, number>();
+    for (const c of commits) {
+      const dayKey = c.committedAt.toISOString().slice(0, 10);
+      dayCommitCounts.set(dayKey, (dayCommitCounts.get(dayKey) ?? 0) + 1);
+    }
+    let peakDay: string | null = null;
+    let peakDayCount = 0;
+    for (const [dayKey, cnt] of dayCommitCounts.entries()) {
+      if (cnt > peakDayCount) {
+        peakDayCount = cnt;
+        peakDay = dayKey;
+      }
+    }
+    if (peakDay && peakDayCount >= 2) {
+      milestones.push({
+        title: `Peak shipping day — ${peakDayCount} commits pushed`,
+        date: new Date(`${peakDay}T12:00:00.000Z`).toISOString(),
+        source: 'github',
+      });
+    }
+
     const firstMerged = prs.find((p) => p.status === 'merged' && p.mergedAt);
     if (firstMerged?.mergedAt) {
       milestones.push({
-        title: `Merged PR #${firstMerged.prNumber}`,
+        title: `Merged PR #${firstMerged.prNumber}${firstMerged.title ? `: ${firstMerged.title}` : ''}`,
         date: firstMerged.mergedAt.toISOString(),
         source: 'github',
       });
     }
+
+    const bestFocus = focusSessions.reduce<(typeof focusSessions)[number] | null>(
+      (best, f) =>
+        !best || f.actualProductiveSeconds > best.actualProductiveSeconds ? f : best,
+      null,
+    );
+    if (bestFocus && bestFocus.actualProductiveSeconds >= 300) {
+      milestones.push({
+        title: `Deep focus session (${Math.round(bestFocus.actualProductiveSeconds / 60)}m): ${bestFocus.title}`,
+        date: bestFocus.startedAt.toISOString(),
+        source: 'focus',
+      });
+    }
+
     for (const p of projects.filter((pr) => pr.status === 'completed').slice(0, 3)) {
       milestones.push({
         title: `Completed project: ${p.name}`,
@@ -426,6 +473,17 @@ export class WrappedService {
         source: 'project',
       });
     }
+
+    if (commits.length > 1) {
+      const lastCommit = commits[commits.length - 1];
+      milestones.push({
+        title: `Latest commit in ${lastCommit.repositoryName}`,
+        date: lastCommit.committedAt.toISOString(),
+        source: 'github',
+      });
+    }
+
+    milestones.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
     // Build real data-driven Insights distinguishing verified stats, trends, and recommendations
     const insights: InsightItem[] = [];
@@ -522,6 +580,7 @@ export class WrappedService {
         mostUsedLanguage: primaryLang,
         mostExploredTechnology: topFramework ?? primaryLang,
         mostActiveRepository,
+        topRepositories: rankedRepos,
         mostActiveProject: projects[0]?.name ?? null,
         projectsStarted,
         projectsCompleted,
