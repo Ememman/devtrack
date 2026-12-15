@@ -349,6 +349,17 @@ export const devtrackService = {
   updateSettings: (body: Record<string, unknown>) =>
     apiRequest('/settings', { method: 'PATCH', body }),
   exportData: () => apiRequest<Record<string, unknown>>('/settings/export'),
+  listAuditLogs: (limit = 25) =>
+    apiRequest<
+      Array<{
+        id: string;
+        action: string;
+        metadata: Record<string, unknown>;
+        ipAddress: string;
+        userAgent: string;
+        createdAt: string;
+      }>
+    >(`/audit?limit=${limit}`),
   deleteAccount: () =>
     apiRequest<{ deleted: true; collectionsCleared: number }>('/settings/account', {
       method: 'DELETE',

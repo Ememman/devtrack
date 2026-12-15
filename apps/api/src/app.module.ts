@@ -4,6 +4,7 @@ import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { GlobalHttpExceptionFilter } from './common/filters/http-exception.filter';
@@ -36,6 +37,7 @@ import { WrappedModule } from './wrapped/wrapped.module';
       },
     ]),
     DatabaseModule,
+    AuditModule,
     HealthModule,
     NotificationsModule,
     UsersModule,
