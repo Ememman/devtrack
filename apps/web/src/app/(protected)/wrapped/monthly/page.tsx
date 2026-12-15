@@ -1,7 +1,8 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
 import { ArrowsRotateRight } from '@gravity-ui/icons';
+import { useQuery } from '@tanstack/react-query';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
 import { PageHeader } from '@/components/shared/page-header';
@@ -10,9 +11,25 @@ import { AnimatedSelect } from '@/components/ui/animated-select';
 import { Button } from '@/components/ui/button';
 import { devtrackService } from '@/services/devtrack.service';
 
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
 export default function MonthlyWrappedPage() {
   const now = new Date();
-  const [year, setYear] = useState(now.getUTCFullYear());
+  const currentYear = now.getUTCFullYear();
+  const [year, setYear] = useState(currentYear);
   const [month, setMonth] = useState(now.getUTCMonth() + 1);
 
   const { data: report, isLoading, refetch, isFetching } = useQuery({
@@ -20,21 +37,41 @@ export default function MonthlyWrappedPage() {
     queryFn: () => devtrackService.getMonthlyWrapped(year, month, false),
   });
 
+  const stepMonth = (delta: -1 | 1) => {
+    const next = month + delta;
+    if (next < 1) {
+      setMonth(12);
+      setYear((y) => Math.max(currentYear - 2, y - 1));
+    } else if (next > 12) {
+      setMonth(1);
+      setYear((y) => Math.min(currentYear, y + 1));
+    } else {
+      setMonth(next);
+    }
+  };
+
   return (
     <div className="w-full space-y-6">
       <PageHeader
         title="Monthly Wrapped"
-        description="Interactive Spotify Wrapped-style monthly snapshot combining GitHub contributions, desktop productivity, and learning milestones."
+        description="Interactive Spotify Wrapped-style monthly story combining GitHub contributions, desktop productivity, and developer milestones."
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              size="icon"
+              variant="outline"
+              aria-label="Previous month"
+              onClick={() => stepMonth(-1)}
+              className="h-9 w-9"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
             <AnimatedSelect
               size="sm"
               value={String(month)}
               onChange={(val) => setMonth(Number(val))}
-              options={[
-                'January', 'February', 'March', 'April', 'May', 'June',
-                'July', 'August', 'September', 'October', 'November', 'December',
-              ].map((label, idx) => ({ value: String(idx + 1), label }))}
+              options={MONTHS.map((label, idx) => ({ value: String(idx + 1), label }))}
               className="w-36"
               ariaLabel="Select month"
             />
@@ -42,13 +79,24 @@ export default function MonthlyWrappedPage() {
               size="sm"
               value={String(year)}
               onChange={(val) => setYear(Number(val))}
-              options={[now.getUTCFullYear(), now.getUTCFullYear() - 1].map((y) => ({
+              options={[currentYear, currentYear - 1, currentYear - 2].map((y) => ({
                 value: String(y),
                 label: String(y),
               }))}
               className="w-24"
               ariaLabel="Select year"
             />
+            <Button
+              type="button"
+              size="icon"
+              variant="outline"
+              aria-label="Next month"
+              onClick={() => stepMonth(1)}
+              disabled={year === currentYear && month >= now.getUTCMonth() + 1}
+              className="h-9 w-9"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
             <Button
               type="button"
               size="sm"
@@ -66,7 +114,7 @@ export default function MonthlyWrappedPage() {
       {isLoading || !report ? (
         <LoadingSkeleton className="h-96" />
       ) : (
-        <WrappedStoryView report={report} />
+        <WrappedStoryView key={`${year}-${month}`} report={report} />
       )}
     </div>
   );
