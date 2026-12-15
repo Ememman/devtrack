@@ -23,7 +23,7 @@
     "@tanstack/react-query": "^5.66.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "framer-motion": "^12.4.7",
+    "framer-motion": "^15.0.2",
     "lucide-react": "^0.475.0",
     "next": "^15.2.3",
     "react": "^19.0.0",
@@ -37,10 +37,10 @@
   "devDependencies": {
     "@devtrack/config": "workspace:*",
     "@tailwindcss/postcss": "^4.0.9",
-    "@types/node": "^22.13.10",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.0.8",
     "@types/react-dom": "^19.0.4",
     "tailwindcss": "^4.0.9",
-    "typescript": "^5.7.3"
+    "typescript": "^7.0.2"
   }
 }
