@@ -7,6 +7,7 @@ import { AppHeader } from '@/components/shared/app-header';
 import { CommandPalette } from '@/components/shared/command-palette';
 import { FloatingFocusOverlay } from '@/components/shared/floating-focus-overlay';
 import { AppSidebar } from '@/components/shared/sidebar/app-sidebar';
+import { SystemStatusBanner } from '@/components/shared/system-status-banner';
 import { AuthGuard } from '@/guards/auth-guard';
 
 export default function ProtectedLayout({ children }: { children: ReactNode }) {
@@ -38,6 +39,7 @@ export default function ProtectedLayout({ children }: { children: ReactNode }) {
             onOpenMobileMenu={() => setMobileOpen(true)}
             onOpenCommandPalette={() => setCommandOpen(true)}
           />
+          <SystemStatusBanner />
           <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6">
             <motion.div
               key={pathname}

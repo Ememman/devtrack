@@ -7,7 +7,9 @@ import {
   Logger,
 } from '@nestjs/common';
 import type { ApiErrorResponse } from '@devtrack/shared-types';
-import type { Request, Response } from 'express';
+import type { Response } from 'express';
+import type { RequestWithId } from '../interceptors/request-logging.interceptor';
+import { captureExceptionToSentry } from '../observability/sentry.util';
 
 @Catch()
 export class GlobalHttpExceptionFilter implements ExceptionFilter {
@@ -16,7 +18,7 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
-    const request = ctx.getRequest<Request>();
+    const request = ctx.getRequest<RequestWithId>();
 
     let statusCode = HttpStatus.INTERNAL_SERVER_ERROR;
     let error = 'Internal Server Error';
@@ -35,7 +37,16 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
         error = (resObj.error as string) ?? exception.name;
       }
     } else if (exception instanceof Error) {
-      this.logger.error(`Unhandled error on ${request.method} ${request.url}`, exception.stack);
+      this.logger.error(
+        `Unhandled error [${request.requestId ?? 'no-req-id'}] on ${request.method} ${request.url}`,
+        exception.stack,
+      );
+      void captureExceptionToSentry(exception, {
+        requestId: request.requestId,
+        method: request.method,
+        path: request.url.split('?')[0],
+        statusCode,
+      });
     }
 
     const body: ApiErrorResponse = {
@@ -43,7 +54,8 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
       statusCode,
       error,
       message,
-      path: request.url,
+      path: request.url.split('?')[0],
+      requestId: request.requestId,
       timestamp: new Date().toISOString(),
     };
 
