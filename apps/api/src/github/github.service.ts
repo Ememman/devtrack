@@ -11,7 +11,11 @@ import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import type { GitHubAccountInfo } from '@devtrack/shared-types';
 import { Model, Types } from 'mongoose';
-import { decryptSecret, encryptSecret } from '../common/crypto.util';
+import {
+  buildEncryptionKeyring,
+  decryptSecretVersioned,
+  encryptSecretVersioned,
+} from '../common/crypto.util';
 import { NotificationsService } from '../notifications/notifications.service';
 import {
   Activity,
@@ -186,11 +190,13 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private getEncryptionKey(): string {
-    return (
+  private getEncryptionKeyring() {
+    const activeKey =
       this.configService.get<string>('ENCRYPTION_KEY') ??
-      this.configService.getOrThrow<string>('JWT_ACCESS_SECRET')
-    );
+      this.configService.getOrThrow<string>('JWT_ACCESS_SECRET');
+    const activeKid = this.configService.get<string>('ENCRYPTION_KEY_ID', 'k1');
+    const previousKeys = this.configService.get<string>('ENCRYPTION_KEY_PREVIOUS');
+    return buildEncryptionKeyring(activeKey, activeKid, previousKeys);
   }
 
   private async githubFetch<T>(path: string, accessToken: string): Promise<T> {
@@ -251,7 +257,10 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
     accessToken: string,
   ): Promise<GitHubAccountInfo> {
     const ghUser = await this.githubFetch<GitHubApiUser>('/user', accessToken);
-    const encryptedAccessToken = encryptSecret(accessToken, this.getEncryptionKey());
+    const encryptedAccessToken = encryptSecretVersioned(
+      accessToken,
+      this.getEncryptionKeyring(),
+    );
     const userObjId = new Types.ObjectId(userId);
 
     await this.githubAccountModel.findOneAndUpdate(
@@ -332,10 +341,20 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
     let recordsProcessed = 0;
 
     try {
-      const accessToken = decryptSecret(
+      const keyring = this.getEncryptionKeyring();
+      const { plaintext: accessToken, needsReencrypt } = decryptSecretVersioned(
         account.encryptedAccessToken,
-        this.getEncryptionKey(),
+        keyring,
       );
+      if (needsReencrypt) {
+        void this.githubAccountModel
+          .updateOne(
+            { _id: account._id },
+            { $set: { encryptedAccessToken: encryptSecretVersioned(accessToken, keyring) } },
+          )
+          .exec()
+          .catch(() => {});
+      }
 
       // 1. Fetch ALL repositories across pages (public + private)
       const repos: GitHubApiRepo[] = [];

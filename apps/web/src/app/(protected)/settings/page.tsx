@@ -578,22 +578,56 @@ export default function SettingsPage() {
               </div>
             </div>
           ) : (
-            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-              <Input
-                type="password"
-                placeholder="ghp_... (GitHub Personal Access Token)"
-                value={ghToken}
-                onChange={(e) => setGhToken(e.target.value)}
-                className="w-full sm:max-w-md sm:flex-1"
-              />
-              <Button
-                type="button"
-                disabled={ghToken.trim().length < 10 || connectGh.isPending}
-                onClick={() => connectGh.mutate()}
-                className="w-full sm:w-auto"
-              >
-                Connect GitHub
-              </Button>
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/[0.06] p-3.5 text-xs">
+                <div>
+                  <p className="font-semibold text-foreground">
+                    Recommended: Connect via GitHub OAuth
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    Uses minimal scopes (`read:user`, `user:email`, `repo`) and stores an AES-256-GCM encrypted token automatically.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => {
+                    const directApi =
+                      process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1';
+                    window.location.href = `${directApi}/auth/github`;
+                  }}
+                >
+                  <LogoGithub className="h-3.5 w-3.5" />
+                  Connect with GitHub OAuth
+                </Button>
+              </div>
+
+              <div className="space-y-2 rounded-xl border border-[color:var(--warning)]/35 bg-[color:var(--warning)]/[0.06] p-3.5 text-xs">
+                <p className="font-medium text-[color:var(--warning)]">
+                  Manual PAT Fallback — Required scopes: <code>read:user</code>, <code>repo</code>
+                </p>
+                <p className="text-[11px] text-muted-foreground">
+                  Prefer GitHub OAuth above. If you use a Personal Access Token, grant only minimal read/repo scopes and disconnect/revoke it anytime.
+                </p>
+                <div className="flex flex-col gap-2.5 pt-1 sm:flex-row sm:items-center">
+                  <Input
+                    type="password"
+                    placeholder="ghp_... (GitHub Personal Access Token)"
+                    value={ghToken}
+                    onChange={(e) => setGhToken(e.target.value)}
+                    className="w-full sm:max-w-md sm:flex-1"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={ghToken.trim().length < 10 || connectGh.isPending}
+                    onClick={() => connectGh.mutate()}
+                    className="w-full sm:w-auto"
+                  >
+                    Connect PAT
+                  </Button>
+                </div>
+              </div>
             </div>
           )}
         </CardContent>
