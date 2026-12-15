@@ -346,8 +346,27 @@ export const devtrackService = {
     apiRequest('/notifications/read-all', { method: 'POST' }),
   updateJournal: (id: string, body: Record<string, unknown>) =>
     apiRequest<JournalEntryRecord>(`/journal/${id}`, { method: 'PATCH', body }),
+  getSettings: () =>
+    apiRequest<{
+      account: Record<string, unknown> | null;
+      preferences: {
+        timezone?: string;
+        theme?: 'dark' | 'light' | 'system';
+        idleThresholdMinutes?: number;
+        includeNeutralInProductivity?: boolean;
+        weekStartsOn?: 0 | 1;
+        rawSegmentRetentionDays?: 0 | 90 | 180 | 365;
+      } | null;
+    }>('/settings'),
   updateSettings: (body: Record<string, unknown>) =>
     apiRequest('/settings', { method: 'PATCH', body }),
+  compactRetention: () =>
+    apiRequest<{
+      skipped: boolean;
+      retentionDays: number;
+      rolledUpDays: number;
+      deletedSegments: number;
+    }>('/settings/retention/compact', { method: 'POST' }),
   exportData: () => apiRequest<Record<string, unknown>>('/settings/export'),
   listAuditLogs: (limit = 25) =>
     apiRequest<

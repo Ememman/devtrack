@@ -18,10 +18,12 @@ import {
   UserPreferenceSchema,
   UserSchema,
 } from '../schemas';
+import { ProductivityModule } from '../productivity/productivity.module';
 import { SettingsController } from './settings.controller';
 
 @Module({
   imports: [
+    ProductivityModule,
     MongooseModule.forFeature([
       { name: User.name, schema: UserSchema },
       { name: UserPreference.name, schema: UserPreferenceSchema },

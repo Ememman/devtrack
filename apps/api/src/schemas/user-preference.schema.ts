@@ -31,6 +31,14 @@ export class UserPreference {
   @Prop({ required: true, default: true })
   includeNeutralInProductivity!: boolean;
 
+  /** 0 = Sunday, 1 = Monday (default) */
+  @Prop({ type: Number, enum: [0, 1], default: 1 })
+  weekStartsOn!: 0 | 1;
+
+  /** Raw activity segment retention in days (0 = forever; 90, 180, 365) */
+  @Prop({ type: Number, enum: [0, 90, 180, 365], default: 180 })
+  rawSegmentRetentionDays!: 0 | 90 | 180 | 365;
+
   @Prop({
     type: [
       {

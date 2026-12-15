@@ -1,13 +1,23 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { ActivityEventRecord, ProductivitySummary } from '@devtrack/shared-types';
-import { DEFAULT_TIMEZONE } from '@devtrack/shared-utils';
+import {
+  DEFAULT_TIMEZONE,
+  formatDateKeyInTimeZone,
+  getDayBoundsInTimeZone,
+  getMonthBoundsInTimeZone,
+  getWeekBoundsInTimeZone,
+  getZonedParts,
+  safeTimeZone,
+} from '@devtrack/shared-utils';
 import { Model, Types } from 'mongoose';
 import {
   Activity,
   ActivityDocument,
   ActivitySegment,
   ActivitySegmentDocument,
+  DailyProductivityRollup,
+  DailyProductivityRollupDocument,
   FocusSession,
   FocusSessionDocument,
   JournalEntry,
@@ -21,6 +31,8 @@ export class ProductivityService {
   constructor(
     @InjectModel(ActivitySegment.name)
     private readonly segmentModel: Model<ActivitySegmentDocument>,
+    @InjectModel(DailyProductivityRollup.name)
+    private readonly rollupModel: Model<DailyProductivityRollupDocument>,
     @InjectModel(FocusSession.name)
     private readonly focusModel: Model<FocusSessionDocument>,
     @InjectModel(Activity.name)
@@ -42,35 +54,48 @@ export class ProductivityService {
       .lean()
       .exec();
 
-    const timezone = prefs?.timezone ?? DEFAULT_TIMEZONE;
+    const timezone = safeTimeZone(prefs?.timezone, DEFAULT_TIMEZONE);
     const includeNeutral = prefs?.includeNeutralInProductivity ?? true;
+    const weekStartsOn = (prefs?.weekStartsOn === 0 ? 0 : 1) as 0 | 1;
 
     const anchor = dateStr ? new Date(dateStr) : new Date();
-    const start = new Date(anchor);
-    const end = new Date(anchor);
+    let start: Date;
+    let end: Date;
 
     if (period === 'daily') {
-      start.setUTCHours(0, 0, 0, 0);
-      end.setUTCHours(23, 59, 59, 999);
+      const bounds = getDayBoundsInTimeZone(dateStr ?? anchor, timezone);
+      start = bounds.start;
+      end = bounds.end;
     } else if (period === 'weekly') {
-      start.setUTCDate(start.getUTCDate() - 6);
-      start.setUTCHours(0, 0, 0, 0);
-      end.setUTCHours(23, 59, 59, 999);
+      const bounds = getWeekBoundsInTimeZone(anchor, timezone, weekStartsOn);
+      start = bounds.start;
+      end = bounds.end;
     } else {
-      start.setUTCDate(1);
-      start.setUTCHours(0, 0, 0, 0);
-      end.setUTCMonth(end.getUTCMonth() + 1, 0);
-      end.setUTCHours(23, 59, 59, 999);
+      const bounds = getMonthBoundsInTimeZone(anchor, timezone);
+      start = bounds.start;
+      end = bounds.end;
     }
 
-    const segments = await this.segmentModel
-      .find({
-        userId: userObjId,
-        startedAt: { $gte: start, $lte: end },
-      })
-      .sort({ startedAt: 1 })
-      .lean()
-      .exec();
+    const startKey = formatDateKeyInTimeZone(start, timezone);
+    const endKey = formatDateKeyInTimeZone(end, timezone);
+
+    const [segments, rollups] = await Promise.all([
+      this.segmentModel
+        .find({
+          userId: userObjId,
+          startedAt: { $gte: start, $lte: end },
+        })
+        .sort({ startedAt: 1 })
+        .lean()
+        .exec(),
+      this.rollupModel
+        .find({
+          userId: userObjId,
+          dateKey: { $gte: startKey, $lte: endKey },
+        })
+        .lean()
+        .exec(),
+    ]);
 
     let productiveSeconds = 0;
     let distractingSeconds = 0;
@@ -130,7 +155,7 @@ export class ProductivityService {
             (distractingAppTotals.get(seg.appName) ?? 0) + seg.durationSeconds,
           );
         }
-        const hour = seg.startedAt.getHours();
+        const hour = getZonedParts(new Date(seg.startedAt), timezone).hour;
         distractionHours.set(hour, (distractionHours.get(hour) ?? 0) + seg.durationSeconds);
       } else if (seg.classification === 'neutral') {
         neutralSeconds += seg.durationSeconds;
@@ -153,6 +178,21 @@ export class ProductivityService {
         }
       }
       prevForeground = seg as unknown as ActivitySegmentDocument;
+    }
+
+    // Merge compacted daily rollups for historical days whose raw segments were pruned
+    for (const r of rollups) {
+      productiveSeconds += r.productiveSeconds ?? 0;
+      distractingSeconds += r.distractingSeconds ?? 0;
+      neutralSeconds += r.neutralSeconds ?? 0;
+      idleSeconds += r.idleSeconds ?? 0;
+      unclassifiedSeconds += r.unclassifiedSeconds ?? 0;
+      backgroundAudioSeconds += r.backgroundAudioSeconds ?? 0;
+      totalSwitches += r.totalSwitches ?? 0;
+      distractionSessionsCount += r.distractionSessionsCount ?? 0;
+      for (const app of r.topApps ?? []) {
+        appTotals.set(app.name, (appTotals.get(app.name) ?? 0) + app.seconds);
+      }
     }
 
     const totalActiveSeconds =
