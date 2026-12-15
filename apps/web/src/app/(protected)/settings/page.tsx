@@ -26,6 +26,7 @@ import {
   SlidersHorizontal,
   Upload,
 } from 'lucide-react';
+import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PageHeader } from '@/components/shared/page-header';
 import { SecuritySessionsCard } from '@/components/shared/security-sessions-card';
@@ -1140,6 +1141,12 @@ export default function SettingsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
+          <Link
+            href="/privacy"
+            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-primary/40 bg-primary/10 px-4 text-xs font-semibold text-primary transition-colors hover:bg-primary/15 sm:w-auto"
+          >
+            <ShieldCheck className="h-4 w-4" /> Open Privacy Center
+          </Link>
           <Button
             type="button"
             variant="outline"

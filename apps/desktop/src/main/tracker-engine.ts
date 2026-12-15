@@ -8,6 +8,7 @@ import { DEFAULT_WORKING_SCHEDULE } from '@devtrack/shared-utils';
 import { randomUUID } from 'crypto';
 import { powerMonitor } from 'electron';
 import { LocalBridgeServer } from './local-bridge';
+import { applyPrivacyFilter } from './privacy-filter';
 import { isWithinWorkingSchedule } from './schedule';
 import { detectWindowsForegroundApp } from './windows-tracker';
 
@@ -140,6 +141,18 @@ export class DesktopTrackerEngine {
     const fg = await detectWindowsForegroundApp();
     if (!fg) return;
 
+    // Apply local privacy filter before any segment enters memory or network
+    const filtered = applyPrivacyFilter({
+      executableName: fg.executableName,
+      appName: fg.appName,
+      windowTitle: fg.windowTitle,
+      workspaceName: fg.workspaceName,
+    });
+    if (filtered.blocked) {
+      this.closeActiveSegment(now);
+      return;
+    }
+
     this.status = 'tracking_active';
 
     // Coordinate with browser extension to prevent double-counting generic browser vs website domain
@@ -152,8 +165,8 @@ export class DesktopTrackerEngine {
       this.switchSegment(
         {
           source: 'browser',
-          appName: fg.appName,
-          executableName: fg.executableName,
+          appName: filtered.appName,
+          executableName: filtered.executableName,
           domain: this.latestBrowserDomain.domain,
           browserName: this.latestBrowserDomain.browserName,
           isIdle: false,
@@ -164,10 +177,10 @@ export class DesktopTrackerEngine {
       this.switchSegment(
         {
           source: 'desktop',
-          appName: fg.appName,
-          executableName: fg.executableName,
-          windowTitle: fg.windowTitle,
-          workspaceName: fg.workspaceName,
+          appName: filtered.appName,
+          executableName: filtered.executableName,
+          windowTitle: filtered.windowTitle,
+          workspaceName: filtered.workspaceName,
           isIdle: false,
         },
         now,

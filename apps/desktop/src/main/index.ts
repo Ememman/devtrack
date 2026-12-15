@@ -1,5 +1,5 @@
 import { DEVTRACK_BRIDGE_PORT } from '@devtrack/shared-types';
-import { app, BrowserWindow, ipcMain, screen, session } from 'electron';
+import { app, BrowserWindow, globalShortcut, ipcMain, screen, session } from 'electron';
 import * as path from 'path';
 import {
   ipcSaveConfigSchema,
@@ -202,6 +202,18 @@ if (gotSingleInstanceLock) {
     });
 
     createWindow();
+
+    // Global pause/resume privacy hotkey (Ctrl+Shift+P / Cmd+Shift+P)
+    globalShortcut.register('CommandOrControl+Shift+P', () => {
+      const state = engine?.getState();
+      if (state) {
+        engine?.setPaused(!state.isPaused);
+      }
+    });
+  });
+
+  app.on('will-quit', () => {
+    globalShortcut.unregisterAll();
   });
 
   app.on('before-quit', () => {
