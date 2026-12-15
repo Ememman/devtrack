@@ -8,6 +8,7 @@ import { DatePicker } from '@/components/shared/date-picker';
 import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
 import { PageHeader } from '@/components/shared/page-header';
 import { PaginationBar } from '@/components/shared/pagination-bar';
+import { TimeSegmentsEditor } from '@/components/shared/time-segments-editor';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -190,6 +191,8 @@ export default function ActivityPage() {
           />
         </>
       )}
+
+      <TimeSegmentsEditor date={date || undefined} />
     </div>
   );
 }

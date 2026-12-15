@@ -384,4 +384,85 @@ export const devtrackService = {
       method: 'DELETE',
       body: { confirmation: 'DELETE' },
     }),
+  getSetupHealth: () =>
+    apiRequest<{
+      completedCount: number;
+      totalCount: number;
+      completionPercentage: number;
+      steps: Array<{
+        id: string;
+        title: string;
+        done: boolean;
+        detail: string;
+        href: string;
+      }>;
+    }>('/settings/setup-health'),
+  listDesktopSegments: (params?: {
+    date?: string;
+    search?: string;
+    projectId?: string;
+    page?: number;
+    limit?: number;
+  }) => {
+    const q = new URLSearchParams();
+    if (params?.date) q.set('date', params.date);
+    if (params?.search) q.set('search', params.search);
+    if (params?.projectId) q.set('projectId', params.projectId);
+    if (params?.page) q.set('page', String(params.page));
+    if (params?.limit) q.set('limit', String(params.limit));
+    return apiRequest<{
+      items: Array<{
+        _id: string;
+        segmentId: string;
+        source: 'desktop' | 'browser';
+        appName: string;
+        domain?: string;
+        windowTitle?: string;
+        workspaceName?: string;
+        classification: 'productive' | 'neutral' | 'distracting' | 'idle' | 'unclassified';
+        projectId?: string | null;
+        isManual?: boolean;
+        startedAt: string;
+        endedAt: string;
+        durationSeconds: number;
+      }>;
+      total: number;
+      page: number;
+      limit: number;
+      totalPages: number;
+    }>(`/desktop/segments?${q.toString()}`);
+  },
+  createManualSegment: (body: {
+    appName: string;
+    classification: 'productive' | 'neutral' | 'distracting' | 'idle' | 'unclassified';
+    startedAt: string;
+    endedAt: string;
+    projectId?: string | null;
+    windowTitle?: string;
+    domain?: string;
+  }) => apiRequest<{ segment: Record<string, unknown> }>('/desktop/segments', { method: 'POST', body }),
+  updateSegment: (id: string, body: Record<string, unknown>) =>
+    apiRequest<{ segment: Record<string, unknown>; previous: Record<string, unknown> }>(
+      `/desktop/segments/${id}`,
+      { method: 'PATCH', body },
+    ),
+  splitSegment: (id: string, splitAt: string) =>
+    apiRequest<{
+      first: Record<string, unknown>;
+      second: Record<string, unknown>;
+      original: Record<string, unknown>;
+    }>(`/desktop/segments/${id}/split`, { method: 'POST', body: { splitAt } }),
+  mergeSegments: (segmentIds: string[]) =>
+    apiRequest<{
+      merged: Record<string, unknown>;
+      originals: Array<Record<string, unknown>>;
+    }>('/desktop/segments/merge', { method: 'POST', body: { segmentIds } }),
+  deleteSegment: (id: string) =>
+    apiRequest<{ deleted: true; previous: Record<string, unknown> }>(`/desktop/segments/${id}`, {
+      method: 'DELETE',
+    }),
+  restoreSegments: (body: {
+    deleteIds?: string[];
+    restoreDocs?: Array<Record<string, unknown>>;
+  }) => apiRequest<{ restored: number }>('/desktop/segments/restore', { method: 'POST', body }),
 };

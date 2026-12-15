@@ -11,6 +11,10 @@ import { DataLifecycleService } from '../productivity/data-lifecycle.service';
 import {
   ActivitySegment,
   ActivitySegmentDocument,
+  Device,
+  DeviceDocument,
+  GitHubAccount,
+  GitHubAccountDocument,
   Goal,
   GoalDocument,
   JournalEntry,
@@ -21,6 +25,10 @@ import {
   RepositoryDocument,
   Session,
   SessionDocument,
+  TrackedApplication,
+  TrackedApplicationDocument,
+  TrackingSchedule,
+  TrackingScheduleDocument,
   User,
   UserDocument,
   UserPreference,
@@ -77,9 +85,96 @@ export class SettingsController {
     @InjectModel(Goal.name) private readonly goalModel: Model<GoalDocument>,
     @InjectModel(ActivitySegment.name)
     private readonly segmentModel: Model<ActivitySegmentDocument>,
+    @InjectModel(GitHubAccount.name)
+    private readonly ghAccountModel: Model<GitHubAccountDocument>,
+    @InjectModel(Device.name)
+    private readonly deviceModel: Model<DeviceDocument>,
+    @InjectModel(TrackingSchedule.name)
+    private readonly scheduleModel: Model<TrackingScheduleDocument>,
+    @InjectModel(TrackedApplication.name)
+    private readonly appRuleModel: Model<TrackedApplicationDocument>,
     private readonly auditService: AuditService,
     private readonly dataLifecycleService: DataLifecycleService,
   ) {}
+
+  @Get('setup-health')
+  async getSetupHealth(@CurrentUser() user: AuthenticatedUser) {
+    const userObjId = new Types.ObjectId(user.userId);
+    const [ghAccount, devices, schedule, pref, browserSegCount, customRuleCount] =
+      await Promise.all([
+        this.ghAccountModel.findOne({ userId: userObjId, isActive: true }).lean().exec(),
+        this.deviceModel.find({ userId: userObjId, revokedAt: null }).lean().exec(),
+        this.scheduleModel.findOne({ userId: userObjId }).lean().exec(),
+        this.prefModel.findOne({ userId: userObjId }).lean().exec(),
+        this.segmentModel.countDocuments({ userId: userObjId, source: 'browser' }),
+        this.appRuleModel.countDocuments({ userId: userObjId }),
+      ]);
+
+    const now = Date.now();
+    const deviceOnline = devices.some(
+      (d) => d.lastHeartbeatAt && now - new Date(d.lastHeartbeatAt).getTime() < 5 * 60_000,
+    );
+    const scheduleEnabledDays = (schedule?.windows ?? pref?.workingSchedule ?? []).filter(
+      (w) => w.enabled,
+    ).length;
+
+    const steps = [
+      {
+        id: 'github',
+        title: 'Connect GitHub Account',
+        done: Boolean(ghAccount),
+        detail: ghAccount
+          ? `Connected as @${ghAccount.username}`
+          : 'Sync repositories, commits, PRs, issues, and 24/7 contribution history.',
+        href: '/settings#github',
+      },
+      {
+        id: 'desktop',
+        title: 'Register Desktop Companion',
+        done: devices.length > 0,
+        detail:
+          devices.length > 0
+            ? `${devices.length} device(s) registered · ${deviceOnline ? 'Online' : 'Offline'}`
+            : 'Register your Windows device token and pair the Electron companion.',
+        href: '/settings#devices',
+      },
+      {
+        id: 'extension',
+        title: 'Connect Browser Extension',
+        done: browserSegCount > 0,
+        detail:
+          browserSegCount > 0
+            ? `${browserSegCount} browser activity segment(s) recorded`
+            : 'Load the Chrome/Edge extension and pair with your local bridge secret.',
+        href: '/settings#devices',
+      },
+      {
+        id: 'schedule',
+        title: 'Configure Working Schedule',
+        done: scheduleEnabledDays > 0,
+        detail:
+          scheduleEnabledDays > 0
+            ? `${scheduleEnabledDays} active day(s) in ${schedule?.timezone ?? pref?.timezone ?? 'Asia/Manila'}`
+            : 'Set your working hours and idle threshold for desktop tracking.',
+        href: '/settings#schedule',
+      },
+      {
+        id: 'privacy',
+        title: 'Review Privacy & Retention',
+        done: Boolean(pref) || customRuleCount > 0,
+        detail: `Raw segment retention: ${pref?.rawSegmentRetentionDays === 0 ? 'Forever' : `${pref?.rawSegmentRetentionDays ?? 180} days`}`,
+        href: '/privacy',
+      },
+    ];
+
+    const completedCount = steps.filter((s) => s.done).length;
+    return {
+      completedCount,
+      totalCount: steps.length,
+      completionPercentage: Math.round((completedCount / steps.length) * 100),
+      steps,
+    };
+  }
 
   @Get()
   async getSettings(@CurrentUser() user: AuthenticatedUser) {
