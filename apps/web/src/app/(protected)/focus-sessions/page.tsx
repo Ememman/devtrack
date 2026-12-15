@@ -2,10 +2,10 @@
 
 import { formatDurationSeconds } from '@devtrack/shared-utils';
 import { Pause, Play, Stop, Stopwatch } from '@gravity-ui/icons';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { Flame, RotateCcw } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { Flame, PictureInPicture2, RotateCcw } from 'lucide-react';
+import { useMemo } from 'react';
 import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
 import { PageHeader } from '@/components/shared/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
-import { useToast } from '@/providers/toast-provider';
+import { useFocusTimer } from '@/providers/focus-timer-provider';
 import { devtrackService } from '@/services/devtrack.service';
 
 const FOCUS_PRESETS = [
@@ -23,60 +23,32 @@ const FOCUS_PRESETS = [
 ];
 
 export default function FocusSessionsPage() {
-  const queryClient = useQueryClient();
-  const toast = useToast();
-  const [title, setTitle] = useState('Deep Coding Session');
-  const [targetMinutes, setTargetMinutes] = useState(50);
-  const [breakMinutes, setBreakMinutes] = useState(10);
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  const [running, setRunning] = useState(false);
+  const {
+    activeId,
+    title,
+    targetMinutes,
+    breakMinutes,
+    elapsedSeconds,
+    remainingSeconds,
+    running,
+    isStarting,
+    isEnding,
+    isPipSupported,
+    isPipOpen,
+    setTitle,
+    setTargetMinutes,
+    setBreakMinutes,
+    startSession,
+    toggleRunning,
+    completeSession,
+    cancelSession,
+    openPipOverlay,
+    closePipOverlay,
+  } = useFocusTimer();
 
   const { data: sessions, isLoading } = useQuery({
     queryKey: ['focus-sessions'],
     queryFn: () => devtrackService.listFocusSessions(),
-  });
-
-  useEffect(() => {
-    if (!running) return;
-    const interval = setInterval(() => {
-      setElapsedSeconds((s) => s + 1);
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [running]);
-
-  const startMutation = useMutation({
-    mutationFn: () =>
-      devtrackService.createFocusSession({ title: title.trim(), targetMinutes, breakMinutes }),
-    onSuccess: (created) => {
-      setActiveId(created.id);
-      setElapsedSeconds(0);
-      setRunning(true);
-      toast.success('Focus session started', `${targetMinutes}m block for "${title.trim()}".`);
-      void queryClient.invalidateQueries({ queryKey: ['focus-sessions'] });
-    },
-    onError: () => {
-      toast.error('Failed to start', 'Could not create focus session.');
-    },
-  });
-
-  const endMutation = useMutation({
-    mutationFn: (status: 'completed' | 'cancelled') =>
-      devtrackService.updateFocusSession(activeId!, {
-        status,
-        actualProductiveSeconds: elapsedSeconds,
-      }),
-    onSuccess: (_, status) => {
-      setRunning(false);
-      setActiveId(null);
-      setElapsedSeconds(0);
-      if (status === 'completed') {
-        toast.success('Focus session completed!', 'Great work staying in flow.');
-      } else {
-        toast.info('Session cancelled', 'Focus timer has been reset.');
-      }
-      void queryClient.invalidateQueries({ queryKey: ['focus-sessions'] });
-    },
   });
 
   const stats = useMemo(() => {
@@ -95,9 +67,8 @@ export default function FocusSessionsPage() {
   }, [sessions]);
 
   const totalTargetSec = Math.max(1, targetMinutes * 60);
-  const remaining = Math.max(0, totalTargetSec - elapsedSeconds);
-  const mins = String(Math.floor(remaining / 60)).padStart(2, '0');
-  const secs = String(remaining % 60).padStart(2, '0');
+  const mins = String(Math.floor(remainingSeconds / 60)).padStart(2, '0');
+  const secs = String(remainingSeconds % 60).padStart(2, '0');
   const progressRatio = Math.min(1, elapsedSeconds / totalTargetSec);
   const radius = 92;
   const circumference = 2 * Math.PI * radius;
@@ -107,7 +78,7 @@ export default function FocusSessionsPage() {
     <div className="w-full space-y-6">
       <PageHeader
         title="Focus Sessions"
-        description="Structured deep-work blocks with circular live timer — without penalizing legitimate dev tool switching."
+        description="Persistent deep-work timer that follows you across pages — and pops out over other websites and desktop apps."
       />
 
       {/* Summary Strip */}
@@ -235,19 +206,15 @@ export default function FocusSessionsPage() {
               {!activeId ? (
                 <Button
                   type="button"
-                  onClick={() => startMutation.mutate()}
-                  disabled={!title.trim() || startMutation.isPending}
+                  onClick={startSession}
+                  disabled={!title.trim() || isStarting}
                   className="px-6 shadow-md shadow-primary/20"
                 >
                   <Play className="h-4 w-4" /> Start Focus Session
                 </Button>
               ) : (
                 <>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setRunning((r) => !r)}
-                  >
+                  <Button type="button" variant="outline" onClick={toggleRunning}>
                     {running ? (
                       <>
                         <Pause className="h-4 w-4" /> Pause
@@ -258,18 +225,24 @@ export default function FocusSessionsPage() {
                       </>
                     )}
                   </Button>
-                  <Button
-                    type="button"
-                    disabled={endMutation.isPending}
-                    onClick={() => endMutation.mutate('completed')}
-                  >
+                  {isPipSupported ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => (isPipOpen ? closePipOverlay() : void openPipOverlay())}
+                    >
+                      <PictureInPicture2 className="h-4 w-4 text-primary" />
+                      {isPipOpen ? 'Close Pop-Out' : 'Pop Out Over Apps'}
+                    </Button>
+                  ) : null}
+                  <Button type="button" disabled={isEnding} onClick={completeSession}>
                     <Stop className="h-4 w-4" /> Complete Session
                   </Button>
                   <Button
                     type="button"
                     variant="ghost"
-                    disabled={endMutation.isPending}
-                    onClick={() => endMutation.mutate('cancelled')}
+                    disabled={isEnding}
+                    onClick={cancelSession}
                     className="text-muted-foreground hover:text-[color:var(--danger)]"
                   >
                     <RotateCcw className="h-4 w-4" /> Cancel
@@ -277,6 +250,13 @@ export default function FocusSessionsPage() {
                 </>
               )}
             </div>
+
+            {activeId ? (
+              <p className="mt-3 px-4 text-center text-[11px] text-muted-foreground">
+                Navigating to other DevTrack pages keeps a floating timer in the bottom-right. Click{' '}
+                <strong className="text-foreground">Pop Out Over Apps</strong> to float it above other websites and Windows desktop apps.
+              </p>
+            ) : null}
           </div>
         </CardContent>
       </Card>
