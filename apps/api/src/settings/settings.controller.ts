@@ -3,6 +3,7 @@ import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { IsBoolean, IsNumber, IsOptional, IsString, MaxLength } from 'class-validator';
 import type { Response } from 'express';
 import { Connection, Model, Types } from 'mongoose';
+import { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { CSRF_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE } from '../auth/csrf.util';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -67,6 +68,7 @@ export class SettingsController {
     @InjectModel(Goal.name) private readonly goalModel: Model<GoalDocument>,
     @InjectModel(ActivitySegment.name)
     private readonly segmentModel: Model<ActivitySegmentDocument>,
+    private readonly auditService: AuditService,
   ) {}
 
   @Get()
@@ -114,6 +116,12 @@ export class SettingsController {
       { upsert: true, new: true },
     );
 
+    void this.auditService.record({
+      userId: userObjId,
+      action: 'settings.updated',
+      metadata: { fields: Object.keys(prefUpdate) },
+    });
+
     return { preferences };
   }
 
@@ -130,6 +138,11 @@ export class SettingsController {
         this.goalModel.find({ userId: userObjId }).lean().exec(),
         this.segmentModel.find({ userId: userObjId }).limit(5000).lean().exec(),
       ]);
+
+    void this.auditService.record({
+      userId: userObjId,
+      action: 'settings.data_exported',
+    });
 
     return {
       exportedAt: new Date().toISOString(),

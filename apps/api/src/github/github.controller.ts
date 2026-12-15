@@ -15,6 +15,7 @@ import {
 import type { Request } from 'express';
 import { ConfigService } from '@nestjs/config';
 import { IsArray, IsString, MinLength } from 'class-validator';
+import { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
@@ -38,6 +39,7 @@ export class GitHubController {
   constructor(
     private readonly githubService: GitHubService,
     private readonly configService: ConfigService,
+    private readonly auditService: AuditService,
   ) {}
 
   @Get('github/profile')
@@ -172,8 +174,9 @@ export class GitHubController {
 
   @Public()
   @Post('webhooks/github')
-  handleWebhook(
+  async handleWebhook(
     @Headers('x-github-event') eventType: string,
+    @Headers('x-github-delivery') deliveryId: string | undefined,
     @Headers('x-hub-signature-256') signature: string | undefined,
     @Req() req: RawBodyRequest<Request>,
     @Body() payload: Record<string, unknown>,
@@ -187,6 +190,14 @@ export class GitHubController {
       if (!valid) {
         throw new UnauthorizedException('Invalid GitHub webhook signature');
       }
+    }
+    const claimed = await this.auditService.claimWebhookDelivery(
+      deliveryId,
+      'github',
+      eventType ?? 'unknown',
+    );
+    if (!claimed) {
+      return { received: true, duplicate: true };
     }
     return this.githubService.handleWebhookEvent(eventType ?? 'unknown', payload);
   }

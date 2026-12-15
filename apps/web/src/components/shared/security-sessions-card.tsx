@@ -3,7 +3,7 @@
 import type { TotpSetupResponse } from '@devtrack/shared-types';
 import { ShieldCheck } from '@gravity-ui/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Copy, KeyRound, Laptop, LogOut } from 'lucide-react';
+import { Copy, History, KeyRound, Laptop, LogOut } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/providers/toast-provider';
 import { authService } from '@/services/auth.service';
+import { devtrackService } from '@/services/devtrack.service';
 
 export function SecuritySessionsCard() {
   const queryClient = useQueryClient();
@@ -26,6 +27,11 @@ export function SecuritySessionsCard() {
   const { data: sessions } = useQuery({
     queryKey: ['auth', 'sessions'],
     queryFn: () => authService.listSessions(),
+  });
+
+  const { data: auditLogs } = useQuery({
+    queryKey: ['audit', 'logs'],
+    queryFn: () => devtrackService.listAuditLogs(20),
   });
 
   const startSetup = useMutation({
@@ -261,6 +267,38 @@ export function SecuritySessionsCard() {
                       Revoke
                     </Button>
                   ) : null}
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Security Audit Log Viewer */}
+        <div className="space-y-2.5">
+          <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+            <History className="h-4 w-4 text-primary" />
+            Recent Security Audit Log ({(auditLogs ?? []).length})
+          </div>
+          <div className="max-h-56 divide-y divide-border overflow-y-auto rounded-xl border border-border text-xs">
+            {(auditLogs ?? []).length === 0 ? (
+              <p className="p-4 text-muted-foreground">No security events recorded yet.</p>
+            ) : (
+              (auditLogs ?? []).map((log) => (
+                <div
+                  key={log.id}
+                  className="flex flex-col gap-1 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline" className="font-mono text-[10px]">
+                      {log.action}
+                    </Badge>
+                    <span className="font-mono text-[11px] text-muted-foreground">
+                      IP: {log.ipAddress}
+                    </span>
+                  </div>
+                  <span className="font-mono text-[10px] text-muted-foreground">
+                    {new Date(log.createdAt).toLocaleString()}
+                  </span>
                 </div>
               ))
             )}
