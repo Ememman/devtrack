@@ -465,4 +465,36 @@ export const devtrackService = {
     deleteIds?: string[];
     restoreDocs?: Array<Record<string, unknown>>;
   }) => apiRequest<{ restored: number }>('/desktop/segments/restore', { method: 'POST', body }),
+  autoMapSegments: () =>
+    apiRequest<{ scanned: number; mapped: number }>('/desktop/segments/auto-map', {
+      method: 'POST',
+    }),
+  getUnassignedSummary: () =>
+    apiRequest<{
+      totalSeconds: number;
+      segmentCount: number;
+      groups: Array<{ label: string; seconds: number; count: number }>;
+    }>('/desktop/segments/unassigned-summary'),
+  getProductivityInsights: () =>
+    apiRequest<{
+      timezone: string;
+      focusScore: number;
+      deepWorkBlocksCount: number;
+      deepWorkMinutes: number;
+      contextSwitches: number;
+      currentStreakDays: number;
+      weekOverWeek: {
+        currentProductiveMinutes: number;
+        previousProductiveMinutes: number;
+        deltaPercent: number;
+      };
+      distractingMinutes: number;
+      bestHour: number | null;
+      bestHoursHeatmap: Array<{
+        hour: number;
+        productiveMinutes: number;
+        distractingMinutes: number;
+      }>;
+      weeklyDigestSummary: string;
+    }>('/productivity/insights'),
 };

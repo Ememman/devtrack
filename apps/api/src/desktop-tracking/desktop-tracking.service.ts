@@ -21,6 +21,10 @@ import {
   DeviceDocument,
   DistractionSession,
   DistractionSessionDocument,
+  Project,
+  ProjectDocument,
+  Repository,
+  RepositoryDocument,
   SyncLog,
   SyncLogDocument,
   TrackedApplication,
@@ -73,6 +77,10 @@ export class DesktopTrackingService {
     private readonly distractionModel: Model<DistractionSessionDocument>,
     @InjectModel(SyncLog.name)
     private readonly syncLogModel: Model<SyncLogDocument>,
+    @InjectModel(Project.name)
+    private readonly projectModel?: Model<ProjectDocument>,
+    @InjectModel(Repository.name)
+    private readonly repoModel?: Model<RepositoryDocument>,
   ) {}
 
   async registerDevice(userId: string, name: string, platform = 'windows') {
@@ -801,5 +809,102 @@ export class DesktopTrackingService {
     }
 
     return { restored };
+  }
+
+  /**
+   * Automatically maps unassigned segments (`projectId: null`) to Journey Projects
+   * based on `workspaceName`, linked GitHub repository names, or configured `domains`.
+   */
+  async autoMapSegmentsToProjects(userId: string) {
+    if (!this.projectModel) return { scanned: 0, mapped: 0 };
+    const userObjId = new Types.ObjectId(userId);
+    const [projects, repos, unassigned] = await Promise.all([
+      this.projectModel.find({ userId: userObjId }).lean().exec(),
+      this.repoModel ? this.repoModel.find({ userId: userObjId }).lean().exec() : Promise.resolve([]),
+      this.segmentModel
+        .find({ userId: userObjId, projectId: null, isIdle: false, isBackgroundAudio: false })
+        .sort({ startedAt: -1 })
+        .limit(1000)
+        .lean()
+        .exec(),
+    ]);
+
+    const repoNameById = new Map<string, string>();
+    for (const r of repos) {
+      repoNameById.set(r._id.toString(), r.name.toLowerCase());
+    }
+
+    const matchers = projects.map((p) => {
+      const keywords = new Set<string>();
+      if (p.workspaceName?.trim()) keywords.add(p.workspaceName.trim().toLowerCase());
+      for (const rid of p.repositoryIds ?? []) {
+        const rname = repoNameById.get(rid);
+        if (rname) keywords.add(rname);
+      }
+      const domains = new Set<string>(
+        (p.domains ?? []).map((d) => d.trim().toLowerCase()).filter(Boolean),
+      );
+      return { projectId: p._id, keywords: Array.from(keywords), domains };
+    });
+
+    let mapped = 0;
+    for (const seg of unassigned) {
+      const ws = (seg.workspaceName ?? '').toLowerCase();
+      const title = (seg.windowTitle ?? '').toLowerCase();
+      const dom = (seg.domain ?? '').toLowerCase();
+
+      const match = matchers.find((m) => {
+        if (dom && m.domains.has(dom)) return true;
+        return m.keywords.some(
+          (kw) => kw.length >= 2 && (ws.includes(kw) || title.includes(kw)),
+        );
+      });
+
+      if (match) {
+        await this.segmentModel.updateOne(
+          { _id: seg._id, userId: userObjId },
+          { $set: { projectId: match.projectId } },
+        );
+        mapped++;
+      }
+    }
+
+    return { scanned: unassigned.length, mapped };
+  }
+
+  async getUnassignedTimeSummary(userId: string) {
+    const userObjId = new Types.ObjectId(userId);
+    const since = new Date(Date.now() - 14 * 86_400_000);
+    const rows = await this.segmentModel
+      .find({
+        userId: userObjId,
+        projectId: null,
+        isIdle: false,
+        isBackgroundAudio: false,
+        classification: 'productive',
+        startedAt: { $gte: since },
+      })
+      .select({ appName: 1, workspaceName: 1, domain: 1, durationSeconds: 1 })
+      .lean()
+      .exec();
+
+    const grouped = new Map<string, { label: string; seconds: number; count: number }>();
+    let totalSeconds = 0;
+    for (const r of rows) {
+      const label = r.workspaceName || r.domain || r.appName;
+      const cur = grouped.get(label) ?? { label, seconds: 0, count: 0 };
+      cur.seconds += r.durationSeconds ?? 0;
+      cur.count += 1;
+      grouped.set(label, cur);
+      totalSeconds += r.durationSeconds ?? 0;
+    }
+
+    return {
+      totalSeconds,
+      segmentCount: rows.length,
+      groups: Array.from(grouped.values())
+        .sort((a, b) => b.seconds - a.seconds)
+        .slice(0, 8),
+    };
   }
 }
