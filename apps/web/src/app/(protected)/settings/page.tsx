@@ -1253,6 +1253,17 @@ export default function SettingsPage() {
             >
               <ArrowDownToLine className="h-4 w-4" /> Export All Data (JSON)
             </Button>
+            {(['segments', 'commits', 'journal', 'projects'] as const).map((dataset) => (
+              <a
+                key={dataset}
+                href={`/api/v1/settings/export/csv?dataset=${dataset}`}
+                download
+                className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-xs font-medium text-foreground transition-colors hover:bg-elevated sm:w-auto"
+              >
+                <ArrowDownToLine className="h-3.5 w-3.5 text-muted-foreground" />
+                CSV ({dataset})
+              </a>
+            ))}
             <Button
               type="button"
               variant="destructive"
