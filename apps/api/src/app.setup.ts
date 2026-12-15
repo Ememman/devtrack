@@ -40,7 +40,12 @@ export function configureApp(app: INestApplication): void {
     origin: corsOrigins,
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Device-Token'],
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      'X-Device-Token',
+      'X-CSRF-Token',
+    ],
   });
 
   app.useGlobalPipes(

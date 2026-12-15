@@ -11,6 +11,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { attemptTokenRefresh } from '@/lib/api-client';
 import { authService } from '@/services/auth.service';
 import { authStorage } from '@/store/auth-storage';
 
@@ -32,7 +33,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   const refreshUser = useCallback(async () => {
-    const token = authStorage.getAccessToken();
+    let token = authStorage.getAccessToken();
+    if (!token) {
+      // Restore session seamlessly via HttpOnly refresh cookie after page reload
+      token = await attemptTokenRefresh();
+    }
     if (!token) {
       setUser(null);
       setIsLoading(false);

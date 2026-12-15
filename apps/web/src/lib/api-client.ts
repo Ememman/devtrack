@@ -1,8 +1,11 @@
 import type { ApiErrorResponse, ApiResponse, AuthResponse } from '@devtrack/shared-types';
 import { authStorage } from '@/store/auth-storage';
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1';
+/**
+ * Same-origin proxy path handled by Next.js rewrites -> NestJS API.
+ * Keeps HttpOnly refresh cookies and CSRF cookies strictly same-site across Vercel + Render.
+ */
+const API_BASE_URL = '/api/v1';
 
 export class ApiClientError extends Error {
   constructor(
@@ -21,19 +24,27 @@ interface RequestOptions extends Omit<RequestInit, 'body'> {
   _retried?: boolean;
 }
 
+const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
 let refreshPromise: Promise<string | null> | null = null;
 
-async function attemptTokenRefresh(): Promise<string | null> {
-  const refreshToken = authStorage.getRefreshToken();
-  if (!refreshToken) return null;
-
+export async function attemptTokenRefresh(): Promise<string | null> {
   if (!refreshPromise) {
     refreshPromise = (async () => {
       try {
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/json',
+        };
+        const csrfToken = authStorage.getCsrfToken();
+        if (csrfToken) {
+          headers['X-CSRF-Token'] = csrfToken;
+        }
+
         const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ refreshToken }),
+          credentials: 'include',
+          headers,
+          body: JSON.stringify({}),
         });
 
         if (!res.ok) {
@@ -61,11 +72,19 @@ export async function apiRequest<T>(
   options: RequestOptions = {},
 ): Promise<T> {
   const { body, headers, skipAuth = false, _retried = false, ...rest } = options;
+  const method = (rest.method ?? 'GET').toUpperCase();
 
   const requestHeaders: Record<string, string> = {
     'Content-Type': 'application/json',
     ...(headers as Record<string, string> | undefined),
   };
+
+  if (MUTATING_METHODS.has(method)) {
+    const csrfToken = authStorage.getCsrfToken();
+    if (csrfToken) {
+      requestHeaders['X-CSRF-Token'] = csrfToken;
+    }
+  }
 
   if (!skipAuth) {
     const token = authStorage.getAccessToken();
@@ -76,6 +95,7 @@ export async function apiRequest<T>(
 
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
     ...rest,
+    credentials: 'include',
     headers: requestHeaders,
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
