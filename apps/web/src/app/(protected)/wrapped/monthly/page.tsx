@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowsRotateRight } from '@gravity-ui/icons';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
@@ -9,6 +9,7 @@ import { PageHeader } from '@/components/shared/page-header';
 import { WrappedStoryView } from '@/components/shared/wrapped-story-view';
 import { AnimatedSelect } from '@/components/ui/animated-select';
 import { Button } from '@/components/ui/button';
+import { useToast } from '@/providers/toast-provider';
 import { devtrackService } from '@/services/devtrack.service';
 
 const MONTHS = [
@@ -27,14 +28,27 @@ const MONTHS = [
 ];
 
 export default function MonthlyWrappedPage() {
+  const queryClient = useQueryClient();
+  const toast = useToast();
   const now = new Date();
   const currentYear = now.getUTCFullYear();
   const [year, setYear] = useState(currentYear);
   const [month, setMonth] = useState(now.getUTCMonth() + 1);
 
-  const { data: report, isLoading, refetch, isFetching } = useQuery({
+  const { data: report, isLoading } = useQuery({
     queryKey: ['wrapped', 'monthly', year, month],
     queryFn: () => devtrackService.getMonthlyWrapped(year, month, false),
+  });
+
+  const refreshMutation = useMutation({
+    mutationFn: () => devtrackService.getMonthlyWrapped(year, month, true),
+    onSuccess: (fresh) => {
+      queryClient.setQueryData(['wrapped', 'monthly', year, month], fresh);
+      toast.success('Monthly Wrapped refreshed', `Updated ${MONTHS[month - 1]} ${year} story.`);
+    },
+    onError: () => {
+      toast.error('Refresh failed', 'Could not regenerate Monthly Wrapped.');
+    },
   });
 
   const stepMonth = (delta: -1 | 1) => {
@@ -101,10 +115,12 @@ export default function MonthlyWrappedPage() {
               type="button"
               size="sm"
               variant="outline"
-              onClick={() => void refetch()}
-              disabled={isFetching}
+              onClick={() => refreshMutation.mutate()}
+              disabled={refreshMutation.isPending}
             >
-              <ArrowsRotateRight className={`h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`} />
+              <ArrowsRotateRight
+                className={`h-3.5 w-3.5 ${refreshMutation.isPending ? 'animate-spin' : ''}`}
+              />
               Refresh
             </Button>
           </div>

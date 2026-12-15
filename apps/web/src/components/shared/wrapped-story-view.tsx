@@ -4,27 +4,31 @@ import type { WrappedReportRecord } from '@devtrack/shared-types';
 import {
   ChevronLeft,
   ChevronRight,
-  Code,
-  CodeCommitHorizontal,
   Cup,
-  Display,
   Printer,
 } from '@gravity-ui/icons';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  Award,
+  CalendarClock,
+  ChartNoAxesCombined,
   Flame,
+  FolderGit2,
+  Lock,
   Pause,
   Play,
   RotateCcw,
   Terminal,
+  TrendingDown,
   TrendingUp,
   Zap,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { WrappedIllustration3D } from '@/components/shared/wrapped-illustrations';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useAuth } from '@/hooks/use-auth';
+import { resolveUserAvatar } from '@/lib/avatar';
 import { cn } from '@/lib/utils';
 
 interface WrappedStoryViewProps {
@@ -54,7 +58,6 @@ function AnimatedNumber({
     const tick = (now: number) => {
       const elapsed = now - start;
       const progress = Math.min(1, elapsed / duration);
-      // Ease out cubic
       const eased = 1 - Math.pow(1 - progress, 3);
       setDisplay(value * eased);
       if (progress < 1) {
@@ -80,6 +83,31 @@ function AnimatedNumber({
   );
 }
 
+function GrowthBadge({ value }: { value: number | null }) {
+  if (value === null || value === 0) {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-[#93C5FD]">
+        <ChartNoAxesCombined className="h-5 w-5 shrink-0 text-[#60A5FA]" />
+        <span>{value === 0 ? '0%' : 'Baseline'}</span>
+      </span>
+    );
+  }
+  if (value < 0) {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-[#FCA5A5]">
+        <TrendingDown className="h-5 w-5 shrink-0 text-[#F06464]" />
+        <span>{value}%</span>
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1.5 text-[#6EE7B7]">
+      <TrendingUp className="h-5 w-5 shrink-0 text-[#35C98A]" />
+      <span>+{value}%</span>
+    </span>
+  );
+}
+
 function getDeveloperArchetype(report: WrappedReportRecord): {
   title: string;
   tagline: string;
@@ -96,7 +124,10 @@ function getDeveloperArchetype(report: WrappedReportRecord): {
       accent: 'from-[#FF7133] via-[#FF8957] to-[#F5B942]',
     };
   }
-  if (longestFocusMinutes >= 60 || (totalProductiveHours > 0 && totalProductiveHours >= totalDistractionHours * 3)) {
+  if (
+    longestFocusMinutes >= 60 ||
+    (totalProductiveHours > 0 && totalProductiveHours >= totalDistractionHours * 3)
+  ) {
     return {
       title: 'Deep Focus Architect',
       tagline: 'Protected deep-work blocks with disciplined focus during working hours.',
@@ -125,17 +156,21 @@ interface StorySlide {
   gradient: string;
   orbA: string;
   orbB: string;
-  icon: ReactNode;
+  illustration: 'hero' | 'github' | 'productivity' | 'stack' | 'timeline' | 'persona';
   content: ReactNode;
 }
 
 export function WrappedStoryView({ report }: WrappedStoryViewProps) {
+  const { user } = useAuth();
   const [slide, setSlide] = useState(0);
   const [direction, setDirection] = useState(1);
   const [isPlaying, setIsPlaying] = useState(true);
   const [progress, setProgress] = useState(0);
 
+  const avatarUrl = resolveUserAvatar(user?.avatarUrl, user?.username ?? 'devtrack');
   const archetype = useMemo(() => getDeveloperArchetype(report), [report]);
+  const topRepos = report.developerHighlights.topRepositories ?? [];
+  const maxRepoCommits = Math.max(1, topRepos[0]?.commits ?? 1);
 
   const totalTrackedHours =
     report.productivityHighlights.totalProductiveHours +
@@ -151,6 +186,8 @@ export function WrappedStoryView({ report }: WrappedStoryViewProps) {
       : 0;
   const idlePct = totalTrackedHours > 0 ? Math.max(0, 100 - productivePct - distractionPct) : 0;
 
+  const commitGrowth = report.comparisons.commitGrowthPercent;
+
   const slides: StorySlide[] = useMemo(
     () => [
       {
@@ -161,28 +198,49 @@ export function WrappedStoryView({ report }: WrappedStoryViewProps) {
         gradient: 'from-[#111318] via-[#1B1E28] to-[#7C2D12]/90',
         orbA: 'bg-[#FF7133]/30',
         orbB: 'bg-[#F5B942]/20',
-        icon: <Flame className="h-7 w-7 text-[#FF8957]" />,
+        illustration: 'hero',
         content: (
-          <div className="space-y-6">
+          <div className="space-y-5">
             <motion.div
-              initial={{ opacity: 0, scale: 0.92, y: 12 }}
+              initial={{ opacity: 0, scale: 0.94, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               transition={{ delay: 0.12, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-              className="rounded-2xl border border-white/12 bg-black/30 p-5 backdrop-blur-md sm:p-6"
+              className="flex flex-col gap-4 rounded-2xl border border-white/12 bg-black/30 p-5 backdrop-blur-md sm:flex-row sm:items-center sm:justify-between sm:p-6"
             >
-              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#FF8957]">
-                Headline Contributions
-              </p>
-              <p className="mt-1 text-4xl font-black tracking-tight text-white sm:text-6xl">
-                <AnimatedNumber value={report.githubHighlights.totalContributions} />
-              </p>
-              <p className="mt-1.5 text-xs text-white/70">
-                Total contributions across{' '}
-                <strong className="text-white">
-                  {report.githubHighlights.activeDevelopmentDays}
-                </strong>{' '}
-                active development days
-              </p>
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#FF8957]">
+                  Headline Contributions
+                </p>
+                <p className="mt-1 text-4xl font-black tracking-tight text-white sm:text-6xl">
+                  <AnimatedNumber value={report.githubHighlights.totalContributions} />
+                </p>
+                <p className="mt-1.5 text-xs text-white/70">
+                  Across{' '}
+                  <strong className="text-white">
+                    {report.githubHighlights.activeDevelopmentDays}
+                  </strong>{' '}
+                  active development days
+                </p>
+              </div>
+
+              {user ? (
+                <div className="flex items-center gap-3 rounded-2xl border border-white/15 bg-white/5 px-4 py-3 backdrop-blur-sm">
+                  <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full border-2 border-[#FF7133] shadow-lg shadow-[#FF7133]/25">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={avatarUrl}
+                      alt={user.name}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-white">{user.name}</p>
+                    <p className="truncate font-mono text-[11px] text-white/65">
+                      @{user.username}
+                    </p>
+                  </div>
+                </div>
+              ) : null}
             </motion.div>
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -229,7 +287,7 @@ export function WrappedStoryView({ report }: WrappedStoryViewProps) {
         gradient: 'from-[#0F1420] via-[#162033] to-[#1E3A5F]',
         orbA: 'bg-[#60A5FA]/30',
         orbB: 'bg-[#38BDF8]/20',
-        icon: <CodeCommitHorizontal className="h-7 w-7 text-[#60A5FA]" />,
+        illustration: 'github',
         content: (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <AnimatedStatCard
@@ -265,21 +323,14 @@ export function WrappedStoryView({ report }: WrappedStoryViewProps) {
             <AnimatedStatCard
               index={5}
               label="Commit Growth"
-              highlight={
-                report.comparisons.commitGrowthPercent !== null &&
-                report.comparisons.commitGrowthPercent >= 0
+              tone={
+                commitGrowth === null || commitGrowth === 0
+                  ? 'neutral'
+                  : commitGrowth > 0
+                    ? 'positive'
+                    : 'negative'
               }
-              value={
-                report.comparisons.commitGrowthPercent !== null ? (
-                  <span className="inline-flex items-center gap-1">
-                    <TrendingUp className="h-4 w-4 text-[#35C98A]" />
-                    {report.comparisons.commitGrowthPercent >= 0 ? '+' : ''}
-                    {report.comparisons.commitGrowthPercent}%
-                  </span>
-                ) : (
-                  'Baseline'
-                )
-              }
+              value={<GrowthBadge value={commitGrowth} />}
             />
           </div>
         ),
@@ -292,10 +343,9 @@ export function WrappedStoryView({ report }: WrappedStoryViewProps) {
         gradient: 'from-[#0D1916] via-[#132923] to-[#134E3A]',
         orbA: 'bg-[#35C98A]/30',
         orbB: 'bg-[#2DD4BF]/20',
-        icon: <Display className="h-7 w-7 text-[#35C98A]" />,
+        illustration: 'productivity',
         content: (
           <div className="space-y-5">
-            {/* Animated Time Distribution Bar */}
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -401,13 +451,13 @@ export function WrappedStoryView({ report }: WrappedStoryViewProps) {
       },
       {
         id: 'stack',
-        kicker: 'STACK & MILESTONES',
+        kicker: 'TOP REPOSITORIES & STACK',
         title: 'Developer Identity',
-        subtitle: 'Your top language, most active repository, and recorded milestones.',
+        subtitle: 'Your most active repositories (public & private) and core stack.',
         gradient: 'from-[#161224] via-[#211A36] to-[#4C1D95]/90',
         orbA: 'bg-[#A78BFA]/30',
         orbB: 'bg-[#F472B6]/20',
-        icon: <Code className="h-7 w-7 text-[#A78BFA]" />,
+        illustration: 'stack',
         content: (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -426,45 +476,96 @@ export function WrappedStoryView({ report }: WrappedStoryViewProps) {
                 label="Most Active Repo"
                 value={report.developerHighlights.mostActiveRepository ?? '—'}
               />
-              <AnimatedStatCard
-                index={3}
-                label="Projects Completed"
-                value={<AnimatedNumber value={report.developerHighlights.projectsCompleted} />}
-              />
-              <AnimatedStatCard
-                index={4}
-                label="Journal Entries"
-                value={<AnimatedNumber value={report.developerHighlights.journalEntriesCount} />}
-              />
-              <AnimatedStatCard
-                index={5}
-                label="Snapshot Status"
-                value={report.snapshotLocked ? 'Locked Snapshot' : 'Live Period'}
-              />
             </div>
 
-            {report.milestones.length > 0 ? (
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2 }}
-                className="rounded-xl border border-white/12 bg-black/30 p-4 text-left backdrop-blur-md"
-              >
-                <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#FF8957]">
-                  <Cup className="h-3.5 w-3.5" /> Recorded Milestones
+            {topRepos.length > 0 ? (
+              <div className="rounded-2xl border border-white/12 bg-black/30 p-4 backdrop-blur-md">
+                <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#C4B5FD]">
+                  <FolderGit2 className="h-3.5 w-3.5" /> Top Repositories
                 </p>
-                <ul className="space-y-1.5 text-xs text-[#F5F5F5]">
-                  {report.milestones.map((m, i) => (
-                    <li key={`${m.title}-${i}`} className="flex items-center justify-between gap-2">
-                      <span className="truncate">{m.title}</span>
-                      <span className="shrink-0 font-mono text-[#A0A6B2]">
-                        {new Date(m.date).toLocaleDateString()}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </motion.div>
+                <div className="space-y-2.5">
+                  {topRepos.map((repo, i) => {
+                    const pct = Math.max(8, Math.round((repo.commits / maxRepoCommits) * 100));
+                    return (
+                      <div key={repo.name} className="space-y-1">
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="flex min-w-0 items-center gap-1.5 font-medium text-white">
+                            <span className="font-mono text-[10px] text-white/50">#{i + 1}</span>
+                            <span className="truncate">{repo.name}</span>
+                            {repo.visibility === 'private' ? (
+                              <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-white/75">
+                                <Lock className="h-2.5 w-2.5" /> private
+                              </span>
+                            ) : null}
+                          </span>
+                          <span className="shrink-0 font-mono text-[11px] text-white/75">
+                            {repo.commits} commits
+                          </span>
+                        </div>
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                          <motion.div
+                            initial={{ width: 0 }}
+                            animate={{ width: `${pct}%` }}
+                            transition={{
+                              delay: 0.12 + i * 0.07,
+                              duration: 0.65,
+                              ease: [0.22, 1, 0.36, 1],
+                            }}
+                            className="h-full rounded-full bg-gradient-to-r from-[#FF7133] to-[#A78BFA]"
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
             ) : null}
+          </div>
+        ),
+      },
+      {
+        id: 'timeline',
+        kicker: 'JOURNEY TIMELINE',
+        title: `${report.label} Timeline`,
+        subtitle: 'Key shipping moments, merged pull requests, focus peaks, and milestones in order.',
+        gradient: 'from-[#11161F] via-[#1C1E2E] to-[#3B1D3B]',
+        orbA: 'bg-[#FF7133]/25',
+        orbB: 'bg-[#35C98A]/20',
+        illustration: 'timeline',
+        content: (
+          <div className="rounded-2xl border border-white/12 bg-black/30 p-4 backdrop-blur-md sm:p-5">
+            {report.milestones.length === 0 ? (
+              <p className="py-6 text-center text-xs text-white/65">
+                Sync GitHub or log focus sessions &amp; projects to populate your timeline.
+              </p>
+            ) : (
+              <ol className="relative ml-2 space-y-4 border-l-2 border-[#FF7133]/40 pl-5">
+                {report.milestones.slice(0, 6).map((m, i) => (
+                  <motion.li
+                    key={`${m.title}-${i}`}
+                    initial={{ opacity: 0, x: -12 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.08 + i * 0.07, duration: 0.3 }}
+                    className="relative"
+                  >
+                    <span className="absolute -left-[27px] top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full border-2 border-[#FF7133] bg-[#111318] shadow-sm shadow-[#FF7133]/50" />
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs font-semibold text-white sm:text-sm">{m.title}</p>
+                      <span className="rounded-md bg-white/10 px-2 py-0.5 font-mono text-[10px] text-white/75">
+                        {new Date(m.date).toLocaleDateString(undefined, {
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric',
+                        })}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-[11px] uppercase tracking-wider text-[#FF8957]">
+                      {m.source}
+                    </p>
+                  </motion.li>
+                ))}
+              </ol>
+            )}
           </div>
         ),
       },
@@ -476,53 +577,71 @@ export function WrappedStoryView({ report }: WrappedStoryViewProps) {
         gradient: 'from-[#141118] via-[#26171C] to-[#7C2D12]/90',
         orbA: 'bg-[#FF7133]/35',
         orbB: 'bg-[#A78BFA]/25',
-        icon: <Award className="h-7 w-7 text-[#F5B942]" />,
+        illustration: 'persona',
         content: (
-          <div className="space-y-5">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ type: 'spring', stiffness: 260, damping: 22 }}
-              className="relative overflow-hidden rounded-2xl border border-white/15 bg-black/35 p-6 text-center backdrop-blur-md"
-            >
-              <div
-                className={cn(
-                  'mx-auto mb-3 inline-flex items-center gap-2 rounded-full bg-gradient-to-r px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-black shadow-lg',
-                  archetype.accent,
-                )}
-              >
-                <Zap className="h-3.5 w-3.5" />
-                {report.label} Persona
-              </div>
-              <h3 className="text-2xl font-black tracking-tight text-white sm:text-4xl">
-                {archetype.title}
-              </h3>
-              <p className="mx-auto mt-2 max-w-md text-xs text-white/75 sm:text-sm">
-                {archetype.tagline}
-              </p>
+          <motion.div
+            initial={{ opacity: 0, scale: 0.92 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ type: 'spring', stiffness: 260, damping: 22 }}
+            className="relative overflow-hidden rounded-2xl border border-white/15 bg-black/35 p-6 text-center backdrop-blur-md"
+          >
+            <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-2 border-[#FF7133] bg-black/40 p-1 shadow-xl shadow-[#FF7133]/30">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={avatarUrl}
+                alt={user?.name ?? 'Developer avatar'}
+                className="h-full w-full rounded-full object-cover"
+              />
+            </div>
 
-              <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-                {report.developerHighlights.mostUsedLanguage ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-medium text-white">
-                    <Terminal className="h-3 w-3 text-[#FF8957]" />
-                    {report.developerHighlights.mostUsedLanguage}
-                  </span>
-                ) : null}
+            <div
+              className={cn(
+                'mx-auto mb-3 inline-flex items-center gap-2 rounded-full bg-gradient-to-r px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-black shadow-lg',
+                archetype.accent,
+              )}
+            >
+              <Zap className="h-3.5 w-3.5" />
+              {report.label} Persona
+            </div>
+
+            <h3 className="text-2xl font-black tracking-tight text-white sm:text-4xl">
+              {archetype.title}
+            </h3>
+            <p className="mx-auto mt-2 max-w-md text-xs text-white/75 sm:text-sm">
+              {archetype.tagline}
+            </p>
+
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+              {report.developerHighlights.mostUsedLanguage ? (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-medium text-white">
-                  <Flame className="h-3 w-3 text-[#FF8957]" />
-                  {report.githubHighlights.longestStreakDays}d best streak
+                  <Terminal className="h-3 w-3 text-[#FF8957]" />
+                  {report.developerHighlights.mostUsedLanguage}
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-medium text-white">
-                  <TrendingUp className="h-3 w-3 text-[#35C98A]" />
-                  {report.githubHighlights.totalContributions} contributions
-                </span>
-              </div>
-            </motion.div>
-          </div>
+              ) : null}
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-medium text-white">
+                <Flame className="h-3 w-3 text-[#FF8957]" />
+                {report.githubHighlights.longestStreakDays}d best streak
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-medium text-white">
+                <GrowthBadge value={commitGrowth} />
+              </span>
+            </div>
+          </motion.div>
         ),
       },
     ],
-    [archetype, distractionPct, idlePct, productivePct, report],
+    [
+      archetype,
+      avatarUrl,
+      commitGrowth,
+      distractionPct,
+      idlePct,
+      maxRepoCommits,
+      productivePct,
+      report,
+      topRepos,
+      user,
+    ],
   );
 
   const goToSlide = useCallback(
@@ -535,7 +654,6 @@ export function WrappedStoryView({ report }: WrappedStoryViewProps) {
     [slide, slides.length],
   );
 
-  // Auto-advance Spotify Wrapped-style story progress timer
   useEffect(() => {
     if (!isPlaying) return;
     const stepMs = 50;
@@ -558,7 +676,6 @@ export function WrappedStoryView({ report }: WrappedStoryViewProps) {
     return () => window.clearInterval(timer);
   }, [isPlaying, slide, slides.length]);
 
-  // Keyboard navigation (Left / Right / Space)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
@@ -587,14 +704,9 @@ export function WrappedStoryView({ report }: WrappedStoryViewProps) {
           current.gradient,
         )}
       >
-        {/* Animated floating ambient aurora orbs */}
         <motion.div
           aria-hidden="true"
-          animate={{
-            x: [0, 28, -18, 0],
-            y: [0, -22, 16, 0],
-            scale: [1, 1.12, 0.94, 1],
-          }}
+          animate={{ x: [0, 28, -18, 0], y: [0, -22, 16, 0], scale: [1, 1.12, 0.94, 1] }}
           transition={{ duration: 11, repeat: Infinity, ease: 'easeInOut' }}
           className={cn(
             'pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full blur-[95px]',
@@ -603,11 +715,7 @@ export function WrappedStoryView({ report }: WrappedStoryViewProps) {
         />
         <motion.div
           aria-hidden="true"
-          animate={{
-            x: [0, -24, 20, 0],
-            y: [0, 18, -16, 0],
-            scale: [1, 0.92, 1.1, 1],
-          }}
+          animate={{ x: [0, -24, 20, 0], y: [0, 18, -16, 0], scale: [1, 0.92, 1.1, 1] }}
           transition={{ duration: 13, repeat: Infinity, ease: 'easeInOut' }}
           className={cn(
             'pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full blur-[95px]',
@@ -616,7 +724,7 @@ export function WrappedStoryView({ report }: WrappedStoryViewProps) {
         />
 
         <CardContent className="relative z-10 space-y-6 p-5 sm:p-8">
-          {/* Spotify Wrapped-style segmented story progress bar */}
+          {/* Segmented story progress bars */}
           <div className="flex items-center gap-1.5" role="tablist" aria-label="Wrapped slides">
             {slides.map((s, idx) => {
               const fill = idx < slide ? 100 : idx === slide ? progress : 0;
@@ -639,7 +747,7 @@ export function WrappedStoryView({ report }: WrappedStoryViewProps) {
             })}
           </div>
 
-          {/* Animated slide transition container */}
+          {/* Animated Slide */}
           <AnimatePresence mode="wait" custom={direction}>
             <motion.div
               key={current.id}
@@ -650,7 +758,7 @@ export function WrappedStoryView({ report }: WrappedStoryViewProps) {
               transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
               className="space-y-6"
             >
-              <div className="flex items-start justify-between gap-4">
+              <div className="flex items-center justify-between gap-4">
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge variant="default" className="bg-[#FF7133] text-white">
@@ -673,14 +781,9 @@ export function WrappedStoryView({ report }: WrappedStoryViewProps) {
                   </p>
                 </div>
 
-                <motion.div
-                  initial={{ rotate: -12, scale: 0.8, opacity: 0 }}
-                  animate={{ rotate: 0, scale: 1, opacity: 1 }}
-                  transition={{ type: 'spring', stiffness: 320, damping: 20 }}
-                  className="hidden shrink-0 rounded-2xl border border-white/15 bg-white/10 p-3.5 backdrop-blur-md sm:flex"
-                >
-                  {current.icon}
-                </motion.div>
+                <div className="hidden shrink-0 sm:block">
+                  <WrappedIllustration3D variant={current.illustration} />
+                </div>
               </div>
 
               {current.content}
@@ -765,17 +868,13 @@ export function WrappedStoryView({ report }: WrappedStoryViewProps) {
         </CardContent>
       </Card>
 
-      {/* Quick Glance Summary Strip below the animated deck */}
+      {/* Summary Strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <SummaryTile label="Persona" value={archetype.title} sub={report.label} />
         <SummaryTile
-          label="Persona"
-          value={archetype.title}
-          sub={report.label}
-        />
-        <SummaryTile
-          label="Top Language"
-          value={report.developerHighlights.mostUsedLanguage ?? '—'}
-          sub={report.developerHighlights.mostActiveRepository ?? 'Across repos'}
+          label="Top Repository"
+          value={report.developerHighlights.mostActiveRepository ?? '—'}
+          sub={report.developerHighlights.mostUsedLanguage ?? 'Across languages'}
         />
         <SummaryTile
           label="Most Used App"
@@ -788,6 +887,45 @@ export function WrappedStoryView({ report }: WrappedStoryViewProps) {
           sub={`${report.githubHighlights.reviewsCompleted} reviews completed`}
         />
       </div>
+
+      {/* Persistent Journey Timeline Card below the deck */}
+      {report.milestones.length > 0 ? (
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <CalendarClock className="h-4 w-4 text-primary" />
+              {report.label} Journey Timeline
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ol className="relative ml-2 space-y-4 border-l-2 border-primary/35 pl-6">
+              {report.milestones.map((m, idx) => (
+                <li key={`${m.title}-${idx}`} className="relative">
+                  <span className="absolute -left-[31px] top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full border-2 border-primary bg-card" />
+                  <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-center gap-2">
+                      <Cup className="h-3.5 w-3.5 shrink-0 text-primary" />
+                      <span className="text-sm font-medium text-foreground">{m.title}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Badge variant="outline" className="text-[10px] uppercase">
+                        {m.source}
+                      </Badge>
+                      <span className="font-mono text-xs text-muted-foreground">
+                        {new Date(m.date).toLocaleDateString(undefined, {
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric',
+                        })}
+                      </span>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </CardContent>
+        </Card>
+      ) : null}
     </div>
   );
 }
@@ -796,12 +934,12 @@ function AnimatedStatCard({
   label,
   value,
   index,
-  highlight = false,
+  tone = 'default',
 }: {
   label: string;
   value: ReactNode;
   index: number;
-  highlight?: boolean;
+  tone?: 'default' | 'positive' | 'negative' | 'neutral';
 }) {
   return (
     <motion.div
@@ -815,7 +953,9 @@ function AnimatedStatCard({
       whileHover={{ y: -2, scale: 1.015 }}
       className={cn(
         'rounded-xl border border-white/12 bg-black/30 p-3.5 backdrop-blur-md transition-colors hover:border-white/25 sm:p-4',
-        highlight && 'border-[#35C98A]/35 bg-[#35C98A]/10',
+        tone === 'positive' && 'border-[#35C98A]/35 bg-[#35C98A]/10',
+        tone === 'negative' && 'border-[#F06464]/35 bg-[#F06464]/10',
+        tone === 'neutral' && 'border-[#60A5FA]/30 bg-[#60A5FA]/10',
       )}
     >
       <p className="text-[10px] font-semibold uppercase tracking-wider text-white/60 sm:text-[11px]">
