@@ -68,7 +68,7 @@ export default function MonthlyWrappedPage() {
     <div className="w-full space-y-6">
       <PageHeader
         title="Monthly Wrapped"
-        description="Interactive Spotify Wrapped-style monthly story combining GitHub contributions, desktop productivity, and developer milestones."
+        description="Interactive monthly developer story combining GitHub contributions, desktop productivity, and engineering milestones."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button
