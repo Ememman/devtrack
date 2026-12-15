@@ -26,11 +26,10 @@ export const authService = {
   },
 
   async logout(): Promise<void> {
-    const refreshToken = authStorage.getRefreshToken();
     try {
       await apiRequest<{ loggedOut: boolean }>('/auth/logout', {
         method: 'POST',
-        body: refreshToken ? { refreshToken } : {},
+        body: {},
       });
     } finally {
       authStorage.clear();

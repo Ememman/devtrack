@@ -8,6 +8,7 @@ import {
   Query,
   Req,
   Res,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Throttle } from '@nestjs/throttler';
@@ -16,6 +17,13 @@ import { randomBytes } from 'crypto';
 import type { Request, Response } from 'express';
 import { AuthService } from './auth.service';
 import type { AuthenticatedUser } from './auth.types';
+import {
+  assertValidCsrf,
+  CSRF_TOKEN_COOKIE,
+  CSRF_TOKEN_HEADER,
+  generateCsrfToken,
+  REFRESH_TOKEN_COOKIE,
+} from './csrf.util';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { Public } from './decorators/public.decorator';
 import { LoginDto } from './dto/login.dto';
@@ -57,53 +65,148 @@ export class AuthController {
     return state;
   }
 
+  private setSessionCookies(res: Response, refreshToken: string): void {
+    const secure = this.isProduction();
+    const maxAge = 7 * 24 * 60 * 60 * 1000;
+    const apiPrefix = this.configService.get<string>('API_PREFIX', 'api/v1');
+
+    res.cookie(REFRESH_TOKEN_COOKIE, refreshToken, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure,
+      path: `/${apiPrefix}/auth`,
+      maxAge,
+    });
+
+    // Double-submit CSRF cookie (readable by same-origin JS, echoed in X-CSRF-Token)
+    res.cookie(CSRF_TOKEN_COOKIE, generateCsrfToken(), {
+      httpOnly: false,
+      sameSite: 'lax',
+      secure,
+      path: '/',
+      maxAge,
+    });
+  }
+
+  private clearSessionCookies(res: Response): void {
+    const secure = this.isProduction();
+    const apiPrefix = this.configService.get<string>('API_PREFIX', 'api/v1');
+
+    res.clearCookie(REFRESH_TOKEN_COOKIE, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure,
+      path: `/${apiPrefix}/auth`,
+    });
+    res.clearCookie(CSRF_TOKEN_COOKIE, {
+      httpOnly: false,
+      sameSite: 'lax',
+      secure,
+      path: '/',
+    });
+  }
+
+  private getHeaderCsrf(req: Request): string | undefined {
+    const raw = req.headers[CSRF_TOKEN_HEADER];
+    return Array.isArray(raw) ? raw[0] : raw;
+  }
+
   @Public()
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('register')
-  register(@Body() dto: RegisterDto, @Req() req: Request) {
-    return this.authService.register(dto, {
+  async register(
+    @Body() dto: RegisterDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.authService.register(dto, {
       userAgent: req.headers['user-agent'],
       ipAddress: req.ip,
     });
+    this.setSessionCookies(res, result.tokens.refreshToken);
+    return result;
   }
 
   @Public()
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  login(@Body() dto: LoginDto, @Req() req: Request) {
-    return this.authService.login(dto, {
+  async login(
+    @Body() dto: LoginDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.authService.login(dto, {
       userAgent: req.headers['user-agent'],
       ipAddress: req.ip,
     });
+    this.setSessionCookies(res, result.tokens.refreshToken);
+    return result;
   }
 
   @Public()
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
-  refresh(@Body() dto: RefreshTokenDto, @Req() req: Request) {
-    return this.authService.refresh(dto.refreshToken, {
+  async refresh(
+    @Body() dto: RefreshTokenDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const cookies = (req.cookies ?? {}) as Record<string, string | undefined>;
+    const cookieRefresh = cookies[REFRESH_TOKEN_COOKIE];
+    let token = dto.refreshToken;
+
+    if (!token && cookieRefresh) {
+      assertValidCsrf(cookies[CSRF_TOKEN_COOKIE], this.getHeaderCsrf(req));
+      token = cookieRefresh;
+    }
+
+    if (!token) {
+      throw new UnauthorizedException('Missing refresh token');
+    }
+
+    const result = await this.authService.refresh(token, {
       userAgent: req.headers['user-agent'],
       ipAddress: req.ip,
     });
+    this.setSessionCookies(res, result.tokens.refreshToken);
+    return result;
   }
 
   @Public()
   @Throttle({ default: { limit: 15, ttl: 60_000 } })
   @Post('oauth/exchange')
   @HttpCode(HttpStatus.OK)
-  exchangeOAuthCode(@Body() dto: OAuthExchangeDto) {
-    return this.authService.consumeOAuthExchangeCode(dto.code);
+  exchangeOAuthCode(
+    @Body() dto: OAuthExchangeDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = this.authService.consumeOAuthExchangeCode(dto.code);
+    this.setSessionCookies(res, result.tokens.refreshToken);
+    return result;
   }
 
   @Post('logout')
   @HttpCode(HttpStatus.OK)
-  logout(
+  async logout(
     @CurrentUser() currentUser: AuthenticatedUser,
     @Body() dto: LogoutDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
   ) {
-    return this.authService.logout(currentUser.userId, dto.refreshToken);
+    const cookies = (req.cookies ?? {}) as Record<string, string | undefined>;
+    const cookieRefresh = cookies[REFRESH_TOKEN_COOKIE];
+    if (cookieRefresh && !dto.refreshToken) {
+      assertValidCsrf(cookies[CSRF_TOKEN_COOKIE], this.getHeaderCsrf(req));
+    }
+
+    const result = await this.authService.logout(
+      currentUser.userId,
+      dto.refreshToken ?? cookieRefresh,
+    );
+    this.clearSessionCookies(res);
+    return result;
   }
 
   @Get('me')
