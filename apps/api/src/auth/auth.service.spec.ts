@@ -14,6 +14,7 @@ describe('AuthService', () => {
     createUserWithPreferences: vi.fn(),
     markLastLogin: vi.fn(),
     toUserProfile: vi.fn(),
+    updateSecurityFields: vi.fn(),
   };
 
   const mockJwtService = {
@@ -122,5 +123,52 @@ describe('AuthService', () => {
         password: 'wrong-password',
       }),
     ).rejects.toThrow(UnauthorizedException);
+  });
+
+  it('blocks login when account is temporarily locked out', async () => {
+    mockUsersService.findByEmailWithPassword.mockResolvedValue({
+      _id: new Types.ObjectId(),
+      email: 'dev@example.com',
+      username: 'testdev',
+      passwordHash: 'scrypt$16384$8$1$aa$bb',
+      isActive: true,
+      lockoutUntil: new Date(Date.now() + 10 * 60_000),
+    });
+
+    await expect(
+      authService.login({
+        email: 'dev@example.com',
+        password: 'any-password',
+      }),
+    ).rejects.toThrow(/temporarily locked/i);
+  });
+
+  it('revokes entire session family when an already-revoked refresh token is reused', async () => {
+    const userId = new Types.ObjectId();
+    mockJwtService.verifyAsync.mockResolvedValue({
+      sub: userId.toString(),
+      email: 'dev@example.com',
+      username: 'testdev',
+      type: 'refresh',
+    });
+    mockSessionModel.findOne.mockReturnValue({
+      exec: vi.fn().mockResolvedValue({
+        userId,
+        familyId: 'family-compromised-1',
+        revokedAt: new Date(Date.now() - 60_000),
+        expiresAt: new Date(Date.now() + 60_000),
+      }),
+    });
+    mockSessionModel.updateMany.mockReturnValue({
+      exec: vi.fn().mockResolvedValue({ modifiedCount: 2 }),
+    });
+
+    await expect(authService.refresh('replayed-refresh-token')).rejects.toThrow(
+      /reuse detected/i,
+    );
+    expect(mockSessionModel.updateMany).toHaveBeenCalledWith(
+      { userId, familyId: 'family-compromised-1', revokedAt: null },
+      expect.objectContaining({ $set: expect.objectContaining({ revokedAt: expect.any(Date) }) }),
+    );
   });
 });

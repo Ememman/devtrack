@@ -1,9 +1,11 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
+  Param,
   Post,
   Query,
   Req,
@@ -12,7 +14,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Throttle } from '@nestjs/throttler';
-import { IsString, MinLength } from 'class-validator';
+import { IsEmail, IsString, MaxLength, MinLength } from 'class-validator';
 import { randomBytes } from 'crypto';
 import type { Request, Response } from 'express';
 import { AuthService } from './auth.service';
@@ -34,6 +36,35 @@ import { RegisterDto } from './dto/register.dto';
 class OAuthExchangeDto {
   @IsString()
   @MinLength(16)
+  code!: string;
+}
+
+class TokenOnlyDto {
+  @IsString()
+  @MinLength(16)
+  token!: string;
+}
+
+class PasswordResetRequestDto {
+  @IsEmail()
+  email!: string;
+}
+
+class PasswordResetConfirmDto {
+  @IsString()
+  @MinLength(16)
+  token!: string;
+
+  @IsString()
+  @MinLength(8)
+  @MaxLength(128)
+  newPassword!: string;
+}
+
+class TotpCodeDto {
+  @IsString()
+  @MinLength(6)
+  @MaxLength(16)
   code!: string;
 }
 
@@ -212,6 +243,98 @@ export class AuthController {
   @Get('me')
   me(@CurrentUser() currentUser: AuthenticatedUser) {
     return this.authService.getCurrentProfile(currentUser.userId);
+  }
+
+  // --- Email Verification ---
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Post('verify-email/request')
+  @HttpCode(HttpStatus.OK)
+  requestEmailVerification(@CurrentUser() currentUser: AuthenticatedUser) {
+    return this.authService.requestEmailVerification(currentUser.userId);
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post('verify-email/confirm')
+  @HttpCode(HttpStatus.OK)
+  confirmEmailVerification(@Body() dto: TokenOnlyDto) {
+    return this.authService.confirmEmailVerification(dto.token);
+  }
+
+  // --- Password Reset ---
+  @Public()
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Post('password-reset/request')
+  @HttpCode(HttpStatus.OK)
+  requestPasswordReset(@Body() dto: PasswordResetRequestDto) {
+    return this.authService.requestPasswordReset(dto.email);
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Post('password-reset/confirm')
+  @HttpCode(HttpStatus.OK)
+  confirmPasswordReset(@Body() dto: PasswordResetConfirmDto) {
+    return this.authService.confirmPasswordReset(dto.token, dto.newPassword);
+  }
+
+  // --- TOTP 2FA ---
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post('2fa/setup')
+  @HttpCode(HttpStatus.OK)
+  setupTotp(@CurrentUser() currentUser: AuthenticatedUser) {
+    return this.authService.setupTotp(currentUser.userId);
+  }
+
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post('2fa/enable')
+  @HttpCode(HttpStatus.OK)
+  enableTotp(
+    @CurrentUser() currentUser: AuthenticatedUser,
+    @Body() dto: TotpCodeDto,
+  ) {
+    return this.authService.enableTotp(currentUser.userId, dto.code);
+  }
+
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post('2fa/disable')
+  @HttpCode(HttpStatus.OK)
+  disableTotp(
+    @CurrentUser() currentUser: AuthenticatedUser,
+    @Body() dto: TotpCodeDto,
+  ) {
+    return this.authService.disableTotp(currentUser.userId, dto.code);
+  }
+
+  // --- Active Sessions Management ---
+  @Get('sessions')
+  listSessions(@CurrentUser() currentUser: AuthenticatedUser, @Req() req: Request) {
+    const cookies = (req.cookies ?? {}) as Record<string, string | undefined>;
+    return this.authService.listActiveSessions(
+      currentUser.userId,
+      cookies[REFRESH_TOKEN_COOKIE],
+    );
+  }
+
+  @Delete('sessions/:id')
+  revokeSession(
+    @CurrentUser() currentUser: AuthenticatedUser,
+    @Param('id') id: string,
+  ) {
+    return this.authService.revokeSessionById(currentUser.userId, id);
+  }
+
+  @Post('sessions/revoke-others')
+  @HttpCode(HttpStatus.OK)
+  revokeOtherSessions(
+    @CurrentUser() currentUser: AuthenticatedUser,
+    @Req() req: Request,
+  ) {
+    const cookies = (req.cookies ?? {}) as Record<string, string | undefined>;
+    return this.authService.revokeOtherSessions(
+      currentUser.userId,
+      cookies[REFRESH_TOKEN_COOKIE],
+    );
   }
 
   // --- Google OAuth 2.0 (CSRF state protected + one-time exchange code) ---

@@ -4,7 +4,7 @@ import { loginSchema, type LoginInput } from '@devtrack/validation';
 import { CircleExclamation } from '@gravity-ui/icons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, Loader2, Lock, Mail } from 'lucide-react';
+import { ArrowRight, Loader2, Lock, Mail, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
@@ -31,6 +31,8 @@ function LoginFormContent() {
   const { login } = useAuth();
   const toast = useToast();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [needs2fa, setNeeds2fa] = useState(false);
+  const [totpCode, setTotpCode] = useState('');
 
   useEffect(() => {
     const oauthErr = searchParams.get('error');
@@ -49,10 +51,15 @@ function LoginFormContent() {
   const onSubmit = async (values: LoginInput) => {
     setServerError(null);
     try {
-      await login(values);
+      await login({ ...values, totpCode: needs2fa ? totpCode.trim() : undefined });
       toast.success('Welcome back!', 'Signed in to your DevTrack workspace.');
       router.replace('/dashboard');
     } catch (error) {
+      if (error instanceof ApiClientError && error.message === '2FA_REQUIRED') {
+        setNeeds2fa(true);
+        toast.info('Two-factor authentication', 'Enter your 6-digit authenticator or recovery code.');
+        return;
+      }
       const msg =
         error instanceof ApiClientError
           ? error.message
@@ -135,6 +142,19 @@ function LoginFormContent() {
                 error={errors.password?.message}
                 {...register('password')}
               />
+
+              {needs2fa ? (
+                <FloatingInput
+                  id="totpCode"
+                  type="text"
+                  label="Authenticator or Recovery Code"
+                  requiredMark
+                  autoComplete="one-time-code"
+                  value={totpCode}
+                  onChange={(e) => setTotpCode(e.target.value)}
+                  leftIcon={<ShieldCheck className="h-4 w-4" />}
+                />
+              ) : null}
             </div>
           </CardContent>
 
