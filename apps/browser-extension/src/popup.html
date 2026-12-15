@@ -85,6 +85,15 @@
       <h1>Dev<span style="color: var(--primary)">Track</span> Browser</h1>
     </div>
     <p>Tracks only active foreground tabs on authorized domains. Incognito is never tracked.</p>
+    <div style="border: 1px solid var(--border); border-radius: 8px; padding: 8px; margin-bottom: 10px; background: var(--surface);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <strong style="font-size:11px;">Companion Pairing</strong>
+        <span id="bridgeStatus" style="font-size:10px; font-weight:600;">Checking...</span>
+      </div>
+      <input id="bridgeSecretInput" type="password" placeholder="dt_br_... (from Electron Companion)" />
+      <button id="pairBtn" class="secondary" style="margin-bottom:4px;">Save &amp; Verify Pairing</button>
+      <div id="extIdText" style="font-size:10px; color: var(--muted); word-break: break-all;"></div>
+    </div>
     <button id="toggleBtn" class="secondary">Pause Tracking</button>
     <input id="domainInput" placeholder="Add domain (e.g., reddit.com)" />
     <button id="addBtn">Add Authorized Domain</button>

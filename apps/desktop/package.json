@@ -9,6 +9,7 @@
     "dev": "pnpm build && electron .",
     "start": "electron .",
     "package:win": "pnpm build && npx --yes electron-builder --win",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\""
   },
@@ -37,12 +38,14 @@
   },
   "dependencies": {
     "@devtrack/shared-types": "workspace:*",
-    "@devtrack/shared-utils": "workspace:*"
+    "@devtrack/shared-utils": "workspace:*",
+    "@devtrack/validation": "workspace:*"
   },
   "devDependencies": {
     "@devtrack/config": "workspace:*",
     "@types/node": "^22.13.10",
     "electron": "^35.0.0",
-    "typescript": "^5.7.3"
+    "typescript": "^5.7.3",
+    "vitest": "^3.0.9"
   }
 }

@@ -131,6 +131,9 @@ importers:
       '@devtrack/shared-utils':
         specifier: workspace:*
         version: link:../../packages/shared-utils
+      '@devtrack/validation':
+        specifier: workspace:*
+        version: link:../../packages/validation
     devDependencies:
       '@devtrack/config':
         specifier: workspace:*
@@ -144,6 +147,9 @@ importers:
       typescript:
         specifier: ^5.7.3
         version: 5.9.3
+      vitest:
+        specifier: ^3.0.9
+        version: 3.2.7(@types/node@22.20.7)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)
 
   apps/web:
     dependencies:

@@ -1,3 +1,5 @@
+export {};
+
 const DEFAULT_AUTHORIZED_DOMAINS = [
   'facebook.com',
   'www.facebook.com',
@@ -9,14 +11,26 @@ const DEFAULT_AUTHORIZED_DOMAINS = [
 ];
 
 const COMPANION_BRIDGE_URL = 'http://127.0.0.1:47891/browser-event';
+const BRIDGE_SECRET_HEADER = 'X-DevTrack-Bridge-Secret';
 
-async function getSettings(): Promise<{ paused: boolean; domains: string[] }> {
-  const stored = await chrome.storage.sync.get(['paused', 'domains']);
+async function getSettings(): Promise<{
+  paused: boolean;
+  domains: string[];
+  bridgeSecret: string;
+}> {
+  const [syncStored, localStored] = await Promise.all([
+    chrome.storage.sync.get(['paused', 'domains']),
+    chrome.storage.local.get(['bridgeSecret']),
+  ]);
   return {
-    paused: Boolean(stored.paused),
-    domains: Array.isArray(stored.domains)
-      ? (stored.domains as string[])
+    paused: Boolean(syncStored.paused),
+    domains: Array.isArray(syncStored.domains)
+      ? (syncStored.domains as string[])
       : DEFAULT_AUTHORIZED_DOMAINS,
+    bridgeSecret:
+      typeof localStored.bridgeSecret === 'string'
+        ? localStored.bridgeSecret.trim()
+        : '',
   };
 }
 
@@ -29,8 +43,8 @@ function isDomainAuthorized(hostname: string, allowed: string[]): boolean {
 }
 
 async function reportActiveTab(): Promise<void> {
-  const { paused, domains } = await getSettings();
-  if (paused) return;
+  const { paused, domains, bridgeSecret } = await getSettings();
+  if (paused || !bridgeSecret) return;
 
   const idleState = await chrome.idle.queryState(300);
   if (idleState !== 'active') return;
@@ -54,11 +68,14 @@ async function reportActiveTab(): Promise<void> {
   try {
     await fetch(COMPANION_BRIDGE_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        [BRIDGE_SECRET_HEADER]: bridgeSecret,
+      },
       body: JSON.stringify({ domain: hostname, browserName }),
     });
   } catch {
-    // Desktop companion may be offline; fail silently without throwing
+    // Desktop companion may be offline or unpaired; fail silently without throwing
   }
 }
 
