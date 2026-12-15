@@ -4,11 +4,23 @@ import type { HealthStatus } from '@devtrack/shared-types';
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, RefreshCw, WifiOff, X } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { apiRequest } from '@/lib/api-client';
 
 export function SystemStatusBanner() {
   const [dismissedKey, setDismissedKey] = useState<string | null>(null);
+  const [browserOffline, setBrowserOffline] = useState(false);
+
+  useEffect(() => {
+    const syncOnline = () => setBrowserOffline(!navigator.onLine);
+    syncOnline();
+    window.addEventListener('online', syncOnline);
+    window.addEventListener('offline', syncOnline);
+    return () => {
+      window.removeEventListener('online', syncOnline);
+      window.removeEventListener('offline', syncOnline);
+    };
+  }, []);
 
   const { data, isError, isFetching, refetch } = useQuery({
     queryKey: ['system-health'],
@@ -17,6 +29,23 @@ export function SystemStatusBanner() {
     retry: 1,
     staleTime: 60_000,
   });
+
+  if (browserOffline) {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        className="flex flex-wrap items-center justify-between gap-2 border-b border-[color:var(--warning)]/35 bg-[color:var(--warning)]/12 px-4 py-2 text-xs text-foreground"
+      >
+        <div className="flex items-center gap-2">
+          <WifiOff className="h-3.5 w-3.5 shrink-0 text-[color:var(--warning)]" />
+          <span>
+            <strong>You are offline.</strong> Cached views remain visible; changes will sync once connectivity returns.
+          </span>
+        </div>
+      </div>
+    );
+  }
 
   if (isError) {
     return (
