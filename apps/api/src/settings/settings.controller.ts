@@ -1,8 +1,10 @@
-import { Body, Controller, Delete, Get, Patch } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
+import { BadRequestException, Body, Controller, Delete, Get, Patch, Res } from '@nestjs/common';
+import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { IsBoolean, IsNumber, IsOptional, IsString, MaxLength } from 'class-validator';
-import { Model, Types } from 'mongoose';
+import type { Response } from 'express';
+import { Connection, Model, Types } from 'mongoose';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { CSRF_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE } from '../auth/csrf.util';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import {
   ActivitySegment,
@@ -53,6 +55,7 @@ class UpdateSettingsDto {
 @Controller('settings')
 export class SettingsController {
   constructor(
+    @InjectConnection() private readonly connection: Connection,
     @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
     @InjectModel(UserPreference.name)
     private readonly prefModel: Model<UserPreferenceDocument>,
@@ -141,17 +144,40 @@ export class SettingsController {
   }
 
   @Delete('account')
-  async deleteAccount(@CurrentUser() user: AuthenticatedUser) {
+  async deleteAccount(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() body: { confirmation?: string },
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    if (body?.confirmation && body.confirmation !== 'DELETE') {
+      throw new BadRequestException('Type DELETE to confirm permanent account deletion');
+    }
     const userObjId = new Types.ObjectId(user.userId);
+
+    // Cascade hard-delete across EVERY registered Mongoose model containing a userId field
+    const cascadeOps = Object.values(this.connection.models)
+      .filter((model) => Boolean(model.schema.path('userId')))
+      .map((model) => model.deleteMany({ userId: userObjId }).exec());
+
     await Promise.all([
-      this.sessionModel.deleteMany({ userId: userObjId }),
-      this.prefModel.deleteMany({ userId: userObjId }),
-      this.segmentModel.deleteMany({ userId: userObjId }),
-      this.projectModel.deleteMany({ userId: userObjId }),
-      this.journalModel.deleteMany({ userId: userObjId }),
-      this.goalModel.deleteMany({ userId: userObjId }),
-      this.userModel.deleteOne({ _id: userObjId }),
+      ...cascadeOps,
+      this.userModel.deleteOne({ _id: userObjId }).exec(),
     ]);
-    return { deleted: true };
+
+    const secure = process.env.NODE_ENV === 'production';
+    res.clearCookie(REFRESH_TOKEN_COOKIE, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure,
+      path: '/api/v1/auth',
+    });
+    res.clearCookie(CSRF_TOKEN_COOKIE, {
+      httpOnly: false,
+      sameSite: 'lax',
+      secure,
+      path: '/',
+    });
+
+    return { deleted: true, collectionsCleared: cascadeOps.length + 1 };
   }
 }

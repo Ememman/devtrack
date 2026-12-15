@@ -349,4 +349,9 @@ export const devtrackService = {
   updateSettings: (body: Record<string, unknown>) =>
     apiRequest('/settings', { method: 'PATCH', body }),
   exportData: () => apiRequest<Record<string, unknown>>('/settings/export'),
+  deleteAccount: () =>
+    apiRequest<{ deleted: true; collectionsCleared: number }>('/settings/account', {
+      method: 'DELETE',
+      body: { confirmation: 'DELETE' },
+    }),
 };
