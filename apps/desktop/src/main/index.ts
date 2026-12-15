@@ -173,7 +173,7 @@ if (gotSingleInstanceLock) {
       return engine?.getState();
     });
 
-    ipcMain.handle('tracker:sync-now', () => engine?.syncNow());
+    ipcMain.handle('tracker:sync-now', () => engine?.syncNow(true));
 
     ipcMain.handle('bridge:get-pairing', () => ({
       bridgeSecret: currentConfig?.bridgeSecret ?? '',

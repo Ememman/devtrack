@@ -447,7 +447,11 @@ export class DesktopTrackingService {
       completedAt: new Date(),
     });
 
-    return { received: segments.length, inserted };
+    return {
+      received: segments.length,
+      inserted,
+      serverTime: new Date().toISOString(),
+    };
   }
 
   async deleteActivityHistory(userId: string) {

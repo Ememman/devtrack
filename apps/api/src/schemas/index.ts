@@ -1,5 +1,6 @@
 export * from './user.schema';
 export * from './session.schema';
+export * from './sync-lock.schema';
 export * from './user-preference.schema';
 export * from './github.schemas';
 export * from './audit-log.schema';
