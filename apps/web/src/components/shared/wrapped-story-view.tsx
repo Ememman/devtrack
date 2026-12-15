@@ -11,6 +11,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   CalendarClock,
   ChartNoAxesCombined,
+  Download,
+  EyeOff,
   Flame,
   FolderGit2,
   Lock,
@@ -29,6 +31,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/hooks/use-auth';
 import { resolveUserAvatar } from '@/lib/avatar';
+import { downloadWrappedPngCard } from '@/lib/wrapped-card-export';
 import { cn } from '@/lib/utils';
 
 interface WrappedStoryViewProps {
@@ -166,6 +169,7 @@ export function WrappedStoryView({ report }: WrappedStoryViewProps) {
   const [direction, setDirection] = useState(1);
   const [isPlaying, setIsPlaying] = useState(true);
   const [progress, setProgress] = useState(0);
+  const [maskPrivateRepos, setMaskPrivateRepos] = useState(false);
 
   const avatarUrl = resolveUserAvatar(user?.avatarUrl, user?.username ?? 'devtrack');
   const archetype = useMemo(() => getDeveloperArchetype(report), [report]);
@@ -830,7 +834,35 @@ export function WrappedStoryView({ report }: WrappedStoryViewProps) {
               </span>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className={cn(
+                  'border-white/20 bg-white/5 text-[#F5F5F5] hover:bg-white/15',
+                  maskPrivateRepos && 'border-primary/60 bg-primary/20 text-white',
+                )}
+                onClick={() => setMaskPrivateRepos((v) => !v)}
+              >
+                <EyeOff className="h-3.5 w-3.5" />
+                {maskPrivateRepos ? 'Private Masked' : 'Mask Private'}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="border-white/20 bg-white/5 text-[#F5F5F5] hover:bg-white/15"
+                onClick={() =>
+                  downloadWrappedPngCard(report, {
+                    username: user?.username,
+                    maskPrivateRepos,
+                  })
+                }
+              >
+                <Download className="h-3.5 w-3.5" />
+                PNG Card
+              </Button>
               <Button
                 type="button"
                 variant="outline"

@@ -3,7 +3,7 @@
 import type { TotpSetupResponse } from '@devtrack/shared-types';
 import { ShieldCheck } from '@gravity-ui/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Copy, KeyRound, Laptop, LogOut } from 'lucide-react';
+import { Copy, History, KeyRound, Laptop, LogOut } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/providers/toast-provider';
 import { authService } from '@/services/auth.service';
+import { devtrackService } from '@/services/devtrack.service';
 
 export function SecuritySessionsCard() {
   const queryClient = useQueryClient();
@@ -22,10 +23,47 @@ export function SecuritySessionsCard() {
   const [totpCode, setTotpCode] = useState('');
   const [disableCode, setDisableCode] = useState('');
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
+  const [newKeyName, setNewKeyName] = useState('');
+  const [createdKeySecret, setCreatedKeySecret] = useState<string | null>(null);
 
   const { data: sessions } = useQuery({
     queryKey: ['auth', 'sessions'],
     queryFn: () => authService.listSessions(),
+  });
+
+  const { data: apiKeys } = useQuery({
+    queryKey: ['settings', 'api-keys'],
+    queryFn: () => devtrackService.listApiKeys(),
+  });
+
+  const createKey = useMutation({
+    mutationFn: () =>
+      devtrackService.createApiKey({
+        name: newKeyName.trim(),
+        scopes: ['read:stats', 'read:activity'],
+      }),
+    onSuccess: (res) => {
+      setNewKeyName('');
+      setCreatedKeySecret(res.secret);
+      void queryClient.invalidateQueries({ queryKey: ['settings', 'api-keys'] });
+      void queryClient.invalidateQueries({ queryKey: ['audit', 'logs'] });
+      toast.success('API key created', 'Copy the secret now — it will not be shown again.');
+    },
+    onError: () => toast.error('Creation failed', 'Could not create personal API key.'),
+  });
+
+  const revokeKey = useMutation({
+    mutationFn: (id: string) => devtrackService.revokeApiKey(id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['settings', 'api-keys'] });
+      void queryClient.invalidateQueries({ queryKey: ['audit', 'logs'] });
+      toast.info('API key revoked', 'The key can no longer authenticate.');
+    },
+  });
+
+  const { data: auditLogs } = useQuery({
+    queryKey: ['audit', 'logs'],
+    queryFn: () => devtrackService.listAuditLogs(20),
   });
 
   const startSetup = useMutation({
@@ -261,6 +299,110 @@ export function SecuritySessionsCard() {
                       Revoke
                     </Button>
                   ) : null}
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Personal Scoped API Keys */}
+        <div className="space-y-2.5">
+          <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+            <KeyRound className="h-4 w-4 text-primary" />
+            Personal Scoped API Keys ({(apiKeys ?? []).length})
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Input
+              value={newKeyName}
+              onChange={(e) => setNewKeyName(e.target.value)}
+              placeholder="Key label (e.g. Portfolio Widget, CLI Script)"
+              className="sm:max-w-xs"
+            />
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={!newKeyName.trim() || createKey.isPending}
+              onClick={() => createKey.mutate()}
+            >
+              Generate Scoped Key
+            </Button>
+          </div>
+          {createdKeySecret && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/40 bg-primary/10 p-2.5 text-xs">
+              <code className="break-all font-mono text-[11px] text-foreground">
+                {createdKeySecret}
+              </code>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  void navigator.clipboard.writeText(createdKeySecret);
+                  toast.success('Copied', 'API key copied to clipboard.');
+                }}
+              >
+                <Copy className="h-3.5 w-3.5" /> Copy Once
+              </Button>
+            </div>
+          )}
+          {(apiKeys ?? []).length > 0 && (
+            <div className="divide-y divide-border rounded-xl border border-border text-xs">
+              {(apiKeys ?? []).map((k) => (
+                <div
+                  key={k.id}
+                  className="flex flex-wrap items-center justify-between gap-2 px-3 py-2"
+                >
+                  <div className="min-w-0">
+                    <span className="font-medium text-foreground">{k.name}</span>
+                    <span className="ml-2 font-mono text-[11px] text-muted-foreground">
+                      {k.prefix}…
+                    </span>
+                    <span className="ml-2 text-[10px] text-muted-foreground">
+                      ({k.scopes.join(', ')})
+                    </span>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    className="text-[color:var(--danger)] hover:bg-[color:var(--danger)]/10 hover:text-[color:var(--danger)]"
+                    onClick={() => revokeKey.mutate(k.id)}
+                  >
+                    Revoke
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Security Audit Log Viewer */}
+        <div className="space-y-2.5">
+          <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+            <History className="h-4 w-4 text-primary" />
+            Recent Security Audit Log ({(auditLogs ?? []).length})
+          </div>
+          <div className="max-h-56 divide-y divide-border overflow-y-auto rounded-xl border border-border text-xs">
+            {(auditLogs ?? []).length === 0 ? (
+              <p className="p-4 text-muted-foreground">No security events recorded yet.</p>
+            ) : (
+              (auditLogs ?? []).map((log) => (
+                <div
+                  key={log.id}
+                  className="flex flex-col gap-1 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline" className="font-mono text-[10px]">
+                      {log.action}
+                    </Badge>
+                    <span className="font-mono text-[11px] text-muted-foreground">
+                      IP: {log.ipAddress}
+                    </span>
+                  </div>
+                  <span className="font-mono text-[10px] text-muted-foreground">
+                    {new Date(log.createdAt).toLocaleString()}
+                  </span>
                 </div>
               ))
             )}

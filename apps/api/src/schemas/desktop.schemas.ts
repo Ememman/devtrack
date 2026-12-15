@@ -169,10 +169,20 @@ export class ActivitySegment {
 
   @Prop({ required: true })
   durationSeconds!: number;
+
+  @Prop({ type: Types.ObjectId, required: false, default: null })
+  projectId?: Types.ObjectId | null;
+
+  @Prop({ default: false })
+  isManual!: boolean;
 }
 export const ActivitySegmentSchema = SchemaFactory.createForClass(ActivitySegment);
 ActivitySegmentSchema.index({ userId: 1, segmentId: 1 }, { unique: true });
 ActivitySegmentSchema.index({ userId: 1, startedAt: -1 });
+ActivitySegmentSchema.index({ userId: 1, classification: 1, startedAt: -1 });
+ActivitySegmentSchema.index({ userId: 1, appName: 1, startedAt: -1 });
+ActivitySegmentSchema.index({ userId: 1, domain: 1, startedAt: -1 });
+ActivitySegmentSchema.index({ userId: 1, projectId: 1, startedAt: -1 });
 
 // --- browsersessions ---
 export type BrowserSessionDocument = HydratedDocument<BrowserSession>;

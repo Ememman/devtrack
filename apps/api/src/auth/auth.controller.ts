@@ -17,6 +17,7 @@ import { Throttle } from '@nestjs/throttler';
 import { IsEmail, IsString, MaxLength, MinLength } from 'class-validator';
 import { randomBytes } from 'crypto';
 import type { Request, Response } from 'express';
+import { AuditService } from '../audit/audit.service';
 import { AuthService } from './auth.service';
 import type { AuthenticatedUser } from './auth.types';
 import {
@@ -75,6 +76,7 @@ export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly configService: ConfigService,
+    private readonly auditService: AuditService,
   ) {}
 
   private getFrontendUrl(): string {
@@ -172,6 +174,13 @@ export class AuthController {
       ipAddress: req.ip,
     });
     this.setSessionCookies(res, result.tokens.refreshToken);
+    void this.auditService.record({
+      userId: result.user.id,
+      action: 'auth.login',
+      ipAddress: req.ip,
+      userAgent: req.headers['user-agent'],
+      metadata: { method: 'password', totpUsed: Boolean(dto.totpCode) },
+    });
     return result;
   }
 
@@ -289,21 +298,37 @@ export class AuthController {
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('2fa/enable')
   @HttpCode(HttpStatus.OK)
-  enableTotp(
+  async enableTotp(
     @CurrentUser() currentUser: AuthenticatedUser,
     @Body() dto: TotpCodeDto,
+    @Req() req: Request,
   ) {
-    return this.authService.enableTotp(currentUser.userId, dto.code);
+    const res = await this.authService.enableTotp(currentUser.userId, dto.code);
+    void this.auditService.record({
+      userId: currentUser.userId,
+      action: 'auth.2fa_enabled',
+      ipAddress: req.ip,
+      userAgent: req.headers['user-agent'],
+    });
+    return res;
   }
 
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('2fa/disable')
   @HttpCode(HttpStatus.OK)
-  disableTotp(
+  async disableTotp(
     @CurrentUser() currentUser: AuthenticatedUser,
     @Body() dto: TotpCodeDto,
+    @Req() req: Request,
   ) {
-    return this.authService.disableTotp(currentUser.userId, dto.code);
+    const res = await this.authService.disableTotp(currentUser.userId, dto.code);
+    void this.auditService.record({
+      userId: currentUser.userId,
+      action: 'auth.2fa_disabled',
+      ipAddress: req.ip,
+      userAgent: req.headers['user-agent'],
+    });
+    return res;
   }
 
   // --- Active Sessions Management ---
@@ -317,24 +342,39 @@ export class AuthController {
   }
 
   @Delete('sessions/:id')
-  revokeSession(
+  async revokeSession(
     @CurrentUser() currentUser: AuthenticatedUser,
     @Param('id') id: string,
+    @Req() req: Request,
   ) {
-    return this.authService.revokeSessionById(currentUser.userId, id);
+    const res = await this.authService.revokeSessionById(currentUser.userId, id);
+    void this.auditService.record({
+      userId: currentUser.userId,
+      action: 'auth.session_revoked',
+      ipAddress: req.ip,
+      metadata: { sessionId: id },
+    });
+    return res;
   }
 
   @Post('sessions/revoke-others')
   @HttpCode(HttpStatus.OK)
-  revokeOtherSessions(
+  async revokeOtherSessions(
     @CurrentUser() currentUser: AuthenticatedUser,
     @Req() req: Request,
   ) {
     const cookies = (req.cookies ?? {}) as Record<string, string | undefined>;
-    return this.authService.revokeOtherSessions(
+    const res = await this.authService.revokeOtherSessions(
       currentUser.userId,
       cookies[REFRESH_TOKEN_COOKIE],
     );
+    void this.auditService.record({
+      userId: currentUser.userId,
+      action: 'auth.other_sessions_revoked',
+      ipAddress: req.ip,
+      metadata: { revokedCount: res.revokedCount },
+    });
+    return res;
   }
 
   // --- Google OAuth 2.0 (CSRF state protected + one-time exchange code) ---

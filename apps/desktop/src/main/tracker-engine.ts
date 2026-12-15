@@ -6,8 +6,15 @@ import type {
 } from '@devtrack/shared-types';
 import { DEFAULT_WORKING_SCHEDULE } from '@devtrack/shared-utils';
 import { randomUUID } from 'crypto';
-import { powerMonitor } from 'electron';
+import { app, powerMonitor } from 'electron';
+import * as path from 'path';
 import { LocalBridgeServer } from './local-bridge';
+import {
+  computeBackoffMs,
+  computeClockSkewMs,
+  PersistentOfflineQueue,
+} from './offline-queue';
+import { applyPrivacyFilter } from './privacy-filter';
 import { isWithinWorkingSchedule } from './schedule';
 import { detectWindowsForegroundApp } from './windows-tracker';
 
@@ -43,13 +50,19 @@ export class DesktopTrackerEngine {
   private isLockedOrSuspended = false;
   private status: TrackingStatus = 'outside_scheduled_hours';
   private activeSegment: ActiveSegmentState | null = null;
-  private pendingBatch: ActivitySegmentInput[] = [];
+  private readonly offlineQueue: PersistentOfflineQueue;
+  private syncFailureCount = 0;
+  private nextSyncAllowedAt = 0;
+  private clockSkewMs = 0;
   private latestBrowserDomain: { domain: string; browserName: string; updatedAt: number } | null = null;
   private pollTimer: NodeJS.Timeout | null = null;
   private syncTimer: NodeJS.Timeout | null = null;
   private bridgeServer: LocalBridgeServer | null = null;
 
-  constructor(private config: CompanionConfig) {}
+  constructor(private config: CompanionConfig) {
+    const queuePath = path.join(app.getPath('userData'), 'pending-segments.json');
+    this.offlineQueue = new PersistentOfflineQueue(queuePath);
+  }
 
   start(): void {
     this.startBrowserBridge();
@@ -99,7 +112,7 @@ export class DesktopTrackerEngine {
       status: this.status,
       isPaused: this.isPaused,
       activeApp: this.activeSegment?.domain ?? this.activeSegment?.appName ?? null,
-      pendingSegments: this.pendingBatch.length,
+      pendingSegments: this.offlineQueue.length,
       scheduleTimezone: this.schedule.timezone,
       apiUrl: this.config.apiUrl,
       hasDeviceToken: Boolean(this.config.deviceToken),
@@ -140,6 +153,18 @@ export class DesktopTrackerEngine {
     const fg = await detectWindowsForegroundApp();
     if (!fg) return;
 
+    // Apply local privacy filter before any segment enters memory or network
+    const filtered = applyPrivacyFilter({
+      executableName: fg.executableName,
+      appName: fg.appName,
+      windowTitle: fg.windowTitle,
+      workspaceName: fg.workspaceName,
+    });
+    if (filtered.blocked) {
+      this.closeActiveSegment(now);
+      return;
+    }
+
     this.status = 'tracking_active';
 
     // Coordinate with browser extension to prevent double-counting generic browser vs website domain
@@ -152,8 +177,8 @@ export class DesktopTrackerEngine {
       this.switchSegment(
         {
           source: 'browser',
-          appName: fg.appName,
-          executableName: fg.executableName,
+          appName: filtered.appName,
+          executableName: filtered.executableName,
           domain: this.latestBrowserDomain.domain,
           browserName: this.latestBrowserDomain.browserName,
           isIdle: false,
@@ -164,10 +189,10 @@ export class DesktopTrackerEngine {
       this.switchSegment(
         {
           source: 'desktop',
-          appName: fg.appName,
-          executableName: fg.executableName,
-          windowTitle: fg.windowTitle,
-          workspaceName: fg.workspaceName,
+          appName: filtered.appName,
+          executableName: filtered.executableName,
+          windowTitle: filtered.windowTitle,
+          workspaceName: filtered.workspaceName,
           isIdle: false,
         },
         now,
@@ -176,7 +201,7 @@ export class DesktopTrackerEngine {
 
     // Track Spotify background audio separately without double-counting foreground active time
     if (fg.spotifyRunningInBackground) {
-      this.pendingBatch.push({
+      this.offlineQueue.enqueue({
         segmentId: `bg-spotify-${Math.floor(now.getTime() / 5000)}`,
         source: 'desktop',
         appName: 'Spotify',
@@ -212,7 +237,9 @@ export class DesktopTrackerEngine {
       (now.getTime() - this.activeSegment.startedAt.getTime()) / 1000,
     );
     if (durationSeconds >= 2) {
-      this.pendingBatch.push({
+      const adjustedStart = new Date(this.activeSegment.startedAt.getTime() + this.clockSkewMs);
+      const adjustedEnd = new Date(now.getTime() + this.clockSkewMs);
+      this.offlineQueue.enqueue({
         segmentId: randomUUID(),
         source: this.activeSegment.source,
         appName: this.activeSegment.appName,
@@ -223,39 +250,55 @@ export class DesktopTrackerEngine {
         workspaceName: this.activeSegment.workspaceName,
         isIdle: this.activeSegment.isIdle,
         isBackgroundAudio: false,
-        startedAt: this.activeSegment.startedAt.toISOString(),
-        endedAt: now.toISOString(),
+        startedAt: adjustedStart.toISOString(),
+        endedAt: adjustedEnd.toISOString(),
         durationSeconds,
       });
     }
     this.activeSegment = null;
   }
 
-  async syncNow(): Promise<{ synced: number; error?: string }> {
+  async syncNow(force = false): Promise<{ synced: number; error?: string }> {
     if (!this.config.deviceToken) {
       return { synced: 0, error: 'Device token not configured' };
     }
+    if (!force && Date.now() < this.nextSyncAllowedAt) {
+      return { synced: 0 };
+    }
 
-    const batch = this.pendingBatch.splice(0, 100);
+    const batch = this.offlineQueue.drain(100);
+    const batchId = randomUUID();
     try {
       const res = await fetch(`${this.config.apiUrl}/desktop/sync`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'X-Device-Token': this.config.deviceToken,
+          'X-Idempotency-Key': batchId,
         },
         body: JSON.stringify({ segments: batch, status: this.status }),
       });
 
       if (!res.ok) {
-        this.pendingBatch.unshift(...batch);
+        this.offlineQueue.requeueFront(batch);
+        this.syncFailureCount += 1;
+        this.nextSyncAllowedAt = Date.now() + computeBackoffMs(this.syncFailureCount - 1);
         this.status = 'sync_error';
         return { synced: 0, error: `HTTP ${res.status}` };
       }
 
+      this.syncFailureCount = 0;
+      this.nextSyncAllowedAt = 0;
+
       const json = (await res.json()) as {
-        data?: { schedule?: WorkingScheduleConfig & { isPaused?: boolean } };
+        data?: {
+          serverTime?: string;
+          schedule?: WorkingScheduleConfig & { isPaused?: boolean };
+        };
       };
+      if (json.data?.serverTime) {
+        this.clockSkewMs = computeClockSkewMs(json.data.serverTime, Date.now());
+      }
       if (json.data?.schedule) {
         this.schedule = {
           timezone: json.data.schedule.timezone,
@@ -268,7 +311,9 @@ export class DesktopTrackerEngine {
       }
       return { synced: batch.length };
     } catch (err) {
-      this.pendingBatch.unshift(...batch);
+      this.offlineQueue.requeueFront(batch);
+      this.syncFailureCount += 1;
+      this.nextSyncAllowedAt = Date.now() + computeBackoffMs(this.syncFailureCount - 1);
       this.status = 'sync_error';
       return { synced: 0, error: (err as Error).message };
     }

@@ -1,12 +1,15 @@
 'use client';
 
-import { motion } from 'framer-motion';
+import { motion, MotionConfig } from 'framer-motion';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AppHeader } from '@/components/shared/app-header';
 import { CommandPalette } from '@/components/shared/command-palette';
 import { FloatingFocusOverlay } from '@/components/shared/floating-focus-overlay';
+import { KeyboardShortcutsModal } from '@/components/shared/keyboard-shortcuts-modal';
+import { MobileBottomNav } from '@/components/shared/mobile-bottom-nav';
 import { AppSidebar } from '@/components/shared/sidebar/app-sidebar';
+import { SystemStatusBanner } from '@/components/shared/system-status-banner';
 import { AuthGuard } from '@/guards/auth-guard';
 
 export default function ProtectedLayout({ children }: { children: ReactNode }) {
@@ -26,35 +29,50 @@ export default function ProtectedLayout({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AuthGuard>
-      {/* Full-viewport locked shell: Sidebar & Header stay permanently pinned; only <main> scrolls */}
-      <div className="flex h-dvh w-full overflow-hidden bg-background text-foreground">
-        <AppSidebar
-          mobileOpen={mobileOpen}
-          onCloseMobile={() => setMobileOpen(false)}
-        />
-        <div className="relative z-10 flex min-w-0 flex-1 flex-col overflow-hidden">
-          <AppHeader
-            onOpenMobileMenu={() => setMobileOpen(true)}
-            onOpenCommandPalette={() => setCommandOpen(true)}
+    <MotionConfig reducedMotion="user">
+      <AuthGuard>
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-primary-foreground"
+        >
+          Skip to main content
+        </a>
+
+        {/* Full-viewport locked shell: Sidebar & Header stay permanently pinned; only <main> scrolls */}
+        <div className="flex h-dvh w-full overflow-hidden bg-background text-foreground">
+          <AppSidebar
+            mobileOpen={mobileOpen}
+            onCloseMobile={() => setMobileOpen(false)}
           />
-          <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6">
-            <motion.div
-              key={pathname}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          <div className="relative z-10 flex min-w-0 flex-1 flex-col overflow-hidden">
+            <AppHeader
+              onOpenMobileMenu={() => setMobileOpen(true)}
+              onOpenCommandPalette={() => setCommandOpen(true)}
+            />
+            <SystemStatusBanner />
+            <main
+              id="main-content"
+              className="flex-1 overflow-y-auto overflow-x-hidden p-4 pb-20 sm:p-6 md:pb-6"
             >
-              {children}
-            </motion.div>
-          </main>
+              <motion.div
+                key={pathname}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+              >
+                {children}
+              </motion.div>
+            </main>
+          </div>
+          <CommandPalette
+            open={commandOpen}
+            onClose={() => setCommandOpen(false)}
+          />
+          <KeyboardShortcutsModal />
+          <MobileBottomNav />
+          <FloatingFocusOverlay />
         </div>
-        <CommandPalette
-          open={commandOpen}
-          onClose={() => setCommandOpen(false)}
-        />
-        <FloatingFocusOverlay />
-      </div>
-    </AuthGuard>
+      </AuthGuard>
+    </MotionConfig>
   );
 }

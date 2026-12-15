@@ -3,11 +3,12 @@
 import { formatDurationSeconds } from '@devtrack/shared-utils';
 import { ArrowsRotateRight, ArrowUpRightFromSquare, Magnifier } from '@gravity-ui/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { DatePicker } from '@/components/shared/date-picker';
 import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
 import { PageHeader } from '@/components/shared/page-header';
 import { PaginationBar } from '@/components/shared/pagination-bar';
+import { TimeSegmentsEditor } from '@/components/shared/time-segments-editor';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -23,6 +24,32 @@ export default function ActivityPage() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
+
+  // Hydrate filters from URL query params for shareable views
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const d = params.get('date');
+    const s = params.get('source');
+    const q = params.get('search');
+    const p = Number(params.get('page'));
+    if (d) setDate(d);
+    if (s) setSource(s);
+    if (q) setSearch(q);
+    if (Number.isFinite(p) && p > 1) setPage(p);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams();
+    if (date) params.set('date', date);
+    if (source) params.set('source', source);
+    if (search) params.set('search', search);
+    if (page > 1) params.set('page', String(page));
+    const qs = params.toString();
+    const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+    window.history.replaceState(null, '', nextUrl);
+  }, [date, source, search, page]);
 
   const { data, isLoading } = useQuery({
     queryKey: ['timeline', date, source, search, page, limit],
@@ -190,6 +217,8 @@ export default function ActivityPage() {
           />
         </>
       )}
+
+      <TimeSegmentsEditor date={date || undefined} />
     </div>
   );
 }

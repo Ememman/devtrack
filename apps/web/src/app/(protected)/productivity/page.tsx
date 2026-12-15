@@ -24,6 +24,7 @@ import {
 } from 'recharts';
 import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
 import { PageHeader } from '@/components/shared/page-header';
+import { ProductivityInsightsPanel } from '@/components/shared/productivity-insights-panel';
 import { StatisticCard } from '@/components/shared/statistic-card';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -87,6 +88,8 @@ export default function ProductivityPage() {
           </div>
         }
       />
+
+      <ProductivityInsightsPanel />
 
       {isLoading || !summary ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

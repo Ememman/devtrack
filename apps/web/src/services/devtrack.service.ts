@@ -346,7 +346,173 @@ export const devtrackService = {
     apiRequest('/notifications/read-all', { method: 'POST' }),
   updateJournal: (id: string, body: Record<string, unknown>) =>
     apiRequest<JournalEntryRecord>(`/journal/${id}`, { method: 'PATCH', body }),
+  getSettings: () =>
+    apiRequest<{
+      account: Record<string, unknown> | null;
+      preferences: {
+        timezone?: string;
+        theme?: 'dark' | 'light' | 'system';
+        idleThresholdMinutes?: number;
+        includeNeutralInProductivity?: boolean;
+        weekStartsOn?: 0 | 1;
+        rawSegmentRetentionDays?: 0 | 90 | 180 | 365;
+      } | null;
+    }>('/settings'),
   updateSettings: (body: Record<string, unknown>) =>
     apiRequest('/settings', { method: 'PATCH', body }),
+  compactRetention: () =>
+    apiRequest<{
+      skipped: boolean;
+      retentionDays: number;
+      rolledUpDays: number;
+      deletedSegments: number;
+    }>('/settings/retention/compact', { method: 'POST' }),
   exportData: () => apiRequest<Record<string, unknown>>('/settings/export'),
+  listAuditLogs: (limit = 25) =>
+    apiRequest<
+      Array<{
+        id: string;
+        action: string;
+        metadata: Record<string, unknown>;
+        ipAddress: string;
+        userAgent: string;
+        createdAt: string;
+      }>
+    >(`/audit?limit=${limit}`),
+  deleteAccount: () =>
+    apiRequest<{ deleted: true; collectionsCleared: number }>('/settings/account', {
+      method: 'DELETE',
+      body: { confirmation: 'DELETE' },
+    }),
+  getSetupHealth: () =>
+    apiRequest<{
+      completedCount: number;
+      totalCount: number;
+      completionPercentage: number;
+      steps: Array<{
+        id: string;
+        title: string;
+        done: boolean;
+        detail: string;
+        href: string;
+      }>;
+    }>('/settings/setup-health'),
+  listDesktopSegments: (params?: {
+    date?: string;
+    search?: string;
+    projectId?: string;
+    page?: number;
+    limit?: number;
+  }) => {
+    const q = new URLSearchParams();
+    if (params?.date) q.set('date', params.date);
+    if (params?.search) q.set('search', params.search);
+    if (params?.projectId) q.set('projectId', params.projectId);
+    if (params?.page) q.set('page', String(params.page));
+    if (params?.limit) q.set('limit', String(params.limit));
+    return apiRequest<{
+      items: Array<{
+        _id: string;
+        segmentId: string;
+        source: 'desktop' | 'browser';
+        appName: string;
+        domain?: string;
+        windowTitle?: string;
+        workspaceName?: string;
+        classification: 'productive' | 'neutral' | 'distracting' | 'idle' | 'unclassified';
+        projectId?: string | null;
+        isManual?: boolean;
+        startedAt: string;
+        endedAt: string;
+        durationSeconds: number;
+      }>;
+      total: number;
+      page: number;
+      limit: number;
+      totalPages: number;
+    }>(`/desktop/segments?${q.toString()}`);
+  },
+  createManualSegment: (body: {
+    appName: string;
+    classification: 'productive' | 'neutral' | 'distracting' | 'idle' | 'unclassified';
+    startedAt: string;
+    endedAt: string;
+    projectId?: string | null;
+    windowTitle?: string;
+    domain?: string;
+  }) => apiRequest<{ segment: Record<string, unknown> }>('/desktop/segments', { method: 'POST', body }),
+  updateSegment: (id: string, body: Record<string, unknown>) =>
+    apiRequest<{ segment: Record<string, unknown>; previous: Record<string, unknown> }>(
+      `/desktop/segments/${id}`,
+      { method: 'PATCH', body },
+    ),
+  splitSegment: (id: string, splitAt: string) =>
+    apiRequest<{
+      first: Record<string, unknown>;
+      second: Record<string, unknown>;
+      original: Record<string, unknown>;
+    }>(`/desktop/segments/${id}/split`, { method: 'POST', body: { splitAt } }),
+  mergeSegments: (segmentIds: string[]) =>
+    apiRequest<{
+      merged: Record<string, unknown>;
+      originals: Array<Record<string, unknown>>;
+    }>('/desktop/segments/merge', { method: 'POST', body: { segmentIds } }),
+  deleteSegment: (id: string) =>
+    apiRequest<{ deleted: true; previous: Record<string, unknown> }>(`/desktop/segments/${id}`, {
+      method: 'DELETE',
+    }),
+  restoreSegments: (body: {
+    deleteIds?: string[];
+    restoreDocs?: Array<Record<string, unknown>>;
+  }) => apiRequest<{ restored: number }>('/desktop/segments/restore', { method: 'POST', body }),
+  autoMapSegments: () =>
+    apiRequest<{ scanned: number; mapped: number }>('/desktop/segments/auto-map', {
+      method: 'POST',
+    }),
+  getUnassignedSummary: () =>
+    apiRequest<{
+      totalSeconds: number;
+      segmentCount: number;
+      groups: Array<{ label: string; seconds: number; count: number }>;
+    }>('/desktop/segments/unassigned-summary'),
+  getProductivityInsights: () =>
+    apiRequest<{
+      timezone: string;
+      focusScore: number;
+      deepWorkBlocksCount: number;
+      deepWorkMinutes: number;
+      contextSwitches: number;
+      currentStreakDays: number;
+      weekOverWeek: {
+        currentProductiveMinutes: number;
+        previousProductiveMinutes: number;
+        deltaPercent: number;
+      };
+      distractingMinutes: number;
+      bestHour: number | null;
+      bestHoursHeatmap: Array<{
+        hour: number;
+        productiveMinutes: number;
+        distractingMinutes: number;
+      }>;
+      weeklyDigestSummary: string;
+    }>('/productivity/insights'),
+  listApiKeys: () =>
+    apiRequest<
+      Array<{
+        id: string;
+        name: string;
+        prefix: string;
+        scopes: string[];
+        lastUsedAt: string | null;
+        createdAt: string;
+      }>
+    >('/settings/api-keys'),
+  createApiKey: (body: { name: string; scopes: string[] }) =>
+    apiRequest<{
+      key: { id: string; name: string; prefix: string; scopes: string[]; createdAt: string };
+      secret: string;
+    }>('/settings/api-keys', { method: 'POST', body }),
+  revokeApiKey: (id: string) =>
+    apiRequest<{ revoked: true }>(`/settings/api-keys/${id}`, { method: 'DELETE' }),
 };

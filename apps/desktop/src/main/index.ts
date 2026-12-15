@@ -1,6 +1,21 @@
 import { DEVTRACK_BRIDGE_PORT } from '@devtrack/shared-types';
-import { app, BrowserWindow, ipcMain, screen } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  globalShortcut,
+  ipcMain,
+  Menu,
+  nativeImage,
+  screen,
+  session,
+  Tray,
+} from 'electron';
 import * as path from 'path';
+import {
+  ipcSaveConfigSchema,
+  ipcSetExtensionIdsSchema,
+  ipcSetPausedSchema,
+} from './ipc-schemas';
 import {
   generateBridgeSecret,
   loadCompanionConfig,
@@ -14,8 +29,95 @@ import {
 
 let mainWindow: BrowserWindow | null = null;
 let focusOverlayWindow: BrowserWindow | null = null;
+let tray: Tray | null = null;
+let isQuitting = false;
 let engine: DesktopTrackerEngine | null = null;
 let currentConfig: StoredCompanionConfig | null = null;
+
+// 16x16 Obsidian Ember solid PNG icon for native Windows system tray
+const TRAY_ICON_DATA_URL =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAK0lEQVR42mP8z8DwnwEIwDiqYVQDDQYQrx+G4f8/A0MDo0ZQNwMGBgYGAADh5Qf1q6rSAAAAAElFTkSuQmCC';
+
+function refreshTrayMenu(): void {
+  if (!tray) return;
+  const paused = engine?.getState()?.isPaused ?? false;
+  const menu = Menu.buildFromTemplate([
+    {
+      label: 'Open DevTrack Companion',
+      click: () => {
+        if (!mainWindow || mainWindow.isDestroyed()) {
+          createWindow();
+        } else {
+          mainWindow.show();
+          mainWindow.focus();
+        }
+      },
+    },
+    { type: 'separator' },
+    {
+      label: paused ? 'Resume Tracking (Ctrl+Shift+P)' : 'Pause Tracking (Ctrl+Shift+P)',
+      click: () => {
+        engine?.setPaused(!paused);
+        refreshTrayMenu();
+      },
+    },
+    {
+      label: 'Sync Now',
+      click: () => {
+        void engine?.syncNow(true);
+      },
+    },
+    { type: 'separator' },
+    {
+      label: 'Quit DevTrack',
+      click: () => {
+        isQuitting = true;
+        app.quit();
+      },
+    },
+  ]);
+  tray.setContextMenu(menu);
+  tray.setToolTip(paused ? 'DevTrack Companion (Paused)' : 'DevTrack Companion (Active)');
+}
+
+function createTray(): void {
+  if (tray) return;
+  const icon = nativeImage.createFromDataURL(TRAY_ICON_DATA_URL);
+  tray = new Tray(icon);
+  tray.on('double-click', () => {
+    if (!mainWindow || mainWindow.isDestroyed()) {
+      createWindow();
+    } else {
+      mainWindow.show();
+      mainWindow.focus();
+    }
+  });
+  refreshTrayMenu();
+}
+
+// Single-instance lock: prevent duplicate Electron processes & port conflicts
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
+if (!gotSingleInstanceLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.show();
+      mainWindow.focus();
+    }
+  });
+}
+
+function hardenWindow(win: BrowserWindow): void {
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', (event) => {
+    event.preventDefault();
+  });
+  win.webContents.on('will-redirect', (event) => {
+    event.preventDefault();
+  });
+}
 
 function formatTimerClock(sec: number): string {
   const safe = Math.max(0, Math.floor(sec));
@@ -51,9 +153,12 @@ function updateFocusOverlay(payload: FocusTimerBridgePayload): void {
         contextIsolation: true,
         nodeIntegration: false,
         sandbox: true,
+        webSecurity: true,
+        allowRunningInsecureContent: false,
       },
     });
     focusOverlayWindow.setAlwaysOnTop(true, 'floating');
+    hardenWindow(focusOverlayWindow);
   }
 
   const clock = formatTimerClock(payload.remainingSeconds ?? 0);
@@ -62,7 +167,7 @@ function updateFocusOverlay(payload: FocusTimerBridgePayload): void {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
   const statusText = payload.running ? 'IN FLOW' : 'PAUSED';
-  const html = `<!doctype html><html><body style="margin:0;background:#111318;color:#F5F5F5;font-family:system-ui,-apple-system,sans-serif;-webkit-app-region:drag;overflow:hidden;border:1px solid #FF713366;border-top:2px solid #FF7133;height:100vh;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;padding:0 14px;">
+  const html = `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"></head><body style="margin:0;background:#111318;color:#F5F5F5;font-family:system-ui,-apple-system,sans-serif;-webkit-app-region:drag;overflow:hidden;border:1px solid #FF713366;border-top:2px solid #FF7133;height:100vh;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;padding:0 14px;">
     <div style="min-width:0;padding-right:8px;">
       <div style="font-size:9px;font-weight:700;letter-spacing:0.12em;color:#FF8957;">DEVTRACK · ${statusText}</div>
       <div style="font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px;margin-top:2px;">${titleText}</div>
@@ -85,41 +190,52 @@ function createWindow(): void {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      webSecurity: true,
+      allowRunningInsecureContent: false,
     },
   });
 
+  hardenWindow(mainWindow);
   void mainWindow.loadFile(path.join(__dirname, '../renderer/index.html'));
 }
 
-void app.whenReady().then(() => {
-  if (app.isPackaged && process.platform === 'win32') {
-    app.setLoginItemSettings({ openAtLogin: true });
-  }
+if (gotSingleInstanceLock) {
+  void app.whenReady().then(() => {
+    // Deny all web permission requests (camera, mic, notifications, geolocation, etc.)
+    session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => {
+      callback(false);
+    });
 
-  currentConfig = loadCompanionConfig();
-  engine = new DesktopTrackerEngine({
-    apiUrl: currentConfig.apiUrl,
-    deviceToken: currentConfig.deviceToken,
-    bridgePort: DEVTRACK_BRIDGE_PORT,
-    bridgeSecret: currentConfig.bridgeSecret,
-    allowedWebOrigins: currentConfig.allowedWebOrigins,
-    allowedExtensionIds: currentConfig.allowedExtensionIds,
-    onFocusTimerUpdate: updateFocusOverlay,
-  });
-  engine.start();
+    if (app.isPackaged && process.platform === 'win32') {
+      app.setLoginItemSettings({ openAtLogin: true });
+    }
 
-  ipcMain.handle('tracker:get-state', () => engine?.getState());
-  ipcMain.handle('tracker:set-paused', (_e, paused: boolean) => {
-    engine?.setPaused(paused);
-    return engine?.getState();
-  });
-  ipcMain.handle(
-    'tracker:save-config',
-    (_e, cfg: { apiUrl: string; deviceToken: string }) => {
+    currentConfig = loadCompanionConfig();
+    engine = new DesktopTrackerEngine({
+      apiUrl: currentConfig.apiUrl,
+      deviceToken: currentConfig.deviceToken,
+      bridgePort: DEVTRACK_BRIDGE_PORT,
+      bridgeSecret: currentConfig.bridgeSecret,
+      allowedWebOrigins: currentConfig.allowedWebOrigins,
+      allowedExtensionIds: currentConfig.allowedExtensionIds,
+      onFocusTimerUpdate: updateFocusOverlay,
+    });
+    engine.start();
+
+    ipcMain.handle('tracker:get-state', () => engine?.getState());
+
+    ipcMain.handle('tracker:set-paused', (_e, rawPaused: unknown) => {
+      const paused = ipcSetPausedSchema.parse(rawPaused);
+      engine?.setPaused(paused);
+      return engine?.getState();
+    });
+
+    ipcMain.handle('tracker:save-config', (_e, rawCfg: unknown) => {
+      const cfg = ipcSaveConfigSchema.parse(rawCfg);
       if (!currentConfig) return engine?.getState();
       currentConfig = {
         ...currentConfig,
-        apiUrl: cfg.apiUrl || currentConfig.apiUrl,
+        apiUrl: cfg.apiUrl,
         deviceToken: cfg.deviceToken || currentConfig.deviceToken,
       };
       saveCompanionConfig(currentConfig);
@@ -128,50 +244,72 @@ void app.whenReady().then(() => {
         deviceToken: currentConfig.deviceToken,
       });
       return engine?.getState();
-    },
-  );
-  ipcMain.handle('tracker:sync-now', () => engine?.syncNow());
+    });
 
-  ipcMain.handle('bridge:get-pairing', () => ({
-    bridgeSecret: currentConfig?.bridgeSecret ?? '',
-    allowedExtensionIds: currentConfig?.allowedExtensionIds ?? [],
-    port: DEVTRACK_BRIDGE_PORT,
-  }));
+    ipcMain.handle('tracker:sync-now', () => engine?.syncNow(true));
 
-  ipcMain.handle('bridge:rotate-secret', () => {
-    if (!currentConfig) return { bridgeSecret: '' };
-    currentConfig = {
-      ...currentConfig,
-      bridgeSecret: generateBridgeSecret(),
-    };
-    saveCompanionConfig(currentConfig);
-    engine?.updateConfig({ bridgeSecret: currentConfig.bridgeSecret });
-    return { bridgeSecret: currentConfig.bridgeSecret };
+    ipcMain.handle('bridge:get-pairing', () => ({
+      bridgeSecret: currentConfig?.bridgeSecret ?? '',
+      allowedExtensionIds: currentConfig?.allowedExtensionIds ?? [],
+      port: DEVTRACK_BRIDGE_PORT,
+    }));
+
+    ipcMain.handle('bridge:rotate-secret', () => {
+      if (!currentConfig) return { bridgeSecret: '' };
+      currentConfig = {
+        ...currentConfig,
+        bridgeSecret: generateBridgeSecret(),
+      };
+      saveCompanionConfig(currentConfig);
+      engine?.updateConfig({ bridgeSecret: currentConfig.bridgeSecret });
+      return { bridgeSecret: currentConfig.bridgeSecret };
+    });
+
+    ipcMain.handle('bridge:set-extension-ids', (_e, rawIds: unknown) => {
+      const cleaned = ipcSetExtensionIdsSchema.parse(rawIds);
+      if (!currentConfig) return { allowedExtensionIds: [] };
+      currentConfig = { ...currentConfig, allowedExtensionIds: cleaned };
+      saveCompanionConfig(currentConfig);
+      engine?.updateConfig({ allowedExtensionIds: cleaned });
+      return { allowedExtensionIds: cleaned };
+    });
+
+    createWindow();
+    createTray();
+
+    mainWindow?.on('close', (event) => {
+      if (!isQuitting) {
+        event.preventDefault();
+        mainWindow?.hide();
+      }
+    });
+
+    // Global pause/resume privacy hotkey (Ctrl+Shift+P / Cmd+Shift+P)
+    globalShortcut.register('CommandOrControl+Shift+P', () => {
+      const state = engine?.getState();
+      if (state) {
+        engine?.setPaused(!state.isPaused);
+        refreshTrayMenu();
+      }
+    });
   });
 
-  ipcMain.handle('bridge:set-extension-ids', (_e, ids: string[]) => {
-    if (!currentConfig) return { allowedExtensionIds: [] };
-    const cleaned = (Array.isArray(ids) ? ids : [])
-      .map((s) => String(s).trim().toLowerCase())
-      .filter((s) => /^[a-p]{32}$/.test(s));
-    currentConfig = { ...currentConfig, allowedExtensionIds: cleaned };
-    saveCompanionConfig(currentConfig);
-    engine?.updateConfig({ allowedExtensionIds: cleaned });
-    return { allowedExtensionIds: cleaned };
+  app.on('will-quit', () => {
+    globalShortcut.unregisterAll();
   });
 
-  createWindow();
-});
+  app.on('before-quit', () => {
+    isQuitting = true;
+    if (focusOverlayWindow && !focusOverlayWindow.isDestroyed()) {
+      focusOverlayWindow.close();
+    }
+    engine?.stop();
+  });
 
-app.on('before-quit', () => {
-  if (focusOverlayWindow && !focusOverlayWindow.isDestroyed()) {
-    focusOverlayWindow.close();
-  }
-  engine?.stop();
-});
-
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
-    app.quit();
-  }
-});
+  app.on('window-all-closed', () => {
+    // Keep running in the system tray until user explicitly clicks Quit
+    if (isQuitting && process.platform !== 'darwin') {
+      app.quit();
+    }
+  });
+}

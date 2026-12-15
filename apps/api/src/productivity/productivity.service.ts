@@ -1,13 +1,23 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { ActivityEventRecord, ProductivitySummary } from '@devtrack/shared-types';
-import { DEFAULT_TIMEZONE } from '@devtrack/shared-utils';
+import {
+  DEFAULT_TIMEZONE,
+  formatDateKeyInTimeZone,
+  getDayBoundsInTimeZone,
+  getMonthBoundsInTimeZone,
+  getWeekBoundsInTimeZone,
+  getZonedParts,
+  safeTimeZone,
+} from '@devtrack/shared-utils';
 import { Model, Types } from 'mongoose';
 import {
   Activity,
   ActivityDocument,
   ActivitySegment,
   ActivitySegmentDocument,
+  DailyProductivityRollup,
+  DailyProductivityRollupDocument,
   FocusSession,
   FocusSessionDocument,
   JournalEntry,
@@ -21,6 +31,8 @@ export class ProductivityService {
   constructor(
     @InjectModel(ActivitySegment.name)
     private readonly segmentModel: Model<ActivitySegmentDocument>,
+    @InjectModel(DailyProductivityRollup.name)
+    private readonly rollupModel: Model<DailyProductivityRollupDocument>,
     @InjectModel(FocusSession.name)
     private readonly focusModel: Model<FocusSessionDocument>,
     @InjectModel(Activity.name)
@@ -42,35 +54,48 @@ export class ProductivityService {
       .lean()
       .exec();
 
-    const timezone = prefs?.timezone ?? DEFAULT_TIMEZONE;
+    const timezone = safeTimeZone(prefs?.timezone, DEFAULT_TIMEZONE);
     const includeNeutral = prefs?.includeNeutralInProductivity ?? true;
+    const weekStartsOn = (prefs?.weekStartsOn === 0 ? 0 : 1) as 0 | 1;
 
     const anchor = dateStr ? new Date(dateStr) : new Date();
-    const start = new Date(anchor);
-    const end = new Date(anchor);
+    let start: Date;
+    let end: Date;
 
     if (period === 'daily') {
-      start.setUTCHours(0, 0, 0, 0);
-      end.setUTCHours(23, 59, 59, 999);
+      const bounds = getDayBoundsInTimeZone(dateStr ?? anchor, timezone);
+      start = bounds.start;
+      end = bounds.end;
     } else if (period === 'weekly') {
-      start.setUTCDate(start.getUTCDate() - 6);
-      start.setUTCHours(0, 0, 0, 0);
-      end.setUTCHours(23, 59, 59, 999);
+      const bounds = getWeekBoundsInTimeZone(anchor, timezone, weekStartsOn);
+      start = bounds.start;
+      end = bounds.end;
     } else {
-      start.setUTCDate(1);
-      start.setUTCHours(0, 0, 0, 0);
-      end.setUTCMonth(end.getUTCMonth() + 1, 0);
-      end.setUTCHours(23, 59, 59, 999);
+      const bounds = getMonthBoundsInTimeZone(anchor, timezone);
+      start = bounds.start;
+      end = bounds.end;
     }
 
-    const segments = await this.segmentModel
-      .find({
-        userId: userObjId,
-        startedAt: { $gte: start, $lte: end },
-      })
-      .sort({ startedAt: 1 })
-      .lean()
-      .exec();
+    const startKey = formatDateKeyInTimeZone(start, timezone);
+    const endKey = formatDateKeyInTimeZone(end, timezone);
+
+    const [segments, rollups] = await Promise.all([
+      this.segmentModel
+        .find({
+          userId: userObjId,
+          startedAt: { $gte: start, $lte: end },
+        })
+        .sort({ startedAt: 1 })
+        .lean()
+        .exec(),
+      this.rollupModel
+        .find({
+          userId: userObjId,
+          dateKey: { $gte: startKey, $lte: endKey },
+        })
+        .lean()
+        .exec(),
+    ]);
 
     let productiveSeconds = 0;
     let distractingSeconds = 0;
@@ -130,7 +155,7 @@ export class ProductivityService {
             (distractingAppTotals.get(seg.appName) ?? 0) + seg.durationSeconds,
           );
         }
-        const hour = seg.startedAt.getHours();
+        const hour = getZonedParts(new Date(seg.startedAt), timezone).hour;
         distractionHours.set(hour, (distractionHours.get(hour) ?? 0) + seg.durationSeconds);
       } else if (seg.classification === 'neutral') {
         neutralSeconds += seg.durationSeconds;
@@ -153,6 +178,21 @@ export class ProductivityService {
         }
       }
       prevForeground = seg as unknown as ActivitySegmentDocument;
+    }
+
+    // Merge compacted daily rollups for historical days whose raw segments were pruned
+    for (const r of rollups) {
+      productiveSeconds += r.productiveSeconds ?? 0;
+      distractingSeconds += r.distractingSeconds ?? 0;
+      neutralSeconds += r.neutralSeconds ?? 0;
+      idleSeconds += r.idleSeconds ?? 0;
+      unclassifiedSeconds += r.unclassifiedSeconds ?? 0;
+      backgroundAudioSeconds += r.backgroundAudioSeconds ?? 0;
+      totalSwitches += r.totalSwitches ?? 0;
+      distractionSessionsCount += r.distractionSessionsCount ?? 0;
+      for (const app of r.topApps ?? []) {
+        appTotals.set(app.name, (appTotals.get(app.name) ?? 0) + app.seconds);
+      }
     }
 
     const totalActiveSeconds =
@@ -518,6 +558,157 @@ export class ProductivityService {
       idleSeconds: doc.idleSeconds,
       interruptionsCount: doc.interruptionsCount,
       completionPercentage: doc.completionPercentage,
+    };
+  }
+
+  /**
+   * Computes high-signal productivity insights over the trailing 7 days vs prior 7 days:
+   * Focus Score (0-100), deep-work blocks (>=25m), context switches, productive streak,
+   * 24h best-hours heatmap in user's local timezone, week-over-week delta, and a
+   * privacy-safe weekly digest generated strictly from aggregated totals.
+   */
+  async getProductivityInsights(userId: string, now: Date = new Date()) {
+    const userObjId = new Types.ObjectId(userId);
+    const prefs = await this.preferenceModel.findOne({ userId: userObjId }).lean().exec();
+    const timezone = safeTimeZone(prefs?.timezone, DEFAULT_TIMEZONE);
+
+    const sevenDaysAgo = new Date(now.getTime() - 7 * 86_400_000);
+    const fourteenDaysAgo = new Date(now.getTime() - 14 * 86_400_000);
+
+    const segments = await this.segmentModel
+      .find({
+        userId: userObjId,
+        startedAt: { $gte: fourteenDaysAgo, $lte: now },
+      })
+      .sort({ startedAt: 1 })
+      .lean()
+      .exec();
+
+    const currentSegs = segments.filter((s) => new Date(s.startedAt) >= sevenDaysAgo);
+    const prevSegs = segments.filter((s) => new Date(s.startedAt) < sevenDaysAgo);
+
+    let currentProductiveSec = 0;
+    let currentDistractingSec = 0;
+    let currentActiveSec = 0;
+    let contextSwitches = 0;
+    let deepWorkBlocksCount = 0;
+    let deepWorkSeconds = 0;
+
+    const hourly = Array.from({ length: 24 }, (_, hour) => ({
+      hour,
+      productiveMinutes: 0,
+      distractingMinutes: 0,
+    }));
+    const dailyProductive = new Map<string, number>();
+
+    let prevLabel: string | null = null;
+    let contiguousProdSec = 0;
+
+    const flushDeepWork = () => {
+      if (contiguousProdSec >= 25 * 60) {
+        deepWorkBlocksCount++;
+        deepWorkSeconds += contiguousProdSec;
+      }
+      contiguousProdSec = 0;
+    };
+
+    for (const seg of currentSegs) {
+      if (seg.isBackgroundAudio) continue;
+      if (seg.isIdle || seg.classification === 'idle') {
+        flushDeepWork();
+        prevLabel = null;
+        continue;
+      }
+
+      const dur = seg.durationSeconds ?? 0;
+      currentActiveSec += dur;
+      const label = seg.domain ?? seg.appName;
+      if (prevLabel && prevLabel !== label) contextSwitches++;
+      prevLabel = label;
+
+      const zoned = getZonedParts(new Date(seg.startedAt), timezone);
+      const dayKey = formatDateKeyInTimeZone(new Date(seg.startedAt), timezone);
+
+      if (seg.classification === 'productive') {
+        currentProductiveSec += dur;
+        contiguousProdSec += dur;
+        hourly[zoned.hour].productiveMinutes += Math.round(dur / 60);
+        dailyProductive.set(dayKey, (dailyProductive.get(dayKey) ?? 0) + dur);
+      } else {
+        flushDeepWork();
+        if (seg.classification === 'distracting') {
+          currentDistractingSec += dur;
+          hourly[zoned.hour].distractingMinutes += Math.round(dur / 60);
+        }
+      }
+    }
+    flushDeepWork();
+
+    let prevProductiveSec = 0;
+    for (const seg of prevSegs) {
+      if (!seg.isBackgroundAudio && !seg.isIdle && seg.classification === 'productive') {
+        prevProductiveSec += seg.durationSeconds ?? 0;
+      }
+    }
+
+    // Productive streak: consecutive local days (including today or yesterday) with >=30m productive time
+    let currentStreakDays = 0;
+    for (let i = 0; i < 7; i++) {
+      const checkDate = new Date(now.getTime() - i * 86_400_000);
+      const key = formatDateKeyInTimeZone(checkDate, timezone);
+      const secs = dailyProductive.get(key) ?? 0;
+      if (secs >= 30 * 60) {
+        currentStreakDays++;
+      } else if (i > 0) {
+        break;
+      }
+    }
+
+    const productiveRatio = currentActiveSec > 0 ? currentProductiveSec / currentActiveSec : 0;
+    const switchesPerHour =
+      currentActiveSec > 0 ? contextSwitches / Math.max(0.5, currentActiveSec / 3600) : 0;
+    const switchPenalty = Math.min(25, Math.round(switchesPerHour * 0.8));
+    const deepWorkBonus = Math.min(15, deepWorkBlocksCount * 3);
+    const focusScore =
+      currentActiveSec === 0
+        ? 0
+        : Math.max(0, Math.min(100, Math.round(productiveRatio * 85 + deepWorkBonus - switchPenalty)));
+
+    const currentProdMin = Math.round(currentProductiveSec / 60);
+    const prevProdMin = Math.round(prevProductiveSec / 60);
+    const deltaPercent =
+      prevProdMin > 0
+        ? Math.round(((currentProdMin - prevProdMin) / prevProdMin) * 100)
+        : currentProdMin > 0
+          ? 100
+          : 0;
+
+    const bestHour = hourly.reduce(
+      (best, h) => (h.productiveMinutes > best.productiveMinutes ? h : best),
+      hourly[0],
+    );
+
+    const weeklyDigestSummary =
+      currentActiveSec === 0
+        ? 'No desktop or browser activity recorded in the last 7 days. Keep the Electron Companion running during scheduled hours to unlock Focus Score and peak-hour insights.'
+        : `Focus Score ${focusScore}/100 across ${Math.round(currentProdMin / 60)}h ${currentProdMin % 60}m of productive time (${deltaPercent >= 0 ? '+' : ''}${deltaPercent}% vs prior week), ${deepWorkBlocksCount} deep-work block(s), and peak focus around ${String(bestHour.hour).padStart(2, '0')}:00 ${timezone}.`;
+
+    return {
+      timezone,
+      focusScore,
+      deepWorkBlocksCount,
+      deepWorkMinutes: Math.round(deepWorkSeconds / 60),
+      contextSwitches,
+      currentStreakDays,
+      weekOverWeek: {
+        currentProductiveMinutes: currentProdMin,
+        previousProductiveMinutes: prevProdMin,
+        deltaPercent,
+      },
+      distractingMinutes: Math.round(currentDistractingSec / 60),
+      bestHour: bestHour.productiveMinutes > 0 ? bestHour.hour : null,
+      bestHoursHeatmap: hourly,
+      weeklyDigestSummary,
     };
   }
 }

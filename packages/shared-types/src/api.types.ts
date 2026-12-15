@@ -11,6 +11,7 @@ export interface ApiErrorResponse {
   error: string;
   message: string | string[];
   path: string;
+  requestId?: string;
   timestamp: string;
 }
 
@@ -22,5 +23,11 @@ export interface HealthStatus {
   uptimeSeconds: number;
   database: {
     status: 'connected' | 'disconnected' | 'connecting';
+    latencyMs?: number;
+  };
+  sync?: {
+    lastGitHubSyncAt: string | null;
+    stale: boolean;
+    staleThresholdMinutes: number;
   };
 }

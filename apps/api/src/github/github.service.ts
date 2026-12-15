@@ -11,8 +11,13 @@ import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import type { GitHubAccountInfo } from '@devtrack/shared-types';
 import { Model, Types } from 'mongoose';
-import { decryptSecret, encryptSecret } from '../common/crypto.util';
+import {
+  buildEncryptionKeyring,
+  decryptSecretVersioned,
+  encryptSecretVersioned,
+} from '../common/crypto.util';
 import { NotificationsService } from '../notifications/notifications.service';
+import { SyncLockService } from './sync-lock.service';
 import {
   Activity,
   ActivityDocument,
@@ -118,14 +123,11 @@ interface GitHubApiRelease {
 export class GitHubService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(GitHubService.name);
   private scheduledSyncTimer: NodeJS.Timeout | null = null;
-  private readonly activeSyncs = new Map<
-    string,
-    Promise<{ status: string; recordsProcessed: number; syncedAt: string }>
-  >();
 
   constructor(
     private readonly configService: ConfigService,
     private readonly notificationsService: NotificationsService,
+    private readonly syncLockService: SyncLockService,
     @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
     @InjectModel(GitHubAccount.name)
     private readonly githubAccountModel: Model<GitHubAccountDocument>,
@@ -152,6 +154,9 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
    */
   onModuleInit(): void {
     if (this.configService.get<string>('NODE_ENV') === 'test') return;
+    if (this.configService.get<string>('ENABLE_IN_PROCESS_SYNC_CRON') === 'false') {
+      return;
+    }
     this.scheduledSyncTimer = setInterval(() => {
       void this.runScheduledFallbackSync();
     }, 30 * 60 * 1000);
@@ -164,7 +169,9 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async runScheduledFallbackSync(): Promise<void> {
+  async runScheduledFallbackSync(): Promise<{ syncedUsers: number; skipped: number }> {
+    let syncedUsers = 0;
+    let skipped = 0;
     try {
       const accounts = await this.githubAccountModel
         .find({ isActive: true })
@@ -174,7 +181,9 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
 
       for (const acc of accounts) {
         try {
-          await this.syncUserGitHub(acc.userId.toString(), 'scheduled');
+          const res = await this.syncUserGitHub(acc.userId.toString(), 'scheduled');
+          if (res.status === 'already_in_progress') skipped++;
+          else syncedUsers++;
         } catch (err) {
           this.logger.warn(
             `Scheduled GitHub sync failed for @${acc.username}: ${(err as Error).message}`,
@@ -184,13 +193,16 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
     } catch (err) {
       this.logger.warn(`Scheduled GitHub sync sweep error: ${(err as Error).message}`);
     }
+    return { syncedUsers, skipped };
   }
 
-  private getEncryptionKey(): string {
-    return (
+  private getEncryptionKeyring() {
+    const activeKey =
       this.configService.get<string>('ENCRYPTION_KEY') ??
-      this.configService.getOrThrow<string>('JWT_ACCESS_SECRET')
-    );
+      this.configService.getOrThrow<string>('JWT_ACCESS_SECRET');
+    const activeKid = this.configService.get<string>('ENCRYPTION_KEY_ID', 'k1');
+    const previousKeys = this.configService.get<string>('ENCRYPTION_KEY_PREVIOUS');
+    return buildEncryptionKeyring(activeKey, activeKid, previousKeys);
   }
 
   private async githubFetch<T>(path: string, accessToken: string): Promise<T> {
@@ -251,7 +263,10 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
     accessToken: string,
   ): Promise<GitHubAccountInfo> {
     const ghUser = await this.githubFetch<GitHubApiUser>('/user', accessToken);
-    const encryptedAccessToken = encryptSecret(accessToken, this.getEncryptionKey());
+    const encryptedAccessToken = encryptSecretVersioned(
+      accessToken,
+      this.getEncryptionKeyring(),
+    );
     const userObjId = new Types.ObjectId(userId);
 
     await this.githubAccountModel.findOneAndUpdate(
@@ -294,16 +309,21 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
     userId: string,
     trigger: 'manual' | 'webhook' | 'scheduled' = 'manual',
   ) {
-    const existingSync = this.activeSyncs.get(userId);
-    if (existingSync) {
-      return existingSync;
+    const lockKey = `github:sync:${userId}`;
+    const ownerId = await this.syncLockService.acquireLease(lockKey, 10 * 60_000);
+    if (!ownerId) {
+      return {
+        status: 'already_in_progress',
+        recordsProcessed: 0,
+        syncedAt: new Date().toISOString(),
+      };
     }
 
-    const runPromise = this.executeSyncUserGitHub(userId, trigger).finally(() => {
-      this.activeSyncs.delete(userId);
-    });
-    this.activeSyncs.set(userId, runPromise);
-    return runPromise;
+    try {
+      return await this.executeSyncUserGitHub(userId, trigger);
+    } finally {
+      await this.syncLockService.releaseLease(lockKey, ownerId);
+    }
   }
 
   private async executeSyncUserGitHub(
@@ -332,10 +352,20 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
     let recordsProcessed = 0;
 
     try {
-      const accessToken = decryptSecret(
+      const keyring = this.getEncryptionKeyring();
+      const { plaintext: accessToken, needsReencrypt } = decryptSecretVersioned(
         account.encryptedAccessToken,
-        this.getEncryptionKey(),
+        keyring,
       );
+      if (needsReencrypt) {
+        void this.githubAccountModel
+          .updateOne(
+            { _id: account._id },
+            { $set: { encryptedAccessToken: encryptSecretVersioned(accessToken, keyring) } },
+          )
+          .exec()
+          .catch(() => {});
+      }
 
       // 1. Fetch ALL repositories across pages (public + private)
       const repos: GitHubApiRepo[] = [];

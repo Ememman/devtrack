@@ -170,6 +170,7 @@ export class Commit {
 export const CommitSchema = SchemaFactory.createForClass(Commit);
 CommitSchema.index({ userId: 1, repositoryId: 1, sha: 1 }, { unique: true });
 CommitSchema.index({ userId: 1, committedAt: -1 });
+CommitSchema.index({ userId: 1, repositoryId: 1, committedAt: -1 });
 
 // --- issues ---
 export type IssueDocument = HydratedDocument<Issue>;
@@ -222,6 +223,8 @@ export class Issue {
 export const IssueSchema = SchemaFactory.createForClass(Issue);
 IssueSchema.index({ userId: 1, githubIssueId: 1 }, { unique: true });
 IssueSchema.index({ userId: 1, openedAt: -1 });
+IssueSchema.index({ userId: 1, status: 1, openedAt: -1 });
+IssueSchema.index({ userId: 1, repositoryId: 1, openedAt: -1 });
 
 // --- pullrequests ---
 export type PullRequestDocument = HydratedDocument<PullRequest>;
@@ -290,6 +293,8 @@ export class PullRequest {
 export const PullRequestSchema = SchemaFactory.createForClass(PullRequest);
 PullRequestSchema.index({ userId: 1, githubPrId: 1 }, { unique: true });
 PullRequestSchema.index({ userId: 1, openedAt: -1 });
+PullRequestSchema.index({ userId: 1, status: 1, openedAt: -1 });
+PullRequestSchema.index({ userId: 1, repositoryId: 1, openedAt: -1 });
 
 // --- reviews ---
 export type ReviewDocument = HydratedDocument<Review>;
@@ -388,3 +393,4 @@ export class Activity {
 export const ActivitySchema = SchemaFactory.createForClass(Activity);
 ActivitySchema.index({ userId: 1, externalEventId: 1 }, { unique: true });
 ActivitySchema.index({ userId: 1, occurredAt: -1 });
+ActivitySchema.index({ userId: 1, source: 1, occurredAt: -1 });

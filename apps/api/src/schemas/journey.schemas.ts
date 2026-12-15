@@ -35,6 +35,9 @@ export class Project {
   @Prop()
   workspaceName?: string;
 
+  @Prop({ type: [String], default: [] })
+  domains!: string[];
+
   @Prop({ type: Date, default: null })
   startDate!: Date | null;
 
@@ -143,6 +146,7 @@ export class JournalEntry {
 }
 export const JournalEntrySchema = SchemaFactory.createForClass(JournalEntry);
 JournalEntrySchema.index({ userId: 1, date: -1 });
+JournalEntrySchema.index({ userId: 1, category: 1, date: -1 });
 
 // --- technologies ---
 export type TechnologyDocument = HydratedDocument<Technology>;

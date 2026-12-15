@@ -5,6 +5,8 @@ import {
   ActivitySchema,
   ActivitySegment,
   ActivitySegmentSchema,
+  DailyProductivityRollup,
+  DailyProductivityRollupSchema,
   FocusSession,
   FocusSessionSchema,
   JournalEntry,
@@ -12,6 +14,7 @@ import {
   UserPreference,
   UserPreferenceSchema,
 } from '../schemas';
+import { DataLifecycleService } from './data-lifecycle.service';
 import { ProductivityController } from './productivity.controller';
 import { ProductivityService } from './productivity.service';
 
@@ -19,6 +22,7 @@ import { ProductivityService } from './productivity.service';
   imports: [
     MongooseModule.forFeature([
       { name: ActivitySegment.name, schema: ActivitySegmentSchema },
+      { name: DailyProductivityRollup.name, schema: DailyProductivityRollupSchema },
       { name: FocusSession.name, schema: FocusSessionSchema },
       { name: Activity.name, schema: ActivitySchema },
       { name: JournalEntry.name, schema: JournalEntrySchema },
@@ -26,7 +30,7 @@ import { ProductivityService } from './productivity.service';
     ]),
   ],
   controllers: [ProductivityController],
-  providers: [ProductivityService],
-  exports: [ProductivityService],
+  providers: [ProductivityService, DataLifecycleService],
+  exports: [ProductivityService, DataLifecycleService],
 })
 export class ProductivityModule {}

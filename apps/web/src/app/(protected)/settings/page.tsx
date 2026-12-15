@@ -26,6 +26,7 @@ import {
   SlidersHorizontal,
   Upload,
 } from 'lucide-react';
+import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PageHeader } from '@/components/shared/page-header';
 import { SecuritySessionsCard } from '@/components/shared/security-sessions-card';
@@ -113,6 +114,50 @@ export default function SettingsPage() {
   const { theme, setTheme } = useTheme();
   const toast = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [compacting, setCompacting] = useState(false);
+
+  const { data: settingsData } = useQuery({
+    queryKey: ['settings'],
+    queryFn: () => devtrackService.getSettings(),
+  });
+
+  const weekStartsOn = (settingsData?.preferences?.weekStartsOn ?? 1) as 0 | 1;
+  const rawRetentionDays = (settingsData?.preferences?.rawSegmentRetentionDays ?? 180) as
+    | 0
+    | 90
+    | 180
+    | 365;
+
+  const updateLifecyclePref = useMutation({
+    mutationFn: (body: { weekStartsOn?: 0 | 1; rawSegmentRetentionDays?: 0 | 90 | 180 | 365 }) =>
+      devtrackService.updateSettings(body),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['settings'] });
+      void queryClient.invalidateQueries({ queryKey: ['productivity'] });
+      toast.success('Preferences saved', 'Calendar & retention settings updated.');
+    },
+    onError: () => toast.error('Update failed', 'Could not save data lifecycle preferences.'),
+  });
+
+  const handleCompactNow = async () => {
+    setCompacting(true);
+    try {
+      const res = await devtrackService.compactRetention();
+      if (res.skipped) {
+        toast.info('Retention set to Forever', 'No raw segments were compacted.');
+      } else {
+        toast.success(
+          'Compaction complete',
+          `Rolled up ${res.rolledUpDays} day(s) and compacted ${res.deletedSegments} raw segment(s).`,
+        );
+      }
+    } catch {
+      toast.error('Compaction failed', 'Could not run retention compaction right now.');
+    } finally {
+      setCompacting(false);
+    }
+  };
 
   const [displayName, setDisplayName] = useState(user?.name ?? '');
   const [avatarUrl, setAvatarUrl] = useState(
@@ -578,22 +623,56 @@ export default function SettingsPage() {
               </div>
             </div>
           ) : (
-            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-              <Input
-                type="password"
-                placeholder="ghp_... (GitHub Personal Access Token)"
-                value={ghToken}
-                onChange={(e) => setGhToken(e.target.value)}
-                className="w-full sm:max-w-md sm:flex-1"
-              />
-              <Button
-                type="button"
-                disabled={ghToken.trim().length < 10 || connectGh.isPending}
-                onClick={() => connectGh.mutate()}
-                className="w-full sm:w-auto"
-              >
-                Connect GitHub
-              </Button>
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/[0.06] p-3.5 text-xs">
+                <div>
+                  <p className="font-semibold text-foreground">
+                    Recommended: Connect via GitHub OAuth
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    Uses minimal scopes (`read:user`, `user:email`, `repo`) and stores an AES-256-GCM encrypted token automatically.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => {
+                    const directApi =
+                      process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1';
+                    window.location.href = `${directApi}/auth/github`;
+                  }}
+                >
+                  <LogoGithub className="h-3.5 w-3.5" />
+                  Connect with GitHub OAuth
+                </Button>
+              </div>
+
+              <div className="space-y-2 rounded-xl border border-[color:var(--warning)]/35 bg-[color:var(--warning)]/[0.06] p-3.5 text-xs">
+                <p className="font-medium text-[color:var(--warning)]">
+                  Manual PAT Fallback — Required scopes: <code>read:user</code>, <code>repo</code>
+                </p>
+                <p className="text-[11px] text-muted-foreground">
+                  Prefer GitHub OAuth above. If you use a Personal Access Token, grant only minimal read/repo scopes and disconnect/revoke it anytime.
+                </p>
+                <div className="flex flex-col gap-2.5 pt-1 sm:flex-row sm:items-center">
+                  <Input
+                    type="password"
+                    placeholder="ghp_... (GitHub Personal Access Token)"
+                    value={ghToken}
+                    onChange={(e) => setGhToken(e.target.value)}
+                    className="w-full sm:max-w-md sm:flex-1"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={ghToken.trim().length < 10 || connectGh.isPending}
+                    onClick={() => connectGh.mutate()}
+                    className="w-full sm:w-auto"
+                  >
+                    Connect PAT
+                  </Button>
+                </div>
+              </div>
             </div>
           )}
         </CardContent>
@@ -1105,27 +1184,99 @@ export default function SettingsPage() {
             Export your complete activity archive or clear stored desktop and browser usage segments.
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => void handleExport()}
-            className="w-full sm:w-auto"
-          >
-            <ArrowDownToLine className="h-4 w-4" /> Export All Data (JSON)
-          </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            className="w-full sm:w-auto"
-            onClick={() => {
-              void devtrackService.clearDesktopHistory().then(() => {
-                toast.info('History cleared', 'Desktop & browser activity history has been removed.');
-              });
-            }}
-          >
-            Clear Desktop Activity History
-          </Button>
+        <CardContent className="space-y-4">
+          <div className="grid gap-3 rounded-xl border border-border bg-elevated/40 p-3.5 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <p className="text-xs font-semibold text-foreground">Calendar Week Start</p>
+              <p className="text-[11px] text-muted-foreground">
+                Controls weekly productivity &amp; analytics bucket boundaries in your timezone.
+              </p>
+              <div className="flex gap-1.5 pt-1">
+                {([1, 0] as const).map((day) => (
+                  <Button
+                    key={day}
+                    type="button"
+                    size="sm"
+                    variant={weekStartsOn === day ? 'default' : 'outline'}
+                    disabled={updateLifecyclePref.isPending}
+                    onClick={() => updateLifecyclePref.mutate({ weekStartsOn: day })}
+                  >
+                    {day === 1 ? 'Monday' : 'Sunday'}
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <p className="text-xs font-semibold text-foreground">Raw Activity Retention</p>
+              <p className="text-[11px] text-muted-foreground">
+                Older segments are aggregated into permanent daily rollups before raw rows are pruned.
+              </p>
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {([90, 180, 365, 0] as const).map((days) => (
+                  <Button
+                    key={days}
+                    type="button"
+                    size="sm"
+                    variant={rawRetentionDays === days ? 'default' : 'outline'}
+                    disabled={updateLifecyclePref.isPending}
+                    onClick={() => updateLifecyclePref.mutate({ rawSegmentRetentionDays: days })}
+                  >
+                    {days === 0 ? 'Forever' : `${days}d`}
+                  </Button>
+                ))}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={compacting || rawRetentionDays === 0}
+                  onClick={() => void handleCompactNow()}
+                >
+                  {compacting ? 'Compacting…' : 'Compact Now'}
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
+            <Link
+              href="/privacy"
+              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-primary/40 bg-primary/10 px-4 text-xs font-semibold text-primary transition-colors hover:bg-primary/15 sm:w-auto"
+            >
+              <ShieldCheck className="h-4 w-4" /> Open Privacy Center
+            </Link>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void handleExport()}
+              className="w-full sm:w-auto"
+            >
+              <ArrowDownToLine className="h-4 w-4" /> Export All Data (JSON)
+            </Button>
+            {(['segments', 'commits', 'journal', 'projects'] as const).map((dataset) => (
+              <a
+                key={dataset}
+                href={`/api/v1/settings/export/csv?dataset=${dataset}`}
+                download
+                className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-xs font-medium text-foreground transition-colors hover:bg-elevated sm:w-auto"
+              >
+                <ArrowDownToLine className="h-3.5 w-3.5 text-muted-foreground" />
+                CSV ({dataset})
+              </a>
+            ))}
+            <Button
+              type="button"
+              variant="destructive"
+              className="w-full sm:w-auto"
+              onClick={() => {
+                void devtrackService.clearDesktopHistory().then(() => {
+                  toast.info('History cleared', 'Desktop & browser activity history has been removed.');
+                });
+              }}
+            >
+              Clear Desktop Activity History
+            </Button>
+          </div>
         </CardContent>
       </Card>
     </div>

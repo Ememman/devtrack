@@ -19,6 +19,8 @@ import {
   ReviewSchema,
   SyncLog,
   SyncLogSchema,
+  SyncLock,
+  SyncLockSchema,
   Technology,
   TechnologySchema,
   User,
@@ -26,6 +28,7 @@ import {
 } from '../schemas';
 import { GitHubController } from './github.controller';
 import { GitHubService } from './github.service';
+import { SyncLockService } from './sync-lock.service';
 
 @Module({
   imports: [
@@ -40,11 +43,12 @@ import { GitHubService } from './github.service';
       { name: Release.name, schema: ReleaseSchema },
       { name: Activity.name, schema: ActivitySchema },
       { name: SyncLog.name, schema: SyncLogSchema },
+      { name: SyncLock.name, schema: SyncLockSchema },
       { name: Technology.name, schema: TechnologySchema },
     ]),
   ],
   controllers: [GitHubController],
-  providers: [GitHubService],
+  providers: [GitHubService, SyncLockService],
   exports: [GitHubService],
 })
 export class GitHubModule {}

@@ -52,6 +52,7 @@ export class FocusSession {
 }
 export const FocusSessionSchema = SchemaFactory.createForClass(FocusSession);
 FocusSessionSchema.index({ userId: 1, startedAt: -1 });
+FocusSessionSchema.index({ userId: 1, status: 1, startedAt: -1 });
 
 // --- productivityreports ---
 export type ProductivityReportDocument = HydratedDocument<ProductivityReport>;
@@ -110,3 +111,65 @@ export class DistractionSession {
 }
 export const DistractionSessionSchema = SchemaFactory.createForClass(DistractionSession);
 DistractionSessionSchema.index({ userId: 1, startedAt: -1 });
+
+// --- dailyproductivityrollups (compacted daily aggregates preserved after raw segment retention) ---
+export type DailyProductivityRollupDocument = HydratedDocument<DailyProductivityRollup>;
+
+@Schema({ collection: 'dailyproductivityrollups', timestamps: true })
+export class DailyProductivityRollup {
+  @Prop({ type: Types.ObjectId, ref: User.name, required: true, index: true })
+  userId!: Types.ObjectId;
+
+  /** Local YYYY-MM-DD in the user's timezone */
+  @Prop({ required: true })
+  dateKey!: string;
+
+  @Prop({ required: true })
+  timezone!: string;
+
+  @Prop({ default: 0 })
+  productiveSeconds!: number;
+
+  @Prop({ default: 0 })
+  distractingSeconds!: number;
+
+  @Prop({ default: 0 })
+  neutralSeconds!: number;
+
+  @Prop({ default: 0 })
+  idleSeconds!: number;
+
+  @Prop({ default: 0 })
+  unclassifiedSeconds!: number;
+
+  @Prop({ default: 0 })
+  backgroundAudioSeconds!: number;
+
+  @Prop({ default: 0 })
+  totalSwitches!: number;
+
+  @Prop({ default: 0 })
+  distractionSessionsCount!: number;
+
+  @Prop({ default: 0 })
+  segmentCount!: number;
+
+  @Prop({
+    type: [
+      {
+        name: { type: String, required: true },
+        seconds: { type: Number, required: true },
+      },
+    ],
+    default: [],
+  })
+  topApps!: Array<{ name: string; seconds: number }>;
+
+  @Prop({ type: Date, default: null })
+  compactedAt!: Date | null;
+}
+export const DailyProductivityRollupSchema = SchemaFactory.createForClass(
+  DailyProductivityRollup,
+);
+DailyProductivityRollupSchema.index({ userId: 1, dateKey: 1 }, { unique: true });
+DailyProductivityRollupSchema.index({ userId: 1, compactedAt: -1 });
