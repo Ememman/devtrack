@@ -1,17 +1,25 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService, type JwtSignOptions } from '@nestjs/jwt';
 import { InjectModel } from '@nestjs/mongoose';
-import type { AuthResponse, AuthTokens, UserProfile } from '@devtrack/shared-types';
+import type {
+  ActiveSessionRecord,
+  AuthResponse,
+  AuthTokens,
+  TotpEnableResponse,
+  TotpSetupResponse,
+  UserProfile,
+} from '@devtrack/shared-types';
 import { DEFAULT_TIMEZONE } from '@devtrack/shared-utils';
-import * as bcrypt from 'bcryptjs';
-import { createHash, randomBytes, timingSafeEqual } from 'crypto';
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'crypto';
 import { Model, Types } from 'mongoose';
-import { encryptSecret } from '../common/crypto.util';
+import { decryptSecret, encryptSecret } from '../common/crypto.util';
 import { GitHubAccount, GitHubAccountDocument } from '../schemas/github.schemas';
 import { Session, SessionDocument } from '../schemas/session.schema';
 import { UserDocument } from '../schemas/user.schema';
@@ -19,12 +27,24 @@ import { UsersService } from '../users/users.service';
 import type { JwtPayload } from './auth.types';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { hashPassword, verifyPassword } from './password.util';
+import {
+  buildTotpOtpAuthUrl,
+  generateRecoveryCodes,
+  generateTotpSecret,
+  hashRecoveryCode,
+  verifyTotpCode,
+} from './totp.util';
 
-const BCRYPT_SALT_ROUNDS = 12;
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+const MAX_FAILED_LOGINS = 5;
+const LOCKOUT_DURATION_MS = 15 * 60 * 1000;
+const EMAIL_VERIFY_TTL_MS = 24 * 60 * 60 * 1000;
+const PASSWORD_RESET_TTL_MS = 30 * 60 * 1000;
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
   /** Short-lived (60s), single-use OAuth exchange codes so JWTs never appear in URLs */
   private readonly oauthExchangeCodes = new Map<
     string,
@@ -56,7 +76,7 @@ export class AuthService {
       );
     }
 
-    const passwordHash = await bcrypt.hash(dto.password, BCRYPT_SALT_ROUNDS);
+    const passwordHash = await hashPassword(dto.password);
     const user = await this.usersService.createUserWithPreferences({
       name: dto.name,
       username: dto.username,
@@ -81,9 +101,52 @@ export class AuthService {
       throw new UnauthorizedException('Invalid email or password');
     }
 
-    const isPasswordValid = await bcrypt.compare(dto.password, user.passwordHash);
-    if (!isPasswordValid) {
+    // Account lockout check
+    if (user.lockoutUntil && user.lockoutUntil.getTime() > Date.now()) {
+      const remainingMin = Math.max(
+        1,
+        Math.ceil((user.lockoutUntil.getTime() - Date.now()) / 60_000),
+      );
+      throw new UnauthorizedException(
+        `Account temporarily locked due to repeated failed attempts. Try again in ${remainingMin} minute(s).`,
+      );
+    }
+
+    const { valid, needsRehash } = await verifyPassword(dto.password, user.passwordHash);
+    if (!valid) {
+      const nextAttempts = (user.failedLoginAttempts ?? 0) + 1;
+      const shouldLock = nextAttempts >= MAX_FAILED_LOGINS;
+      if (typeof this.usersService.updateSecurityFields === 'function') {
+        await this.usersService.updateSecurityFields(user._id, {
+          failedLoginAttempts: shouldLock ? 0 : nextAttempts,
+          lockoutUntil: shouldLock ? new Date(Date.now() + LOCKOUT_DURATION_MS) : null,
+        });
+      }
       throw new UnauthorizedException('Invalid email or password');
+    }
+
+    // TOTP 2FA verification when enabled
+    if (user.totpEnabled && user.totpSecretEnc) {
+      const code = dto.totpCode?.trim();
+      if (!code) {
+        throw new UnauthorizedException('2FA_REQUIRED');
+      }
+      const ok2fa = await this.verifyUserTotpOrRecovery(user, code);
+      if (!ok2fa) {
+        throw new UnauthorizedException('Invalid 2FA or recovery code');
+      }
+    }
+
+    // Reset lockout counters and transparently rehash legacy bcrypt hashes to scrypt
+    const securityUpdates: Record<string, unknown> = {
+      failedLoginAttempts: 0,
+      lockoutUntil: null,
+    };
+    if (needsRehash) {
+      securityUpdates.passwordHash = await hashPassword(dto.password);
+    }
+    if (typeof this.usersService.updateSecurityFields === 'function') {
+      await this.usersService.updateSecurityFields(user._id, securityUpdates);
     }
 
     await this.usersService.markLastLogin(user._id);
@@ -117,17 +180,44 @@ export class AuthService {
     }
 
     const tokenHash = this.hashToken(refreshToken);
-    const existingSession = await this.sessionModel
+    const userObjId = new Types.ObjectId(payload.sub);
+
+    // Look up session regardless of revocation status so we can detect refresh-token reuse
+    const matchedSession = await this.sessionModel
       .findOne({
-        userId: new Types.ObjectId(payload.sub),
+        userId: userObjId,
         refreshTokenHash: tokenHash,
-        revokedAt: null,
-        expiresAt: { $gt: new Date() },
       })
       .exec();
 
-    if (!existingSession) {
+    if (!matchedSession) {
       throw new UnauthorizedException('Session has been revoked or expired');
+    }
+
+    // Refresh-token reuse detection: an already-revoked token was replayed -> revoke whole family!
+    if (matchedSession.revokedAt) {
+      if (matchedSession.familyId) {
+        await this.sessionModel
+          .updateMany(
+            {
+              userId: userObjId,
+              familyId: matchedSession.familyId,
+              revokedAt: null,
+            },
+            { $set: { revokedAt: new Date() } },
+          )
+          .exec();
+      }
+      this.logger.warn(
+        `Refresh token reuse detected for user ${payload.sub} (family ${matchedSession.familyId}). Revoked entire session family.`,
+      );
+      throw new UnauthorizedException(
+        'Refresh token reuse detected. Please sign in again.',
+      );
+    }
+
+    if (matchedSession.expiresAt.getTime() <= Date.now()) {
+      throw new UnauthorizedException('Session has expired');
     }
 
     const user = await this.usersService.findById(payload.sub);
@@ -135,11 +225,12 @@ export class AuthService {
       throw new UnauthorizedException('Account is inactive or no longer exists');
     }
 
-    // Rotate refresh token: revoke the old session and create a fresh one
-    existingSession.revokedAt = new Date();
-    await existingSession.save();
+    // Rotate refresh token within the same familyId
+    matchedSession.revokedAt = new Date();
+    matchedSession.lastUsedAt = new Date();
+    await matchedSession.save();
 
-    const tokens = await this.issueSessionTokens(user, meta);
+    const tokens = await this.issueSessionTokens(user, meta, matchedSession.familyId);
     return {
       user: this.usersService.toUserProfile(user),
       tokens,
@@ -417,9 +508,236 @@ export class AuthService {
     return { user: this.usersService.toUserProfile(user), tokens };
   }
 
+  // --- Email Verification ---
+  async requestEmailVerification(userId: string): Promise<{ sent: true; devToken?: string }> {
+    const user = await this.usersService.findById(userId);
+    if (!user) throw new UnauthorizedException('User not found');
+    if (user.emailVerified) return { sent: true };
+
+    const rawToken = randomBytes(32).toString('hex');
+    await this.usersService.updateSecurityFields(user._id, {
+      emailVerifyTokenHash: this.hashToken(rawToken),
+      emailVerifyExpiresAt: new Date(Date.now() + EMAIL_VERIFY_TTL_MS),
+    });
+
+    const isProd = this.configService.get<string>('NODE_ENV') === 'production';
+    this.logger.log(`Email verification requested for ${user.email}`);
+    return isProd ? { sent: true } : { sent: true, devToken: rawToken };
+  }
+
+  async confirmEmailVerification(token: string): Promise<{ verified: true }> {
+    const user = await this.usersService.findByEmailVerifyTokenHash(this.hashToken(token));
+    if (!user) {
+      throw new BadRequestException('Verification token is invalid or expired');
+    }
+
+    await this.usersService.updateSecurityFields(
+      user._id,
+      { emailVerified: true },
+      { emailVerifyTokenHash: 1, emailVerifyExpiresAt: 1 },
+    );
+    return { verified: true };
+  }
+
+  // --- Password Reset ---
+  async requestPasswordReset(email: string): Promise<{ sent: true; devToken?: string }> {
+    const user = await this.usersService.findByEmailWithPassword(email);
+    // Always return generic success to prevent email enumeration
+    if (!user || !user.isActive) {
+      return { sent: true };
+    }
+
+    const rawToken = randomBytes(32).toString('hex');
+    await this.usersService.updateSecurityFields(user._id, {
+      passwordResetTokenHash: this.hashToken(rawToken),
+      passwordResetExpiresAt: new Date(Date.now() + PASSWORD_RESET_TTL_MS),
+    });
+
+    const isProd = this.configService.get<string>('NODE_ENV') === 'production';
+    this.logger.log(`Password reset requested for ${user.email}`);
+    return isProd ? { sent: true } : { sent: true, devToken: rawToken };
+  }
+
+  async confirmPasswordReset(token: string, newPassword: string): Promise<{ reset: true }> {
+    const user = await this.usersService.findByPasswordResetTokenHash(this.hashToken(token));
+    if (!user) {
+      throw new BadRequestException('Password reset token is invalid or expired');
+    }
+
+    const passwordHash = await hashPassword(newPassword);
+    await this.usersService.updateSecurityFields(
+      user._id,
+      {
+        passwordHash,
+        failedLoginAttempts: 0,
+        lockoutUntil: null,
+      },
+      { passwordResetTokenHash: 1, passwordResetExpiresAt: 1 },
+    );
+
+    // Revoke all active sessions after password reset
+    await this.sessionModel
+      .updateMany({ userId: user._id, revokedAt: null }, { $set: { revokedAt: new Date() } })
+      .exec();
+
+    return { reset: true };
+  }
+
+  // --- TOTP 2FA ---
+  private getEncryptionKey(): string {
+    return (
+      this.configService.get<string>('ENCRYPTION_KEY') ??
+      this.configService.getOrThrow<string>('JWT_ACCESS_SECRET')
+    );
+  }
+
+  async setupTotp(userId: string): Promise<TotpSetupResponse> {
+    const user = await this.usersService.findById(userId);
+    if (!user) throw new UnauthorizedException('User not found');
+
+    const secret = generateTotpSecret();
+    const enc = encryptSecret(secret, this.getEncryptionKey());
+    await this.usersService.updateSecurityFields(user._id, {
+      totpSecretEnc: enc,
+    });
+
+    return {
+      secret,
+      otpauthUrl: buildTotpOtpAuthUrl(user.email, secret),
+    };
+  }
+
+  async enableTotp(userId: string, code: string): Promise<TotpEnableResponse> {
+    const user = await this.usersService.findByIdWithSecurity(userId);
+    if (!user || !user.totpSecretEnc) {
+      throw new BadRequestException('Run 2FA setup first before enabling');
+    }
+
+    const secret = decryptSecret(user.totpSecretEnc, this.getEncryptionKey());
+    if (!verifyTotpCode(secret, code)) {
+      throw new BadRequestException('Invalid 6-digit authenticator code');
+    }
+
+    const recoveryCodes = generateRecoveryCodes(8);
+    const recoveryHashes = recoveryCodes.map((c) => hashRecoveryCode(c));
+
+    await this.usersService.updateSecurityFields(user._id, {
+      totpEnabled: true,
+      totpRecoveryCodeHashes: recoveryHashes,
+    });
+
+    return { enabled: true, recoveryCodes };
+  }
+
+  async disableTotp(userId: string, code: string): Promise<{ enabled: false }> {
+    const user = await this.usersService.findByIdWithSecurity(userId);
+    if (!user || !user.totpEnabled || !user.totpSecretEnc) {
+      return { enabled: false };
+    }
+
+    const valid = await this.verifyUserTotpOrRecovery(user, code);
+    if (!valid) {
+      throw new BadRequestException('Invalid authenticator or recovery code');
+    }
+
+    await this.usersService.updateSecurityFields(
+      user._id,
+      { totpEnabled: false, totpRecoveryCodeHashes: [] },
+      { totpSecretEnc: 1 },
+    );
+
+    return { enabled: false };
+  }
+
+  private async verifyUserTotpOrRecovery(
+    user: UserDocument,
+    code: string,
+  ): Promise<boolean> {
+    if (!user.totpSecretEnc) return false;
+    const secret = decryptSecret(user.totpSecretEnc, this.getEncryptionKey());
+    if (verifyTotpCode(secret, code)) return true;
+
+    const hashes = user.totpRecoveryCodeHashes ?? [];
+    if (hashes.length === 0) return false;
+    const candidateHash = hashRecoveryCode(code);
+    const matchIdx = hashes.findIndex((h) => h === candidateHash);
+    if (matchIdx === -1) return false;
+
+    // Single-use recovery code: consume it immediately
+    const remaining = hashes.filter((_, idx) => idx !== matchIdx);
+    await this.usersService.updateSecurityFields(user._id, {
+      totpRecoveryCodeHashes: remaining,
+    });
+    return true;
+  }
+
+  // --- Active Sessions Management ---
+  async listActiveSessions(
+    userId: string,
+    currentRefreshToken?: string,
+  ): Promise<ActiveSessionRecord[]> {
+    const currentHash = currentRefreshToken ? this.hashToken(currentRefreshToken) : null;
+    const sessions = await this.sessionModel
+      .find({
+        userId: new Types.ObjectId(userId),
+        revokedAt: null,
+        expiresAt: { $gt: new Date() },
+      })
+      .sort({ createdAt: -1 })
+      .limit(30)
+      .lean()
+      .exec();
+
+    return sessions.map((s) => ({
+      id: s._id.toString(),
+      deviceType: s.deviceType,
+      userAgent: s.userAgent ?? 'Unknown browser',
+      ipAddress: s.ipAddress ?? '—',
+      createdAt: s.createdAt.toISOString(),
+      lastUsedAt: s.lastUsedAt ? s.lastUsedAt.toISOString() : null,
+      expiresAt: s.expiresAt.toISOString(),
+      isCurrent: Boolean(currentHash && s.refreshTokenHash === currentHash),
+    }));
+  }
+
+  async revokeSessionById(userId: string, sessionId: string): Promise<{ revoked: true }> {
+    if (!Types.ObjectId.isValid(sessionId)) {
+      throw new BadRequestException('Invalid session ID');
+    }
+    await this.sessionModel
+      .updateOne(
+        {
+          _id: new Types.ObjectId(sessionId),
+          userId: new Types.ObjectId(userId),
+          revokedAt: null,
+        },
+        { $set: { revokedAt: new Date() } },
+      )
+      .exec();
+    return { revoked: true };
+  }
+
+  async revokeOtherSessions(
+    userId: string,
+    currentRefreshToken?: string,
+  ): Promise<{ revokedCount: number }> {
+    const filter: Record<string, unknown> = {
+      userId: new Types.ObjectId(userId),
+      revokedAt: null,
+    };
+    if (currentRefreshToken) {
+      filter.refreshTokenHash = { $ne: this.hashToken(currentRefreshToken) };
+    }
+    const res = await this.sessionModel
+      .updateMany(filter, { $set: { revokedAt: new Date() } })
+      .exec();
+    return { revokedCount: res.modifiedCount };
+  }
+
   private async issueSessionTokens(
     user: UserDocument,
     meta?: { userAgent?: string; ipAddress?: string },
+    familyId?: string,
   ): Promise<AuthTokens> {
     const accessSecret = this.configService.getOrThrow<string>('JWT_ACCESS_SECRET');
     const accessExpiresIn = this.configService.get<string>(
@@ -460,9 +778,11 @@ export class AuthService {
     await this.sessionModel.create({
       userId: user._id,
       refreshTokenHash: this.hashToken(refreshToken),
+      familyId: familyId ?? randomUUID(),
       deviceType: 'web',
       userAgent: meta?.userAgent,
       ipAddress: meta?.ipAddress,
+      lastUsedAt: new Date(),
       expiresAt: new Date(Date.now() + SEVEN_DAYS_MS),
       revokedAt: null,
     });

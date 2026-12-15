@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PageHeader } from '@/components/shared/page-header';
+import { SecuritySessionsCard } from '@/components/shared/security-sessions-card';
 import { AnimatedSelect } from '@/components/ui/animated-select';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -98,6 +99,7 @@ const SETTINGS_SECTIONS = [
   { id: 'appearance', label: 'Appearance' },
   { id: 'github', label: 'GitHub' },
   { id: 'devices', label: 'Devices' },
+  { id: 'security', label: 'Security & 2FA' },
   { id: 'schedule', label: 'Schedule' },
   { id: 'classifications', label: 'Classifications' },
   { id: 'privacy', label: 'Privacy' },
@@ -739,6 +741,9 @@ export default function SettingsPage() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Security, 2FA & Active Sessions */}
+      <SecuritySessionsCard />
 
       {/* Working Schedule Editor */}
       <Card id="schedule" className="scroll-mt-6">
