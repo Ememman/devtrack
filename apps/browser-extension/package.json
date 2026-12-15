@@ -11,6 +11,6 @@
   "devDependencies": {
     "@devtrack/config": "workspace:*",
     "@types/chrome": "^0.0.308",
-    "typescript": "^5.7.3"
+    "typescript": "^7.0.2"
   }
 }

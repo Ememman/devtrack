@@ -52,3 +52,36 @@ All error responses follow:
 - **Productivity & Focus (Phase 6)**: `/productivity/*`, `/focus-sessions/*`
 - **Developer Journey (Phase 7)**: `/journal/*`, `/projects/*`, `/goals/*`, `/achievements/*`, `/technologies/*`
 - **Wrapped (Phase 8–9)**: `/wrapped/monthly`, `/wrapped/yearly`, `/wrapped/:id`
+
+
+---
+
+## Implemented Endpoints (Phases 1–4 Complete)
+
+### Security, Auth & Audit
+- `POST /auth/register`, `POST /auth/login` (with 5-attempt lockout + optional TOTP 2FA), `POST /auth/refresh` (HttpOnly cookie + CSRF + family reuse revocation), `POST /auth/logout`
+- `POST /auth/verify-email/request`, `POST /auth/verify-email/confirm`, `POST /auth/password-reset/request`, `POST /auth/password-reset/confirm`
+- `POST /auth/totp/setup`, `POST /auth/totp/enable`, `POST /auth/totp/disable`
+- `GET /auth/sessions`, `DELETE /auth/sessions/:id`, `POST /auth/sessions/revoke-others`
+- `GET /audit` — Security audit log viewer (`login`, `totp`, `apikey`, `settings`, `export`, `retention`)
+
+### Health & External Cron
+- `GET /health` — Active MongoDB ping + latency (`latencyMs`) + GitHub sync freshness (`sync.stale`)
+- `POST /github/cron/sync-all` — External cron trigger protected by `X-Cron-Secret` (`CRON_SYNC_SECRET`) and backed by MongoDB distributed TTL lease locks (`SyncLock`)
+
+### Desktop Segments, Time Correction & Auto-Mapping
+- `POST /desktop/sync` — Batch ingest with `serverTime` returned for clock-skew correction
+- `GET /desktop/segments`, `POST /desktop/segments`, `PATCH /desktop/segments/:id`, `DELETE /desktop/segments/:id`
+- `POST /desktop/segments/:id/split`, `POST /desktop/segments/merge`, `POST /desktop/segments/restore` (undo)
+- `POST /desktop/segments/auto-map`, `GET /desktop/segments/unassigned-summary`
+
+### Productivity & Insights
+- `GET /productivity/daily|weekly|monthly` — DST-safe IANA timezone bucketing, configurable `weekStartsOn`, seamless `DailyProductivityRollup` merging
+- `GET /productivity/insights` — Focus Score (0–100), deep-work blocks, context switches, streak, week-over-week delta, 24h best-hours heatmap, weekly digest
+
+### Settings, Data Lifecycle, Exports & Personal API Keys
+- `GET /settings`, `PATCH /settings` (`timezone`, `weekStartsOn`, `rawSegmentRetentionDays`), `GET /settings/setup-health`
+- `POST /settings/retention/compact` — Manual rollup-before-delete retention compaction
+- `GET /settings/export` (JSON), `GET /settings/export/csv?dataset=segments|commits|journal|projects` (formula-injection-safe CSV)
+- `GET /settings/api-keys`, `POST /settings/api-keys`, `DELETE /settings/api-keys/:id`
+- `DELETE /settings/account` — Full cascade hard-delete across all user collections
