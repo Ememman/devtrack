@@ -216,7 +216,11 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
     });
 
     if (res.status === 401) {
-      throw new UnauthorizedException('GitHub access token is invalid or expired');
+      // Never return HTTP 401 for upstream GitHub token errors — HTTP 401 is reserved
+      // for DevTrack session auth and would trigger an unnecessary JWT refresh loop.
+      throw new BadRequestException(
+        'GitHub access token is invalid or expired. Please reconnect your GitHub account in Settings → GitHub.',
+      );
     }
 
     if (res.status === 403 && res.headers.get('x-ratelimit-remaining') === '0') {
@@ -353,10 +357,20 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
 
     try {
       const keyring = this.getEncryptionKeyring();
-      const { plaintext: accessToken, needsReencrypt } = decryptSecretVersioned(
-        account.encryptedAccessToken,
-        keyring,
-      );
+      let accessToken: string;
+      let needsReencrypt = false;
+      try {
+        const decrypted = decryptSecretVersioned(
+          account.encryptedAccessToken,
+          keyring,
+        );
+        accessToken = decrypted.plaintext;
+        needsReencrypt = decrypted.needsReencrypt;
+      } catch {
+        throw new BadRequestException(
+          'Stored GitHub token could not be decrypted. Please reconnect your GitHub account in Settings → GitHub.',
+        );
+      }
       if (needsReencrypt) {
         void this.githubAccountModel
           .updateOne(
