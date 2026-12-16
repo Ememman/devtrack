@@ -321,8 +321,8 @@ export default function SettingsPage() {
       toast.success('GitHub synced', `${res.recordsProcessed} records processed.`);
       void queryClient.invalidateQueries();
     },
-    onError: () => {
-      toast.error('Sync failed', 'Could not sync GitHub data right now.');
+    onError: (err: Error) => {
+      toast.error('Sync failed', err.message || 'Could not sync GitHub data right now.');
     },
   });
 

@@ -33,6 +33,7 @@ import { useEffect, useState, type ComponentType, type SVGProps } from 'react';
 import { DevTrackLogo } from '@/components/shared/devtrack-logo';
 import { Button } from '@/components/ui/button';
 import { HoverTooltip } from '@/components/ui/hover-tooltip';
+import { useToast } from '@/providers/toast-provider';
 import { NAVIGATION_GROUPS } from '@/constants/navigation';
 import { cn } from '@/lib/utils';
 import { devtrackService } from '@/services/devtrack.service';
@@ -80,9 +81,16 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
     wrapped: true,
   });
 
+  const toast = useToast();
   const syncMutation = useMutation({
     mutationFn: () => devtrackService.syncGitHub(),
-    onSuccess: () => void queryClient.invalidateQueries(),
+    onSuccess: (res) => {
+      void queryClient.invalidateQueries();
+      toast.success('GitHub synced', `${res.recordsProcessed} records processed.`);
+    },
+    onError: (err: Error) => {
+      toast.error('GitHub sync failed', err.message || 'Please reconnect GitHub in Settings.');
+    },
   });
 
   useEffect(() => {
