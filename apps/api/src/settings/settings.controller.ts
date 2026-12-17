@@ -251,6 +251,10 @@ export class SettingsController {
       { upsert: true, new: true },
     );
 
+    if (dto.timezone !== undefined || dto.weekStartsOn !== undefined) {
+      await this.dataLifecycleService.invalidateAllRollupsForUser(user.userId);
+    }
+
     void this.auditService.record({
       userId: userObjId,
       action: 'settings.updated',

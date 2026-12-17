@@ -6,7 +6,13 @@ import type {
   DailyScheduleWindow,
   TrackingStatus,
 } from '@devtrack/shared-types';
-import { DEFAULT_WORKING_SCHEDULE } from '@devtrack/shared-utils';
+import {
+  DEFAULT_TIMEZONE,
+  DEFAULT_WORKING_SCHEDULE,
+  formatDateKeyInTimeZone,
+  getDayBoundsInTimeZone,
+  safeTimeZone,
+} from '@devtrack/shared-utils';
 import { randomBytes, randomUUID } from 'crypto';
 import { Model, Types } from 'mongoose';
 import { sha256Hex } from '../common/crypto.util';
@@ -17,6 +23,8 @@ import {
   ApplicationSessionDocument,
   BrowserSession,
   BrowserSessionDocument,
+  DailyProductivityRollup,
+  DailyProductivityRollupDocument,
   Device,
   DeviceDocument,
   DistractionSession,
@@ -25,12 +33,16 @@ import {
   ProjectDocument,
   Repository,
   RepositoryDocument,
+  SyncBatchIdempotency,
+  SyncBatchIdempotencyDocument,
   SyncLog,
   SyncLogDocument,
   TrackedApplication,
   TrackedApplicationDocument,
   TrackingSchedule,
   TrackingScheduleDocument,
+  UserPreference,
+  UserPreferenceDocument,
 } from '../schemas';
 
 const DEFAULT_RULES: Array<{
@@ -81,7 +93,39 @@ export class DesktopTrackingService {
     private readonly projectModel?: Model<ProjectDocument>,
     @InjectModel(Repository.name)
     private readonly repoModel?: Model<RepositoryDocument>,
+    @InjectModel(SyncBatchIdempotency.name)
+    private readonly idempotencyModel?: Model<SyncBatchIdempotencyDocument>,
+    @InjectModel(DailyProductivityRollup.name)
+    private readonly rollupModel?: Model<DailyProductivityRollupDocument>,
+    @InjectModel(UserPreference.name)
+    private readonly prefModel?: Model<UserPreferenceDocument>,
   ) {}
+
+  private async invalidateRollups(userId: string, dates: Date[]): Promise<void> {
+    if (!this.rollupModel || dates.length === 0) return;
+    const userObjId = new Types.ObjectId(userId);
+    const pref = this.prefModel
+      ? await this.prefModel.findOne({ userId: userObjId }).lean().exec()
+      : null;
+    const tz = safeTimeZone(pref?.timezone, DEFAULT_TIMEZONE);
+    const keys = Array.from(
+      new Set(
+        dates
+          .filter((d) => !Number.isNaN(d.getTime()))
+          .map((d) => formatDateKeyInTimeZone(d, tz)),
+      ),
+    );
+    if (keys.length === 0) return;
+    await this.rollupModel.deleteMany({
+      userId: userObjId,
+      dateKey: { $in: keys },
+      compactedFromRaw: false,
+    });
+    await this.rollupModel.updateMany(
+      { userId: userObjId, dateKey: { $in: keys }, compactedFromRaw: { $ne: false } },
+      { $set: { stale: true } },
+    );
+  }
 
   async registerDevice(userId: string, name: string, platform = 'windows') {
     const rawToken = `dt_dev_${randomBytes(32).toString('hex')}`;
@@ -335,8 +379,34 @@ export class DesktopTrackingService {
     segments: ActivitySegmentInput[],
     deviceId?: string,
     reportedStatus?: TrackingStatus,
+    idempotencyKey?: string,
   ) {
     const userObjId = new Types.ObjectId(userId);
+    const cleanKey = idempotencyKey?.trim();
+
+    if (cleanKey && this.idempotencyModel) {
+      try {
+        await this.idempotencyModel.create({
+          userId: userObjId,
+          idempotencyKey: cleanKey,
+          receivedCount: segments.length,
+          insertedCount: 0,
+          expiresAt: new Date(Date.now() + 30 * 86_400_000),
+        });
+      } catch (err: unknown) {
+        const code = (err as { code?: number })?.code;
+        if (code === 11000) {
+          return {
+            received: segments.length,
+            inserted: 0,
+            deduplicated: true,
+            serverTime: new Date().toISOString(),
+          };
+        }
+        throw err;
+      }
+    }
+
     const rules = await this.ensureDefaultRules(userId);
 
     const ruleByApp = new Map(
@@ -455,9 +525,24 @@ export class DesktopTrackingService {
       completedAt: new Date(),
     });
 
+    if (inserted > 0) {
+      const affectedDates: Date[] = [];
+      for (const s of segments) {
+        affectedDates.push(new Date(s.startedAt), new Date(s.endedAt));
+      }
+      await this.invalidateRollups(userId, affectedDates);
+      if (cleanKey && this.idempotencyModel) {
+        await this.idempotencyModel.updateOne(
+          { userId: userObjId, idempotencyKey: cleanKey },
+          { $set: { insertedCount: inserted } },
+        );
+      }
+    }
+
     return {
       received: segments.length,
       inserted,
+      deduplicated: false,
       serverTime: new Date().toISOString(),
     };
   }
@@ -486,12 +571,13 @@ export class DesktopTrackingService {
     const filter: Record<string, unknown> = { userId: userObjId };
 
     if (opts.date && /^\d{4}-\d{2}-\d{2}$/.test(opts.date)) {
-      const start = new Date(`${opts.date}T00:00:00.000Z`);
-      const end = new Date(`${opts.date}T23:59:59.999Z`);
-      // Widen by ±14h to cover any timezone, or let exact range filter
-      start.setUTCHours(start.getUTCHours() - 14);
-      end.setUTCHours(end.getUTCHours() + 14);
-      filter.startedAt = { $gte: start, $lte: end };
+      const pref = this.prefModel
+        ? await this.prefModel.findOne({ userId: userObjId }).lean().exec()
+        : null;
+      const tz = safeTimeZone(pref?.timezone, DEFAULT_TIMEZONE);
+      const { start, end } = getDayBoundsInTimeZone(opts.date, tz);
+      filter.startedAt = { $lt: end };
+      filter.endedAt = { $gt: start };
     }
     if (opts.projectId === 'unassigned') {
       filter.projectId = null;
@@ -562,6 +648,7 @@ export class DesktopTrackingService {
       endedAt: end,
       durationSeconds,
     });
+    await this.invalidateRollups(userId, [start, end]);
     return { segment: created.toObject() };
   }
 
@@ -619,6 +706,12 @@ export class DesktopTrackingService {
       .lean()
       .exec();
 
+    await this.invalidateRollups(userId, [
+      new Date(existing.startedAt),
+      new Date(existing.endedAt),
+      start,
+      end,
+    ]);
     return { segment: updated, previous: existing };
   }
 
@@ -675,6 +768,7 @@ export class DesktopTrackingService {
       durationSeconds: secondDur,
     });
 
+    await this.invalidateRollups(userId, [start, end]);
     return { first, second: secondDoc.toObject(), original };
   }
 
@@ -735,6 +829,7 @@ export class DesktopTrackingService {
       userId: userObjId,
     });
 
+    await this.invalidateRollups(userId, [earliestStart, latestEnd]);
     return { merged: mergedDoc.toObject(), originals };
   }
 
@@ -746,6 +841,10 @@ export class DesktopTrackingService {
       .lean()
       .exec();
     if (!previous) throw new NotFoundException('Activity segment not found');
+    await this.invalidateRollups(userId, [
+      new Date(previous.startedAt),
+      new Date(previous.endedAt),
+    ]);
     return { deleted: true, previous };
   }
 
@@ -808,6 +907,14 @@ export class DesktopTrackingService {
       restored++;
     }
 
+    const affectedRestoreDates: Date[] = [];
+    for (const raw of payload.restoreDocs ?? []) {
+      const s = new Date(String(raw.startedAt));
+      const e = new Date(String(raw.endedAt));
+      if (!Number.isNaN(s.getTime())) affectedRestoreDates.push(s);
+      if (!Number.isNaN(e.getTime())) affectedRestoreDates.push(e);
+    }
+    await this.invalidateRollups(userId, affectedRestoreDates);
     return { restored };
   }
 
@@ -867,6 +974,13 @@ export class DesktopTrackingService {
         );
         mapped++;
       }
+    }
+
+    if (mapped > 0) {
+      await this.invalidateRollups(
+        userId,
+        unassigned.map((s) => new Date(s.startedAt)),
+      );
     }
 
     return { scanned: unassigned.length, mapped };

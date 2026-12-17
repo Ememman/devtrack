@@ -40,14 +40,15 @@
     "@nestjs/cli": "^11.0.5",
     "@nestjs/schematics": "^11.0.3",
     "@nestjs/testing": "^11.0.12",
+    "@swc/core": "^1.11.5",
     "@types/bcryptjs": "^3.0.0",
     "@types/cookie-parser": "^1.4.8",
     "@types/express": "^5.0.0",
     "@types/node": "^26.6.12",
     "@types/passport-jwt": "^4.0.1",
+    "fast-check": "^5.0.0",
     "typescript": "^5.8.2",
     "unplugin-swc": "^1.5.5",
-    "@swc/core": "^1.11.5",
     "vitest": "^3.1.1"
   }
 }

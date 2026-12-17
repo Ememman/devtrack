@@ -244,3 +244,27 @@ export class TrackingSchedule {
   windows!: DailyScheduleWindow[];
 }
 export const TrackingScheduleSchema = SchemaFactory.createForClass(TrackingSchedule);
+
+// --- syncbatchidempotencies (server-side X-Idempotency-Key enforcement, 30d TTL) ---
+export type SyncBatchIdempotencyDocument = HydratedDocument<SyncBatchIdempotency>;
+
+@Schema({ collection: 'syncbatchidempotencies', timestamps: true })
+export class SyncBatchIdempotency {
+  @Prop({ type: Types.ObjectId, ref: User.name, required: true, index: true })
+  userId!: Types.ObjectId;
+
+  @Prop({ required: true })
+  idempotencyKey!: string;
+
+  @Prop({ default: 0 })
+  receivedCount!: number;
+
+  @Prop({ default: 0 })
+  insertedCount!: number;
+
+  @Prop({ type: Date, required: true })
+  expiresAt!: Date;
+}
+export const SyncBatchIdempotencySchema = SchemaFactory.createForClass(SyncBatchIdempotency);
+SyncBatchIdempotencySchema.index({ userId: 1, idempotencyKey: 1 }, { unique: true });
+SyncBatchIdempotencySchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });

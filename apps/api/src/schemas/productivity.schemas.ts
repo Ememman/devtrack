@@ -71,6 +71,14 @@ export class ProductivityReport {
   @Prop({ default: 0 })
   productiveSeconds!: number;
 
+  /** Tracked-only productive seconds (excludes manual entries) */
+  @Prop({ default: 0 })
+  trackedProductiveSeconds!: number;
+
+  /** Manual-entry productive seconds (stored separately from tracked time) */
+  @Prop({ default: 0 })
+  manualProductiveSeconds!: number;
+
   @Prop({ default: 0 })
   distractingSeconds!: number;
 
@@ -130,6 +138,14 @@ export class DailyProductivityRollup {
   @Prop({ default: 0 })
   productiveSeconds!: number;
 
+  /** Tracked-only productive seconds (excludes manual entries) */
+  @Prop({ default: 0 })
+  trackedProductiveSeconds!: number;
+
+  /** Manual-entry productive seconds (stored separately from tracked time) */
+  @Prop({ default: 0 })
+  manualProductiveSeconds!: number;
+
   @Prop({ default: 0 })
   distractingSeconds!: number;
 
@@ -167,9 +183,18 @@ export class DailyProductivityRollup {
 
   @Prop({ type: Date, default: null })
   compactedAt!: Date | null;
+
+  /** True when this rollup contains compacted historical totals whose raw segments were deleted */
+  @Prop({ default: true })
+  compactedFromRaw!: boolean;
+
+  /** Marked true whenever underlying segments or timezone/weekStartsOn preferences change */
+  @Prop({ default: false })
+  stale!: boolean;
 }
 export const DailyProductivityRollupSchema = SchemaFactory.createForClass(
   DailyProductivityRollup,
 );
 DailyProductivityRollupSchema.index({ userId: 1, dateKey: 1 }, { unique: true });
 DailyProductivityRollupSchema.index({ userId: 1, compactedAt: -1 });
+DailyProductivityRollupSchema.index({ userId: 1, stale: 1 });
