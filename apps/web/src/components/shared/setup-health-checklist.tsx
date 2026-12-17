@@ -1,11 +1,12 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, CheckCircle2, Circle, ChevronDown, ChevronUp, ShieldCheck } from 'lucide-react';
+import { Circle, ChevronDown, ChevronUp, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { LearnMoreHover, SuccessCheck } from '@/components/ui/craft-transitions';
 import { devtrackService } from '@/services/devtrack.service';
 
 export function SetupHealthChecklist() {
@@ -65,7 +66,7 @@ export function SetupHealthChecklist() {
             >
               <div className="flex items-start gap-2">
                 {step.done ? (
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[color:var(--success)]" />
+                  <SuccessCheck size={16} className="mt-0.5" />
                 ) : (
                   <Circle className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                 )}
@@ -76,10 +77,9 @@ export function SetupHealthChecklist() {
                   </p>
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-primary">
+              <LearnMoreHover className="text-[11px]">
                 {step.done ? 'Review' : 'Configure'}
-                <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
-              </span>
+              </LearnMoreHover>
             </Link>
           ))}
         </CardContent>
