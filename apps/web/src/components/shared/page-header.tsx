@@ -1,4 +1,7 @@
+'use client';
+
 import type { ReactNode } from 'react';
+import { TextReveal } from '@/components/ui/craft-transitions';
 
 interface PageHeaderProps {
   title: string;
@@ -10,14 +13,14 @@ export function PageHeader({ title, description, actions }: PageHeaderProps) {
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
+        <TextReveal>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
             {title}
           </h1>
           {description ? (
             <p className="mt-1 text-sm text-muted-foreground">{description}</p>
           ) : null}
-        </div>
+        </TextReveal>
         {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
       </div>
       {/* Crisp Obsidian Ember orange divider line */}

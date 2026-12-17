@@ -1,8 +1,9 @@
 'use client';
 
 import { motion, MotionConfig } from 'framer-motion';
-import { usePathname } from 'next/navigation';
-import { useEffect, useState, type ReactNode } from 'react';
+import { Activity, BookOpen, Settings, Timer } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AppHeader } from '@/components/shared/app-header';
 import { CommandPalette } from '@/components/shared/command-palette';
 import { FloatingFocusOverlay } from '@/components/shared/floating-focus-overlay';
@@ -10,12 +11,44 @@ import { KeyboardShortcutsModal } from '@/components/shared/keyboard-shortcuts-m
 import { MobileBottomNav } from '@/components/shared/mobile-bottom-nav';
 import { AppSidebar } from '@/components/shared/sidebar/app-sidebar';
 import { SystemStatusBanner } from '@/components/shared/system-status-banner';
+import { GooeyPlusReveal } from '@/components/ui/craft-transitions';
 import { AuthGuard } from '@/guards/auth-guard';
 
 export default function ProtectedLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
+
+  const quickActions = useMemo(
+    () => [
+      {
+        id: 'focus',
+        label: 'Focus Session',
+        icon: <Timer className="h-3.5 w-3.5" />,
+        onClick: () => router.push('/focus-sessions'),
+      },
+      {
+        id: 'journal',
+        label: 'Dev Journal',
+        icon: <BookOpen className="h-3.5 w-3.5" />,
+        onClick: () => router.push('/journal'),
+      },
+      {
+        id: 'activity',
+        label: 'Activity Log',
+        icon: <Activity className="h-3.5 w-3.5" />,
+        onClick: () => router.push('/activity'),
+      },
+      {
+        id: 'settings',
+        label: 'Settings',
+        icon: <Settings className="h-3.5 w-3.5" />,
+        onClick: () => router.push('/settings'),
+      },
+    ],
+    [router],
+  );
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -69,6 +102,7 @@ export default function ProtectedLayout({ children }: { children: ReactNode }) {
             onClose={() => setCommandOpen(false)}
           />
           <KeyboardShortcutsModal />
+          <GooeyPlusReveal actions={quickActions} />
           <MobileBottomNav />
           <FloatingFocusOverlay />
         </div>

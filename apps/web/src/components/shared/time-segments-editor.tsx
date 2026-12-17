@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { CraftCheckbox } from '@/components/ui/craft-transitions';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/providers/toast-provider';
 import { devtrackService } from '@/services/devtrack.service';
@@ -269,12 +270,10 @@ export function TimeSegmentsEditor({ date }: { date?: string }) {
                   className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <input
-                      type="checkbox"
-                      aria-label={`Select ${seg.appName}`}
+                    <CraftCheckbox
+                      ariaLabel={`Select ${seg.appName}`}
                       checked={selectedIds.includes(seg._id)}
                       onChange={() => toggleSelect(seg._id)}
-                      className="h-4 w-4 accent-primary"
                     />
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">

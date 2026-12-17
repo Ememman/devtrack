@@ -12,7 +12,10 @@ import { TimeSegmentsEditor } from '@/components/shared/time-segments-editor';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import {
+  DissolveClearInput,
+  TextStateSwap,
+} from '@/components/ui/craft-transitions';
 import { devtrackService } from '@/services/devtrack.service';
 
 const SOURCES = ['', 'github', 'desktop', 'browser', 'journal', 'focus'] as const;
@@ -86,22 +89,23 @@ export default function ActivityPage() {
             <ArrowsRotateRight
               className={`h-3.5 w-3.5 ${syncMutation.isPending ? 'animate-spin' : ''}`}
             />
-            {syncMutation.isPending ? 'Syncing GitHub...' : 'Sync GitHub'}
+            <TextStateSwap stateKey={syncMutation.isPending ? 'syncing' : 'idle'}>
+              {syncMutation.isPending ? 'Syncing GitHub...' : 'Sync GitHub'}
+            </TextStateSwap>
           </Button>
         }
       />
 
       <div className="flex flex-wrap items-center gap-3">
-        <div className="relative w-full sm:min-w-56 sm:max-w-xs sm:flex-1">
-          <Magnifier className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input
+        <div className="w-full sm:min-w-56 sm:max-w-xs sm:flex-1">
+          <DissolveClearInput
             placeholder="Search activity, repo, or app..."
             value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
+            leadingIcon={<Magnifier className="h-3.5 w-3.5" />}
+            onChange={(val) => {
+              setSearch(val);
               setPage(1);
             }}
-            className="pl-9"
           />
         </div>
 

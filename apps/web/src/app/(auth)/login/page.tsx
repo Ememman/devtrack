@@ -12,6 +12,7 @@ import { useForm } from 'react-hook-form';
 import { DevTrackLogo } from '@/components/shared/devtrack-logo';
 import { OAuthButtons } from '@/components/shared/oauth-buttons';
 import { Button } from '@/components/ui/button';
+import { ErrorShake } from '@/components/ui/craft-transitions';
 import {
   Card,
   CardContent,
@@ -104,17 +105,19 @@ function LoginFormContent() {
           <CardContent className="space-y-5 px-4 sm:px-6">
             <AnimatePresence mode="wait">
               {serverError ? (
-                <motion.div
-                  key="server-error"
-                  initial={{ opacity: 0, y: -6, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -6, scale: 0.98 }}
-                  transition={{ duration: 0.2 }}
-                  className="flex items-start gap-2.5 rounded-xl border border-[color:var(--danger)]/35 bg-[color:var(--danger)]/10 p-3 text-xs text-[color:var(--danger)]"
-                >
-                  <CircleExclamation className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>{serverError}</span>
-                </motion.div>
+                <ErrorShake shakeKey={serverError}>
+                  <motion.div
+                    key="server-error"
+                    initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -6, scale: 0.98 }}
+                    transition={{ duration: 0.2 }}
+                    className="flex items-start gap-2.5 rounded-xl border border-[color:var(--danger)]/35 bg-[color:var(--danger)]/10 p-3 text-xs text-[color:var(--danger)]"
+                  >
+                    <CircleExclamation className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>{serverError}</span>
+                  </motion.div>
+                </ErrorShake>
               ) : null}
             </AnimatePresence>
 
