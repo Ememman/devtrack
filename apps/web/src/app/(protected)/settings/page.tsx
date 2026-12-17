@@ -318,6 +318,14 @@ export default function SettingsPage() {
   const syncGh = useMutation({
     mutationFn: () => devtrackService.syncGitHub(),
     onSuccess: (res) => {
+      if (res.status === 'already_in_progress') {
+        toast.info(
+          'Sync already in progress',
+          res.message ||
+            'Your GitHub data is still being fetched in the background. Please wait a moment.',
+        );
+        return;
+      }
       toast.success('GitHub synced', `${res.recordsProcessed} records processed.`);
       void queryClient.invalidateQueries();
     },

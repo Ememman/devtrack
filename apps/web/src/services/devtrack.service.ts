@@ -38,10 +38,13 @@ export const devtrackService = {
   disconnectGitHub: () =>
     apiRequest<{ disconnected: boolean }>('/github/disconnect', { method: 'DELETE' }),
   syncGitHub: () =>
-    apiRequest<{ status: string; recordsProcessed: number; syncedAt: string }>(
-      '/github/sync',
-      { method: 'POST' },
-    ),
+    apiRequest<{
+      status: string;
+      recordsProcessed: number;
+      syncedAt: string;
+      retryAfterSeconds?: number;
+      message?: string;
+    }>('/github/sync', { method: 'POST' }),
   getGitHubSyncStatus: () =>
     apiRequest<{ latest: Record<string, unknown> | null; history: Record<string, unknown>[] }>(
       '/github/sync-status',
