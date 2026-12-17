@@ -1046,6 +1046,48 @@ export default function SettingsPage() {
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
+          {/* One-click Starter Rule Packs */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-elevated/25 p-3">
+            <div className="text-xs text-muted-foreground">
+              <span className="font-semibold text-foreground">Starter Rule Packs:</span> Apply curated app &amp; domain presets in one click.
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  { id: 'fullstack', label: 'Fullstack' },
+                  { id: 'frontend-design', label: 'Frontend & Design' },
+                  { id: 'data-ml', label: 'Data / ML' },
+                  { id: 'deep-focus-strict', label: 'Deep Focus Strict' },
+                ] as const
+              ).map((pack) => (
+                <Button
+                  key={pack.id}
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-7 text-xs"
+                  onClick={async () => {
+                    try {
+                      const res = await devtrackService.applyRulePack(pack.id);
+                      await queryClient.invalidateQueries({ queryKey: ['classifications'] });
+                      toast.success(
+                        'Rule pack applied',
+                        `Applied "${pack.label}" pack (${res.appliedCount} rules).`,
+                      );
+                    } catch (err) {
+                      toast.error(
+                        'Rule pack failed',
+                        err instanceof Error ? err.message : 'Failed to apply rule pack',
+                      );
+                    }
+                  }}
+                >
+                  + {pack.label}
+                </Button>
+              ))}
+            </div>
+          </div>
+
           {/* Add Rule Grid */}
           <div className="grid grid-cols-1 gap-2.5 rounded-xl border border-border bg-elevated/35 p-3 sm:grid-cols-2 lg:grid-cols-5">
             <AnimatedSelect

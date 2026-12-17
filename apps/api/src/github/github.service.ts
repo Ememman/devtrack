@@ -26,6 +26,10 @@ import {
 } from './github-client.util';
 import { SyncLockService } from './sync-lock.service';
 import {
+  computeEngineeringMetrics,
+  type EngineeringMetricsResult,
+} from './engineering-metrics.util';
+import {
   Activity,
   ActivityDocument,
   Commit,
@@ -1375,6 +1379,30 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
       publicActivities,
       privateCount,
     };
+  }
+
+  async getEngineeringMetrics(
+    userId: string,
+    days = 90,
+  ): Promise<EngineeringMetricsResult> {
+    const safeDays = Math.min(365, Math.max(7, Math.round(Number(days) || 90)));
+    const since = new Date(Date.now() - safeDays * 86_400_000);
+    const userObjId = new Types.ObjectId(userId);
+
+    const [prs, commits] = await Promise.all([
+      this.prModel
+        .find({ userId: userObjId, openedAt: { $gte: since } })
+        .select({ status: 1, openedAt: 1, mergedAt: 1, closedAt: 1 })
+        .lean()
+        .exec(),
+      this.commitModel
+        .find({ userId: userObjId, committedAt: { $gte: since } })
+        .select({ additions: 1, deletions: 1 })
+        .lean()
+        .exec(),
+    ]);
+
+    return computeEngineeringMetrics(prs, commits, safeDays);
   }
 
   async handleWebhookEvent(

@@ -87,9 +87,16 @@ export class TrackedApplication {
 
   @Prop({ default: false })
   allowBackgroundAudioNeutral!: boolean;
+
+  /** Optional per-project classification override (`null` = global user rule) */
+  @Prop({ type: Types.ObjectId, required: false, default: null })
+  projectId?: Types.ObjectId | null;
 }
 export const TrackedApplicationSchema = SchemaFactory.createForClass(TrackedApplication);
-TrackedApplicationSchema.index({ userId: 1, kind: 1, identifier: 1 }, { unique: true });
+TrackedApplicationSchema.index(
+  { userId: 1, kind: 1, identifier: 1, projectId: 1 },
+  { unique: true },
+);
 
 // --- applicationsessions ---
 export type ApplicationSessionDocument = HydratedDocument<ApplicationSession>;

@@ -173,6 +173,17 @@ export class GitHubController {
     return this.githubService.getDayContributions(user.userId, date);
   }
 
+  @Get('github/engineering-metrics')
+  getEngineeringMetrics(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('days') days?: string,
+  ) {
+    return this.githubService.getEngineeringMetrics(
+      user.userId,
+      days ? Number(days) : 90,
+    );
+  }
+
   @Public()
   @Post('webhooks/github')
   async handleWebhook(
