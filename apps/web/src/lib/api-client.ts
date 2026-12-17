@@ -21,7 +21,68 @@ export class ApiClientError extends Error {
 interface RequestOptions extends Omit<RequestInit, 'body'> {
   body?: unknown;
   skipAuth?: boolean;
+  timeoutMs?: number;
   _retried?: boolean;
+}
+
+export interface ApiWakingState {
+  waking: boolean;
+  attempt: number;
+  maxAttempts: number;
+}
+
+type WakingListener = (state: ApiWakingState) => void;
+const wakingListeners = new Set<WakingListener>();
+let currentWakingState: ApiWakingState = { waking: false, attempt: 0, maxAttempts: 3 };
+
+function emitWakingState(next: ApiWakingState) {
+  if (
+    currentWakingState.waking === next.waking &&
+    currentWakingState.attempt === next.attempt
+  ) {
+    return;
+  }
+  currentWakingState = next;
+  for (const listener of wakingListeners) {
+    listener(next);
+  }
+}
+
+export function subscribeApiWakingState(listener: WakingListener): () => void {
+  wakingListeners.add(listener);
+  listener(currentWakingState);
+  return () => {
+    wakingListeners.delete(listener);
+  };
+}
+
+const COLD_START_STATUSES = new Set([502, 503, 504]);
+const IDEMPOTENT_METHODS = new Set(['GET', 'HEAD']);
+const DEFAULT_REQUEST_TIMEOUT_MS = 22_000;
+const SLOW_WAKE_THRESHOLD_MS = 3_500;
+const RETRY_DELAYS_MS = [1_500, 3_500];
+
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit,
+  timeoutMs: number,
+): Promise<Response> {
+  const controller = new AbortController();
+  const externalSignal = init.signal;
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) controller.abort();
+    else externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+  }
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+    if (externalSignal) {
+      externalSignal.removeEventListener('abort', onExternalAbort);
+    }
+  }
 }
 
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
@@ -71,7 +132,14 @@ export async function apiRequest<T>(
   endpoint: string,
   options: RequestOptions = {},
 ): Promise<T> {
-  const { body, headers, skipAuth = false, _retried = false, ...rest } = options;
+  const {
+    body,
+    headers,
+    skipAuth = false,
+    timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
+    _retried = false,
+    ...rest
+  } = options;
   const method = (rest.method ?? 'GET').toUpperCase();
 
   const requestId =
@@ -99,12 +167,63 @@ export async function apiRequest<T>(
     }
   }
 
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-    ...rest,
-    credentials: 'include',
-    headers: requestHeaders,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
+  const maxAttempts = IDEMPOTENT_METHODS.has(method) ? RETRY_DELAYS_MS.length + 1 : 1;
+  let response: Response | null = null;
+  let lastNetworkError: unknown = null;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const slowTimer = setTimeout(() => {
+      emitWakingState({ waking: true, attempt, maxAttempts });
+    }, SLOW_WAKE_THRESHOLD_MS);
+
+    try {
+      const res = await fetchWithTimeout(
+        `${API_BASE_URL}${endpoint}`,
+        {
+          ...rest,
+          credentials: 'include',
+          headers: requestHeaders,
+          body: body !== undefined ? JSON.stringify(body) : undefined,
+        },
+        timeoutMs,
+      );
+      clearTimeout(slowTimer);
+
+      if (COLD_START_STATUSES.has(res.status) && attempt < maxAttempts) {
+        emitWakingState({ waking: true, attempt: attempt + 1, maxAttempts });
+        await new Promise((r) => setTimeout(r, RETRY_DELAYS_MS[attempt - 1] ?? 2000));
+        continue;
+      }
+
+      response = res;
+      if (res.ok || !COLD_START_STATUSES.has(res.status)) {
+        emitWakingState({ waking: false, attempt: 0, maxAttempts });
+      }
+      break;
+    } catch (err) {
+      clearTimeout(slowTimer);
+      lastNetworkError = err;
+      if (attempt < maxAttempts) {
+        emitWakingState({ waking: true, attempt: attempt + 1, maxAttempts });
+        await new Promise((r) => setTimeout(r, RETRY_DELAYS_MS[attempt - 1] ?? 2000));
+        continue;
+      }
+      emitWakingState({ waking: false, attempt: 0, maxAttempts });
+      throw new ApiClientError(
+        'API server is waking up or unreachable. Please retry in a moment.',
+        503,
+      );
+    }
+  }
+
+  if (!response) {
+    throw new ApiClientError(
+      lastNetworkError instanceof Error
+        ? lastNetworkError.message
+        : 'API server is waking up or unreachable.',
+      503,
+    );
+  }
 
   if (response.status === 401 && !skipAuth && !_retried) {
     const newAccessToken = await attemptTokenRefresh();

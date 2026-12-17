@@ -13,11 +13,16 @@ import {
   TargetDart,
 } from '@gravity-ui/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { ActivityHeatmap } from '@/components/shared/activity-heatmap';
 import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
+
+const DashboardDonutChart = dynamic(
+  () => import('@/components/shared/charts-lazy').then((m) => m.DashboardDonutChart),
+  { ssr: false, loading: () => <LoadingSkeleton className="h-full w-full" /> },
+);
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { HoverTooltip } from '@/components/ui/hover-tooltip';
@@ -381,23 +386,7 @@ export function FoundationOverview() {
                   No desktop segments yet for this period
                 </div>
               ) : (
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={donutData}
-                      dataKey="value"
-                      nameKey="name"
-                      innerRadius={48}
-                      outerRadius={72}
-                      paddingAngle={4}
-                    >
-                      {donutData.map((entry) => (
-                        <Cell key={entry.name} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip />
-                  </PieChart>
-                </ResponsiveContainer>
+                <DashboardDonutChart data={donutData} />
               )}
             </div>
 

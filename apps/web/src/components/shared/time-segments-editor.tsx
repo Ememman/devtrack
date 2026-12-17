@@ -25,6 +25,12 @@ export function TimeSegmentsEditor({ date }: { date?: string }) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [undoAction, setUndoAction] = useState<UndoPayload | null>(null);
   const [showAdd, setShowAdd] = useState(false);
+  const [scrollTop, setScrollTop] = useState(0);
+
+  const ROW_HEIGHT = 64;
+  const VIEWPORT_HEIGHT = 448;
+  const OVERSCAN = 6;
+  const segmentsQueryKey = ['desktop-segments-editor', date] as const;
 
   const [newApp, setNewApp] = useState('Visual Studio Code');
   const [newClass, setNewClass] = useState<'productive' | 'neutral' | 'distracting'>('productive');
@@ -36,8 +42,9 @@ export function TimeSegmentsEditor({ date }: { date?: string }) {
   const [newProjectId, setNewProjectId] = useState('');
 
   const { data: segmentsData } = useQuery({
-    queryKey: ['desktop-segments-editor', date],
-    queryFn: () => devtrackService.listDesktopSegments({ date: date || undefined, limit: 25 }),
+    queryKey: segmentsQueryKey,
+    queryFn: () => devtrackService.listDesktopSegments({ date: date || undefined, limit: 100 }),
+    staleTime: 30_000,
   });
 
   const { data: projects } = useQuery({
@@ -93,8 +100,29 @@ export function TimeSegmentsEditor({ date }: { date?: string }) {
   const updateProjectMutation = useMutation({
     mutationFn: ({ id, projectId }: { id: string; projectId: string | null }) =>
       devtrackService.updateSegment(id, { projectId }),
+    onMutate: async ({ id, projectId }) => {
+      await queryClient.cancelQueries({ queryKey: segmentsQueryKey });
+      const previous = queryClient.getQueryData<typeof segmentsData>(segmentsQueryKey);
+      if (previous) {
+        queryClient.setQueryData(segmentsQueryKey, {
+          ...previous,
+          items: previous.items.map((item) =>
+            item._id === id ? { ...item, projectId } : item,
+          ),
+        });
+      }
+      return { previous };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.previous) {
+        queryClient.setQueryData(segmentsQueryKey, ctx.previous);
+      }
+      toast.error('Reassign failed', 'Reverted project assignment to previous state.');
+    },
     onSuccess: (res) => {
       setUndoAction({ label: 'Reassigned project', restoreDocs: [res.previous] });
+    },
+    onSettled: () => {
       invalidateAll();
     },
   });
@@ -133,11 +161,31 @@ export function TimeSegmentsEditor({ date }: { date?: string }) {
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => devtrackService.deleteSegment(id),
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: segmentsQueryKey });
+      const previous = queryClient.getQueryData<typeof segmentsData>(segmentsQueryKey);
+      if (previous) {
+        queryClient.setQueryData(segmentsQueryKey, {
+          ...previous,
+          items: previous.items.filter((item) => item._id !== id),
+          total: Math.max(0, previous.total - 1),
+        });
+      }
+      return { previous };
+    },
+    onError: (_err, _id, ctx) => {
+      if (ctx?.previous) {
+        queryClient.setQueryData(segmentsQueryKey, ctx.previous);
+      }
+      toast.error('Delete failed', 'Restored segment to the list.');
+    },
     onSuccess: (res) => {
       setUndoAction({ label: 'Deleted segment', restoreDocs: [res.previous] });
       setSelectedIds((prev) => prev.filter((x) => x !== String(res.previous._id)));
-      invalidateAll();
       toast.info('Segment deleted', 'Click Undo to restore it.');
+    },
+    onSettled: () => {
+      invalidateAll();
     },
   });
 
@@ -259,99 +307,139 @@ export function TimeSegmentsEditor({ date }: { date?: string }) {
             No raw desktop/browser segments recorded for this filter yet.
           </p>
         ) : (
-          <div className="divide-y divide-border text-xs">
-            {items.map((seg) => {
-              const midpointIso = new Date(
-                (new Date(seg.startedAt).getTime() + new Date(seg.endedAt).getTime()) / 2,
-              ).toISOString();
-              return (
-                <div
-                  key={seg._id}
-                  className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <CraftCheckbox
-                      ariaLabel={`Select ${seg.appName}`}
-                      checked={selectedIds.includes(seg._id)}
-                      onChange={() => toggleSelect(seg._id)}
-                    />
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="truncate font-semibold text-foreground">
-                          {seg.domain ?? seg.appName}
-                        </span>
-                        <Badge
-                          variant={
-                            seg.classification === 'productive'
-                              ? 'productive'
-                              : seg.classification === 'distracting'
-                                ? 'distracting'
-                                : 'neutral'
-                          }
-                        >
-                          {seg.classification}
-                        </Badge>
-                        {seg.isManual && <Badge variant="outline">manual</Badge>}
-                      </div>
-                      <p className="text-[11px] text-muted-foreground">
-                        {new Date(seg.startedAt).toLocaleTimeString([], {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}{' '}
-                        –{' '}
-                        {new Date(seg.endedAt).toLocaleTimeString([], {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}{' '}
-                        · {formatDurationSeconds(seg.durationSeconds)}
-                      </p>
-                    </div>
-                  </div>
+          (() => {
+            const shouldVirtualize = items.length > 20;
+            const startIdx = shouldVirtualize
+              ? Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - OVERSCAN)
+              : 0;
+            const visibleCount = Math.ceil(VIEWPORT_HEIGHT / ROW_HEIGHT) + OVERSCAN * 2;
+            const endIdx = shouldVirtualize
+              ? Math.min(items.length, startIdx + visibleCount)
+              : items.length;
+            const visibleItems = items.slice(startIdx, endIdx);
+            const topPad = shouldVirtualize ? startIdx * ROW_HEIGHT : 0;
+            const bottomPad = shouldVirtualize
+              ? Math.max(0, (items.length - endIdx) * ROW_HEIGHT)
+              : 0;
 
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <select
-                      aria-label={`Assign project for ${seg.appName}`}
-                      value={seg.projectId ?? ''}
-                      onChange={(e) =>
-                        updateProjectMutation.mutate({
-                          id: seg._id,
-                          projectId: e.target.value || null,
-                        })
-                      }
-                      className="h-8 rounded-md border border-border bg-surface px-2 text-[11px] text-foreground"
-                    >
-                      <option value="">Unassigned project</option>
-                      {(projects ?? []).map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name}
-                        </option>
-                      ))}
-                    </select>
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="ghost"
-                      title="Split at midpoint"
-                      disabled={seg.durationSeconds < 10 || splitMutation.isPending}
-                      onClick={() => splitMutation.mutate({ id: seg._id, splitAt: midpointIso })}
-                    >
-                      <Scissors className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="ghost"
-                      title="Delete segment"
-                      disabled={deleteMutation.isPending}
-                      onClick={() => deleteMutation.mutate(seg._id)}
-                    >
-                      <Trash2 className="h-3.5 w-3.5 text-[color:var(--danger)]" />
-                    </Button>
-                  </div>
+            return (
+              <div
+                role="region"
+                aria-label="Activity segments list"
+                tabIndex={0}
+                onScroll={
+                  shouldVirtualize
+                    ? (e) => setScrollTop(e.currentTarget.scrollTop)
+                    : undefined
+                }
+                className={
+                  shouldVirtualize
+                    ? 'max-h-[448px] overflow-y-auto pr-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'
+                    : 'text-xs'
+                }
+              >
+                {topPad > 0 ? <div style={{ height: topPad }} aria-hidden="true" /> : null}
+                <div className="divide-y divide-border">
+                  {visibleItems.map((seg) => {
+                    const midpointIso = new Date(
+                      (new Date(seg.startedAt).getTime() + new Date(seg.endedAt).getTime()) / 2,
+                    ).toISOString();
+                    return (
+                      <div
+                        key={seg._id}
+                        className="flex min-h-[64px] flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between"
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <CraftCheckbox
+                            ariaLabel={`Select ${seg.appName}`}
+                            checked={selectedIds.includes(seg._id)}
+                            onChange={() => toggleSelect(seg._id)}
+                          />
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="truncate font-semibold text-foreground">
+                                {seg.domain ?? seg.appName}
+                              </span>
+                              <Badge
+                                variant={
+                                  seg.classification === 'productive'
+                                    ? 'productive'
+                                    : seg.classification === 'distracting'
+                                      ? 'distracting'
+                                      : 'neutral'
+                                }
+                              >
+                                {seg.classification}
+                              </Badge>
+                              {seg.isManual && <Badge variant="outline">manual</Badge>}
+                            </div>
+                            <p className="text-[11px] text-muted-foreground">
+                              {new Date(seg.startedAt).toLocaleTimeString([], {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}{' '}
+                              –{' '}
+                              {new Date(seg.endedAt).toLocaleTimeString([], {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}{' '}
+                              · {formatDurationSeconds(seg.durationSeconds)}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <select
+                            aria-label={`Assign project for ${seg.appName}`}
+                            value={seg.projectId ?? ''}
+                            onChange={(e) =>
+                              updateProjectMutation.mutate({
+                                id: seg._id,
+                                projectId: e.target.value || null,
+                              })
+                            }
+                            className="h-8 rounded-md border border-border bg-surface px-2 text-[11px] text-foreground"
+                          >
+                            <option value="">Unassigned project</option>
+                            {(projects ?? []).map((p) => (
+                              <option key={p.id} value={p.id}>
+                                {p.name}
+                              </option>
+                            ))}
+                          </select>
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="ghost"
+                            aria-label={`Split ${seg.appName} at midpoint`}
+                            title="Split at midpoint"
+                            disabled={seg.durationSeconds < 10 || splitMutation.isPending}
+                            onClick={() =>
+                              splitMutation.mutate({ id: seg._id, splitAt: midpointIso })
+                            }
+                          >
+                            <Scissors className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="ghost"
+                            aria-label={`Delete ${seg.appName} segment`}
+                            title="Delete segment"
+                            disabled={deleteMutation.isPending}
+                            onClick={() => deleteMutation.mutate(seg._id)}
+                          >
+                            <Trash2 className="h-3.5 w-3.5 text-[color:var(--danger)]" />
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
-              );
-            })}
-          </div>
+                {bottomPad > 0 ? <div style={{ height: bottomPad }} aria-hidden="true" /> : null}
+              </div>
+            );
+          })()
         )}
       </CardContent>
     </Card>
