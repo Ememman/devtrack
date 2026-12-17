@@ -11,6 +11,7 @@ import { PageHeader } from '@/components/shared/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { ConfettiBurst } from '@/components/ui/craft-transitions';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { useFocusTimer } from '@/providers/focus-timer-provider';
@@ -54,6 +55,7 @@ export default function FocusSessionsPage() {
   const [eodNote, setEodNote] = useState('');
   const [eodTomorrow, setEodTomorrow] = useState('');
   const [eodSaved, setEodSaved] = useState(false);
+  const [confettiTrigger, setConfettiTrigger] = useState(0);
 
   const saveEodReflection = useMutation({
     mutationFn: () =>
@@ -68,6 +70,7 @@ export default function FocusSessionsPage() {
       setEodNote('');
       setEodTomorrow('');
       setEodSaved(true);
+      setConfettiTrigger((c) => c + 1);
     },
   });
 
@@ -96,6 +99,7 @@ export default function FocusSessionsPage() {
 
   return (
     <div className="w-full space-y-6">
+      <ConfettiBurst trigger={confettiTrigger} />
       <PageHeader
         title="Focus Sessions"
         description="Persistent deep-work timer that follows you across pages — and pops out over other websites and desktop apps."

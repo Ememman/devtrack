@@ -1,8 +1,8 @@
 'use client';
 
-import { motion } from 'framer-motion';
 import type { ReactNode } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { NumberPopIn, Tilt3DCard } from '@/components/ui/craft-transitions';
 import { cn } from '@/lib/utils';
 
 interface StatisticCardProps {
@@ -21,10 +21,7 @@ export function StatisticCard({
   accentClassName,
 }: StatisticCardProps) {
   return (
-    <motion.div
-      whileHover={{ y: -2 }}
-      transition={{ type: 'spring', stiffness: 400, damping: 28 }}
-    >
+    <Tilt3DCard maxTilt={5}>
       <Card className="h-full border-border bg-card transition-all duration-150 hover:border-primary/45 hover:shadow-md">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -41,11 +38,11 @@ export function StatisticCard({
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold tracking-tight text-foreground">
-            {value}
+            <NumberPopIn value={value} />
           </div>
           <p className="mt-1 text-xs text-muted-foreground">{subtitle}</p>
         </CardContent>
       </Card>
-    </motion.div>
+    </Tilt3DCard>
   );
 }
