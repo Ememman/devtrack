@@ -6,18 +6,15 @@ import {
   Magnifier,
 } from '@gravity-ui/icons';
 import { useQuery } from '@tanstack/react-query';
+import dynamic from 'next/dynamic';
 import { useMemo, useState } from 'react';
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
 import { PageHeader } from '@/components/shared/page-header';
+
+const CommitsBarChart = dynamic(
+  () => import('@/components/shared/charts-lazy').then((m) => m.CommitsBarChart),
+  { ssr: false, loading: () => <LoadingSkeleton className="h-full w-full" /> },
+);
 import { PaginationBar } from '@/components/shared/pagination-bar';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -75,15 +72,9 @@ export default function CommitsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="h-44">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={frequencyData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-              <XAxis dataKey="day" tick={{ fontSize: 10, fill: 'var(--text-secondary)' }} />
-              <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: 'var(--text-secondary)' }} />
-              <Tooltip />
-              <Bar dataKey="commits" fill="var(--primary)" radius={[5, 5, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
+          <CommitsBarChart
+            data={frequencyData.map((d) => ({ date: d.day, count: d.commits }))}
+          />
         </CardContent>
       </Card>
 

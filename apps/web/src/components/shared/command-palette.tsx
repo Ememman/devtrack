@@ -3,7 +3,7 @@
 import { Magnifier } from '@gravity-ui/icons';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { NAVIGATION_GROUPS } from '@/constants/navigation';
 import { cn } from '@/lib/utils';
 
@@ -16,6 +16,16 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (open) {
+      previousFocusRef.current = document.activeElement as HTMLElement | null;
+    } else if (previousFocusRef.current) {
+      previousFocusRef.current.focus();
+      previousFocusRef.current = null;
+    }
+  }, [open]);
 
   const allItems = useMemo(
     () =>
@@ -49,6 +59,12 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
         setSelectedIndex((i) => Math.max(0, i - 1));
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        setSelectedIndex(0);
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        setSelectedIndex(Math.max(0, filtered.length - 1));
       } else if (e.key === 'Enter' && filtered[selectedIndex]) {
         e.preventDefault();
         router.push(filtered[selectedIndex].href);
@@ -73,6 +89,9 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
           />
 
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Command palette"
             initial={{ opacity: 0, y: -12, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -10, scale: 0.96 }}
@@ -80,9 +99,16 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
             className="relative z-10 w-full max-w-lg overflow-hidden rounded-2xl border border-border bg-card shadow-2xl"
           >
             <div className="flex items-center gap-3 border-b border-border px-4 py-3">
-              <Magnifier className="h-4 w-4 text-primary" />
+              <Magnifier className="h-4 w-4 text-primary" aria-hidden="true" />
               <input
                 autoFocus
+                role="combobox"
+                aria-expanded="true"
+                aria-controls="command-palette-listbox"
+                aria-activedescendant={
+                  filtered[selectedIndex] ? `cmd-opt-${selectedIndex}` : undefined
+                }
+                aria-label="Search navigation pages"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Jump to any page... (Dashboard, Productivity, Wrapped, Settings)"
@@ -93,7 +119,12 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
               </kbd>
             </div>
 
-            <div className="max-h-72 overflow-y-auto p-2">
+            <div
+              id="command-palette-listbox"
+              role="listbox"
+              aria-label="Navigation destinations"
+              className="max-h-72 overflow-y-auto p-2"
+            >
               {filtered.length === 0 ? (
                 <p className="py-8 text-center text-xs text-muted-foreground">
                   No matching pages found.
@@ -102,6 +133,9 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                 filtered.map((item, idx) => (
                   <button
                     key={item.href}
+                    id={`cmd-opt-${idx}`}
+                    role="option"
+                    aria-selected={idx === selectedIndex}
                     type="button"
                     onMouseEnter={() => setSelectedIndex(idx)}
                     onClick={() => {

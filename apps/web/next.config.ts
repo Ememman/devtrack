@@ -18,6 +18,14 @@ const nextConfig: NextConfig = {
   distDir: isDev ? '.next-dev' : '.next',
   reactStrictMode: true,
   poweredByHeader: false,
+  experimental: {
+    optimizePackageImports: [
+      'lucide-react',
+      '@gravity-ui/icons',
+      'recharts',
+      'framer-motion',
+    ],
+  },
   transpilePackages: [
     '@devtrack/shared-types',
     '@devtrack/shared-utils',
