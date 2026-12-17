@@ -11,6 +11,7 @@ import {
   UserPreference,
   UserPreferenceDocument,
 } from '../schemas';
+import { resolveForegroundOverlaps, splitSegmentByLocalDay } from './time-engine';
 
 export interface CompactionResult {
   skipped: boolean;
@@ -70,6 +71,51 @@ export class DataLifecycleService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
+   * Invalidates DailyProductivityRollup entries affected by segment mutations or late syncs.
+   * Non-compacted rollups are deleted so reads recompute fresh from raw segments;
+   * compacted rollups are marked `stale: true` (preserving compacted history while flagging recompute).
+   */
+  async invalidateRollupsForDates(userId: string, dates: Date[]): Promise<number> {
+    if (dates.length === 0) return 0;
+    const userObjId = new Types.ObjectId(userId);
+    const pref = await this.prefModel.findOne({ userId: userObjId }).lean().exec();
+    const timezone = safeTimeZone(pref?.timezone, DEFAULT_TIMEZONE);
+
+    const keySet = new Set<string>();
+    for (const d of dates) {
+      if (!Number.isNaN(d.getTime())) {
+        keySet.add(formatDateKeyInTimeZone(d, timezone));
+      }
+    }
+    const dateKeys = Array.from(keySet);
+    if (dateKeys.length === 0) return 0;
+
+    await this.rollupModel.deleteMany({
+      userId: userObjId,
+      dateKey: { $in: dateKeys },
+      compactedFromRaw: false,
+    });
+    const res = await this.rollupModel.updateMany(
+      { userId: userObjId, dateKey: { $in: dateKeys }, compactedFromRaw: { $ne: false } },
+      { $set: { stale: true } },
+    );
+    return res.modifiedCount ?? 0;
+  }
+
+  /**
+   * Invalidates all rollups for a user (e.g. when `timezone` or `weekStartsOn` changes).
+   */
+  async invalidateAllRollupsForUser(userId: string): Promise<number> {
+    const userObjId = new Types.ObjectId(userId);
+    await this.rollupModel.deleteMany({ userId: userObjId, compactedFromRaw: false });
+    const res = await this.rollupModel.updateMany(
+      { userId: userObjId, compactedFromRaw: { $ne: false } },
+      { $set: { stale: true } },
+    );
+    return res.modifiedCount ?? 0;
+  }
+
+  /**
    * Rolls up raw `ActivitySegment` documents older than the user's configured
    * `rawSegmentRetentionDays` into `DailyProductivityRollup` before deleting them.
    * Safe and idempotent: never deletes raw segments unless their rollup succeeded.
@@ -96,19 +142,48 @@ export class DataLifecycleService implements OnModuleInit, OnModuleDestroy {
       return { skipped: false, retentionDays, rolledUpDays: 0, deletedSegments: 0 };
     }
 
-    const byDay = new Map<string, typeof expired>();
-    for (const seg of expired) {
-      const dateKey = formatDateKeyInTimeZone(new Date(seg.startedAt), timezone);
-      const list = byDay.get(dateKey) ?? [];
-      list.push(seg);
-      byDay.set(dateKey, list);
+    // Resolve overlaps across expired segments first, then split midnight-spanning segments by local day
+    const { foreground: resolvedFg, background: resolvedBg } = resolveForegroundOverlaps(expired);
+    const byDay = new Map<
+      string,
+      {
+        fg: typeof resolvedFg;
+        bg: typeof resolvedBg;
+        rawIds: Set<Types.ObjectId>;
+      }
+    >();
+
+    const ensureBucket = (dateKey: string) => {
+      let bucket = byDay.get(dateKey);
+      if (!bucket) {
+        bucket = { fg: [], bg: [], rawIds: new Set<Types.ObjectId>() };
+        byDay.set(dateKey, bucket);
+      }
+      return bucket;
+    };
+
+    for (const seg of resolvedFg) {
+      for (const slice of splitSegmentByLocalDay(seg, timezone)) {
+        ensureBucket(slice.dateKey).fg.push(slice.segment);
+      }
+    }
+    for (const seg of resolvedBg) {
+      for (const slice of splitSegmentByLocalDay(seg, timezone)) {
+        ensureBucket(slice.dateKey).bg.push(slice.segment);
+      }
+    }
+    for (const raw of expired) {
+      const dateKey = formatDateKeyInTimeZone(new Date(raw.startedAt), timezone);
+      ensureBucket(dateKey).rawIds.add(raw._id);
     }
 
     let rolledUpDays = 0;
     let deletedSegments = 0;
 
-    for (const [dateKey, daySegments] of byDay.entries()) {
+    for (const [dateKey, bucket] of byDay.entries()) {
       let productiveSeconds = 0;
+      let trackedProductiveSeconds = 0;
+      let manualProductiveSeconds = 0;
       let distractingSeconds = 0;
       let neutralSeconds = 0;
       let idleSeconds = 0;
@@ -118,12 +193,12 @@ export class DataLifecycleService implements OnModuleInit, OnModuleDestroy {
       let distractionSessionsCount = 0;
       const appTotals = new Map<string, number>();
 
+      for (const bg of bucket.bg) {
+        backgroundAudioSeconds += bg.durationSeconds;
+      }
+
       let prevLabel: string | null = null;
-      for (const seg of daySegments) {
-        if (seg.isBackgroundAudio) {
-          backgroundAudioSeconds += seg.durationSeconds;
-          continue;
-        }
+      for (const seg of bucket.fg) {
         if (seg.isIdle || seg.classification === 'idle') {
           idleSeconds += seg.durationSeconds;
           prevLabel = null;
@@ -132,8 +207,11 @@ export class DataLifecycleService implements OnModuleInit, OnModuleDestroy {
         const label = seg.domain ?? seg.appName;
         appTotals.set(label, (appTotals.get(label) ?? 0) + seg.durationSeconds);
 
-        if (seg.classification === 'productive') productiveSeconds += seg.durationSeconds;
-        else if (seg.classification === 'distracting') {
+        if (seg.classification === 'productive') {
+          productiveSeconds += seg.durationSeconds;
+          if (seg.isManual) manualProductiveSeconds += seg.durationSeconds;
+          else trackedProductiveSeconds += seg.durationSeconds;
+        } else if (seg.classification === 'distracting') {
           distractingSeconds += seg.durationSeconds;
           distractionSessionsCount++;
         } else if (seg.classification === 'neutral') neutralSeconds += seg.durationSeconds;
@@ -168,9 +246,13 @@ export class DataLifecycleService implements OnModuleInit, OnModuleDestroy {
             timezone,
             topApps,
             compactedAt: now,
+            compactedFromRaw: true,
+            stale: false,
           },
           $inc: {
             productiveSeconds,
+            trackedProductiveSeconds,
+            manualProductiveSeconds,
             distractingSeconds,
             neutralSeconds,
             idleSeconds,
@@ -178,16 +260,18 @@ export class DataLifecycleService implements OnModuleInit, OnModuleDestroy {
             backgroundAudioSeconds,
             totalSwitches,
             distractionSessionsCount,
-            segmentCount: daySegments.length,
+            segmentCount: bucket.rawIds.size,
           },
         },
         { upsert: true, new: true },
       );
 
-      const ids = daySegments.map((s) => s._id);
-      const del = await this.segmentModel.deleteMany({ _id: { $in: ids } });
+      const ids = Array.from(bucket.rawIds);
+      if (ids.length > 0) {
+        const del = await this.segmentModel.deleteMany({ _id: { $in: ids } });
+        deletedSegments += del.deletedCount ?? 0;
+      }
       rolledUpDays++;
-      deletedSegments += del.deletedCount ?? 0;
     }
 
     return { skipped: false, retentionDays, rolledUpDays, deletedSegments };

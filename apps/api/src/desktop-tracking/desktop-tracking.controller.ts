@@ -133,6 +133,7 @@ export class DesktopTrackingController {
   @Post('desktop/activities/batch')
   async ingestBatch(
     @Headers('x-device-token') deviceToken: string | undefined,
+    @Headers('x-idempotency-key') idempotencyKey: string | undefined,
     @Body() dto: BatchActivitiesDto,
   ) {
     if (!deviceToken) {
@@ -145,6 +146,7 @@ export class DesktopTrackingController {
       dto.segments,
       deviceId,
       dto.status,
+      idempotencyKey,
     );
   }
 
@@ -152,6 +154,7 @@ export class DesktopTrackingController {
   @Post('desktop/sync')
   async syncFromCompanion(
     @Headers('x-device-token') deviceToken: string | undefined,
+    @Headers('x-idempotency-key') idempotencyKey: string | undefined,
     @Body() dto: BatchActivitiesDto,
   ) {
     if (!deviceToken) {
@@ -160,7 +163,13 @@ export class DesktopTrackingController {
     const { userId, deviceId } =
       await this.desktopService.resolveUserFromDeviceToken(deviceToken);
     const [ingestResult, schedule] = await Promise.all([
-      this.desktopService.ingestBatch(userId, dto.segments ?? [], deviceId, dto.status),
+      this.desktopService.ingestBatch(
+        userId,
+        dto.segments ?? [],
+        deviceId,
+        dto.status,
+        idempotencyKey,
+      ),
       this.desktopService.getOrCreateSchedule(userId),
     ]);
     return { ...ingestResult, schedule };

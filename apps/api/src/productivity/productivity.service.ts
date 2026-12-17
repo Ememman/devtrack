@@ -25,6 +25,12 @@ import {
   UserPreference,
   UserPreferenceDocument,
 } from '../schemas';
+import {
+  clipSegmentsToBounds,
+  computeFocusScoreV1,
+  FOCUS_SCORE_VERSION,
+  resolveForegroundOverlaps,
+} from './time-engine';
 
 @Injectable()
 export class ProductivityService {
@@ -79,11 +85,12 @@ export class ProductivityService {
     const startKey = formatDateKeyInTimeZone(start, timezone);
     const endKey = formatDateKeyInTimeZone(end, timezone);
 
-    const [segments, rollups] = await Promise.all([
+    const [rawSegments, rollups] = await Promise.all([
       this.segmentModel
         .find({
           userId: userObjId,
-          startedAt: { $gte: start, $lte: end },
+          startedAt: { $lt: end },
+          endedAt: { $gt: start },
         })
         .sort({ startedAt: 1 })
         .lean()
@@ -92,10 +99,17 @@ export class ProductivityService {
         .find({
           userId: userObjId,
           dateKey: { $gte: startKey, $lte: endKey },
+          compactedFromRaw: { $ne: false },
         })
         .lean()
         .exec(),
     ]);
+
+    // Clip midnight-spanning segments to [start, end] and deterministically resolve foreground overlaps
+    const clippedSegments = clipSegmentsToBounds(rawSegments, start, end);
+    const { foreground: resolvedFg, background: resolvedBg } =
+      resolveForegroundOverlaps(clippedSegments);
+    const segments = [...resolvedFg, ...resolvedBg];
 
     let productiveSeconds = 0;
     let distractingSeconds = 0;
@@ -575,21 +589,26 @@ export class ProductivityService {
     const sevenDaysAgo = new Date(now.getTime() - 7 * 86_400_000);
     const fourteenDaysAgo = new Date(now.getTime() - 14 * 86_400_000);
 
-    const segments = await this.segmentModel
+    const rawSegments = await this.segmentModel
       .find({
         userId: userObjId,
-        startedAt: { $gte: fourteenDaysAgo, $lte: now },
+        startedAt: { $lt: now },
+        endedAt: { $gt: fourteenDaysAgo },
       })
       .sort({ startedAt: 1 })
       .lean()
       .exec();
 
-    const currentSegs = segments.filter((s) => new Date(s.startedAt) >= sevenDaysAgo);
-    const prevSegs = segments.filter((s) => new Date(s.startedAt) < sevenDaysAgo);
+    const clipped14d = clipSegmentsToBounds(rawSegments, fourteenDaysAgo, now);
+    const { foreground: resolvedAll } = resolveForegroundOverlaps(clipped14d);
 
-    let currentProductiveSec = 0;
+    const currentSegs = clipSegmentsToBounds(resolvedAll, sevenDaysAgo, now);
+    const prevSegs = clipSegmentsToBounds(resolvedAll, fourteenDaysAgo, sevenDaysAgo);
+
+    let trackedProductiveSec = 0;
+    let manualProductiveSec = 0;
     let currentDistractingSec = 0;
-    let currentActiveSec = 0;
+    let trackedActiveSec = 0;
     let contextSwitches = 0;
     let deepWorkBlocksCount = 0;
     let deepWorkSeconds = 0;
@@ -599,7 +618,7 @@ export class ProductivityService {
       productiveMinutes: 0,
       distractingMinutes: 0,
     }));
-    const dailyProductive = new Map<string, number>();
+    const dailyTrackedProductive = new Map<string, number>();
 
     let prevLabel: string | null = null;
     let contiguousProdSec = 0;
@@ -621,19 +640,28 @@ export class ProductivityService {
       }
 
       const dur = seg.durationSeconds ?? 0;
-      currentActiveSec += dur;
+      const zoned = getZonedParts(new Date(seg.startedAt), timezone);
+      const dayKey = formatDateKeyInTimeZone(new Date(seg.startedAt), timezone);
+
+      // Manual entries are tracked separately and excluded from Focus Score & streaks
+      if (seg.isManual) {
+        if (seg.classification === 'productive') {
+          manualProductiveSec += dur;
+          hourly[zoned.hour].productiveMinutes += Math.round(dur / 60);
+        }
+        continue;
+      }
+
+      trackedActiveSec += dur;
       const label = seg.domain ?? seg.appName;
       if (prevLabel && prevLabel !== label) contextSwitches++;
       prevLabel = label;
 
-      const zoned = getZonedParts(new Date(seg.startedAt), timezone);
-      const dayKey = formatDateKeyInTimeZone(new Date(seg.startedAt), timezone);
-
       if (seg.classification === 'productive') {
-        currentProductiveSec += dur;
+        trackedProductiveSec += dur;
         contiguousProdSec += dur;
         hourly[zoned.hour].productiveMinutes += Math.round(dur / 60);
-        dailyProductive.set(dayKey, (dailyProductive.get(dayKey) ?? 0) + dur);
+        dailyTrackedProductive.set(dayKey, (dailyTrackedProductive.get(dayKey) ?? 0) + dur);
       } else {
         flushDeepWork();
         if (seg.classification === 'distracting') {
@@ -646,17 +674,22 @@ export class ProductivityService {
 
     let prevProductiveSec = 0;
     for (const seg of prevSegs) {
-      if (!seg.isBackgroundAudio && !seg.isIdle && seg.classification === 'productive') {
+      if (
+        !seg.isBackgroundAudio &&
+        !seg.isIdle &&
+        !seg.isManual &&
+        seg.classification === 'productive'
+      ) {
         prevProductiveSec += seg.durationSeconds ?? 0;
       }
     }
 
-    // Productive streak: consecutive local days (including today or yesterday) with >=30m productive time
+    // Productive streak: consecutive local days with >=30m TRACKED productive time
     let currentStreakDays = 0;
     for (let i = 0; i < 7; i++) {
       const checkDate = new Date(now.getTime() - i * 86_400_000);
       const key = formatDateKeyInTimeZone(checkDate, timezone);
-      const secs = dailyProductive.get(key) ?? 0;
+      const secs = dailyTrackedProductive.get(key) ?? 0;
       if (secs >= 30 * 60) {
         currentStreakDays++;
       } else if (i > 0) {
@@ -664,17 +697,16 @@ export class ProductivityService {
       }
     }
 
-    const productiveRatio = currentActiveSec > 0 ? currentProductiveSec / currentActiveSec : 0;
-    const switchesPerHour =
-      currentActiveSec > 0 ? contextSwitches / Math.max(0.5, currentActiveSec / 3600) : 0;
-    const switchPenalty = Math.min(25, Math.round(switchesPerHour * 0.8));
-    const deepWorkBonus = Math.min(15, deepWorkBlocksCount * 3);
-    const focusScore =
-      currentActiveSec === 0
-        ? 0
-        : Math.max(0, Math.min(100, Math.round(productiveRatio * 85 + deepWorkBonus - switchPenalty)));
+    const focusResult = computeFocusScoreV1({
+      trackedProductiveSeconds: trackedProductiveSec,
+      trackedActiveSeconds: trackedActiveSec,
+      deepWorkBlocksCount,
+      contextSwitches,
+    });
+    const focusScore = focusResult.score;
 
-    const currentProdMin = Math.round(currentProductiveSec / 60);
+    const currentProdMin = Math.round(trackedProductiveSec / 60);
+    const manualProdMin = Math.round(manualProductiveSec / 60);
     const prevProdMin = Math.round(prevProductiveSec / 60);
     const deltaPercent =
       prevProdMin > 0
@@ -689,13 +721,16 @@ export class ProductivityService {
     );
 
     const weeklyDigestSummary =
-      currentActiveSec === 0
+      trackedActiveSec === 0
         ? 'No desktop or browser activity recorded in the last 7 days. Keep the Electron Companion running during scheduled hours to unlock Focus Score and peak-hour insights.'
-        : `Focus Score ${focusScore}/100 across ${Math.round(currentProdMin / 60)}h ${currentProdMin % 60}m of productive time (${deltaPercent >= 0 ? '+' : ''}${deltaPercent}% vs prior week), ${deepWorkBlocksCount} deep-work block(s), and peak focus around ${String(bestHour.hour).padStart(2, '0')}:00 ${timezone}.`;
+        : `Focus Score ${focusScore}/100 (${FOCUS_SCORE_VERSION}) across ${Math.round(currentProdMin / 60)}h ${currentProdMin % 60}m of tracked productive time (${deltaPercent >= 0 ? '+' : ''}${deltaPercent}% vs prior week), ${deepWorkBlocksCount} deep-work block(s), and peak focus around ${String(bestHour.hour).padStart(2, '0')}:00 ${timezone}.`;
 
     return {
       timezone,
       focusScore,
+      focusScoreVersion: focusResult.version,
+      focusScoreComponents: focusResult.components,
+      manualProductiveMinutes: manualProdMin,
       deepWorkBlocksCount,
       deepWorkMinutes: Math.round(deepWorkSeconds / 60),
       contextSwitches,
