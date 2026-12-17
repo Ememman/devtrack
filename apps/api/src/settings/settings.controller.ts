@@ -396,7 +396,7 @@ export class SettingsController {
   @Post('api-keys')
   async createApiKey(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() body: { name?: string; scopes?: ApiKeyScope[] },
+    @Body() body: { name?: string; scopes?: ApiKeyScope[]; expiresInDays?: number },
   ) {
     const name = (body?.name ?? '').trim();
     if (!name || name.length > 80) {
@@ -408,6 +408,15 @@ export class SettingsController {
       : ['read:stats' as ApiKeyScope];
     const scopes: ApiKeyScope[] = requested.length > 0 ? requested : ['read:stats'];
 
+    let expiresAt: Date | null = null;
+    if (body?.expiresInDays !== undefined) {
+      const days = Number(body.expiresInDays);
+      if (!Number.isFinite(days) || days < 1 || days > 365) {
+        throw new BadRequestException('expiresInDays must be between 1 and 365');
+      }
+      expiresAt = new Date(Date.now() + days * 86_400_000);
+    }
+
     const rawKey = `dt_pat_${randomBytes(24).toString('hex')}`;
     const prefix = rawKey.slice(0, 14);
     const userObjId = new Types.ObjectId(user.userId);
@@ -418,12 +427,13 @@ export class SettingsController {
       prefix,
       keyHash: sha256Hex(rawKey),
       scopes,
+      expiresAt,
     });
 
     void this.auditService.record({
       userId: userObjId,
       action: 'apikey.created',
-      metadata: { name, scopes },
+      metadata: { name, scopes, expiresAt: expiresAt?.toISOString() ?? null },
     });
 
     return {
@@ -432,6 +442,7 @@ export class SettingsController {
         name: created.name,
         prefix: created.prefix,
         scopes: created.scopes,
+        expiresAt: created.expiresAt ? created.expiresAt.toISOString() : null,
         createdAt: created.createdAt.toISOString(),
       },
       /** Returned ONCE at creation time */

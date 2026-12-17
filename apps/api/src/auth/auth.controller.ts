@@ -377,6 +377,53 @@ export class AuthController {
     return res;
   }
 
+  @Post('logout-all')
+  @HttpCode(HttpStatus.OK)
+  async logoutAll(
+    @CurrentUser() currentUser: AuthenticatedUser,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.authService.logoutAll(currentUser.userId);
+    this.clearSessionCookies(res);
+    void this.auditService.record({
+      userId: currentUser.userId,
+      action: 'auth.logout_all',
+      ipAddress: req.ip,
+      metadata: { revokedCount: result.revokedCount },
+    });
+    return result;
+  }
+
+  @Post('unlink-provider')
+  @HttpCode(HttpStatus.OK)
+  async unlinkProvider(
+    @CurrentUser() currentUser: AuthenticatedUser,
+    @Body()
+    body: {
+      provider: 'google' | 'github';
+      currentPassword?: string;
+      totpCode?: string;
+    },
+    @Req() req: Request,
+  ) {
+    if (body?.provider !== 'google' && body?.provider !== 'github') {
+      throw new UnauthorizedException('Unsupported OAuth provider');
+    }
+    const result = await this.authService.unlinkOAuthProviderWithStepUp(
+      currentUser.userId,
+      body.provider,
+      { currentPassword: body.currentPassword, totpCode: body.totpCode },
+    );
+    void this.auditService.record({
+      userId: currentUser.userId,
+      action: 'auth.provider_unlinked',
+      ipAddress: req.ip,
+      metadata: { provider: body.provider },
+    });
+    return result;
+  }
+
   // --- Google OAuth 2.0 (CSRF state protected + one-time exchange code) ---
   @Public()
   @Get('google')

@@ -16,6 +16,7 @@ import {
 import { randomBytes, randomUUID } from 'crypto';
 import { Model, Types } from 'mongoose';
 import { sha256Hex } from '../common/crypto.util';
+import { enforceServerPrivacy } from './server-privacy.util';
 import {
   ActivitySegment,
   ActivitySegmentDocument,
@@ -448,6 +449,16 @@ export class DesktopTrackingService {
 
       if (excluded) continue;
 
+      // Server-side privacy enforcement (treat desktop/extension client as untrusted)
+      const privacy = enforceServerPrivacy({
+        appName: seg.appName,
+        executableName: seg.executableName,
+        windowTitle: seg.windowTitle,
+        domain: seg.domain,
+        workspaceName: seg.workspaceName,
+      });
+      if (privacy.blocked) continue;
+
       const startedAt = new Date(seg.startedAt);
       const endedAt = new Date(seg.endedAt);
 
@@ -459,12 +470,12 @@ export class DesktopTrackingService {
             deviceId: deviceId ? new Types.ObjectId(deviceId) : undefined,
             segmentId: seg.segmentId,
             source: seg.source,
-            appName: seg.appName,
-            executableName: seg.executableName,
-            windowTitle: seg.windowTitle,
-            domain: seg.domain?.toLowerCase(),
+            appName: privacy.appName,
+            executableName: privacy.executableName,
+            windowTitle: privacy.windowTitle,
+            domain: privacy.domain,
             browserName: seg.browserName,
-            workspaceName: seg.workspaceName,
+            workspaceName: privacy.workspaceName,
             isBackgroundAudio: Boolean(seg.isBackgroundAudio),
             isIdle: Boolean(seg.isIdle),
             classification,

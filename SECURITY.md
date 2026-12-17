@@ -54,3 +54,24 @@ Instead, report it privately using one of the following methods:
 - **Remediation:** Critical vulnerabilities are prioritized for immediate patching and coordinated disclosure.
 
 Thank you for helping keep DevTrack and its users safe.
+
+
+---
+
+## Threat Model Summary & Security Runbooks
+
+### 1. Threat Model Boundaries
+| Boundary | Primary Threats | Enforced Controls |
+| --- | --- | --- |
+| **Web ↔ API (`/api/v1/*`)** | XSS token theft, CSRF, session hijacking, multi-tab refresh races, Mongo operator injection | Access token in JS memory only; `HttpOnly; SameSite=Lax; Secure` refresh cookie; double-submit `X-CSRF-Token`; `Origin` allow-list on mutating calls; 10s rotation grace window + whole-family revocation on replay; recursive `mongoSanitizeMiddleware` |
+| **OAuth & Account Takeover** | Unverified-email linking, lockout via unlinking last provider, credential stuffing | `emailVerifiedByProvider === true` required before email linking; `unlinkOAuthProvider` blocks removing last sign-in method; 5-attempt/15m lockout; `scrypt` hashing; TOTP 2FA + step-up `verifyStepUp()` |
+| **Electron Companion ↔ API** | Compromised/outdated client leaking private titles or replaying batches | Server-side `enforceServerPrivacy()` (password managers/banking/incognito blocked, messaging titles stripped, JWTs/tokens redacted, 200-char cap); `X-Idempotency-Key` unique index (`syncbatchidempotencies`, 30d TTL) |
+| **Extension ↔ Local Bridge (`127.0.0.1:47891`)** | DNS rebinding, cross-site localhost probing, unauthorized extension spoofing | Loopback-only bind; `Host` validation; strict `Origin` allow-list + optional 32-char Extension ID pinning; per-install `X-DevTrack-Bridge-Secret` (`timingSafeEqual`, rotatable); 8 KB cap; 120 req/min rate limit; Zod schema validation |
+| **Electron Renderer & Local Storage** | RCE via renderer compromise, plaintext secrets on disk | `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`, strict `script-src 'self'` CSP, navigation/new-window blocking, Zod IPC validation, Windows DPAPI (`safeStorage`) with machine-derived AES-256-GCM fallback (never plaintext) |
+
+### 2. AES-256-GCM Keyring Rotation & Key-Loss Runbook
+1. Generate a new 32+ byte random key (`openssl rand -hex 32`).
+2. Move your current `ENCRYPTION_KEY` into `ENCRYPTION_KEY_PREVIOUS` as `<oldKid>:<oldKey>` (e.g., `k1:<oldKey>`).
+3. Set `ENCRYPTION_KEY=<newKey>` and increment `ENCRYPTION_KEY_ID=k2`.
+4. Deploy `apps/api`: existing `v1:k1:...` secrets decrypt via `ENCRYPTION_KEY_PREVIOUS` and **lazily re-encrypt** under `v1:k2:...` on next read/sync.
+5. **Key-Loss Behavior**: If an encryption key is permanently lost, `decryptSecretVersioned()` fails safely with an auth-tag error; `GitHubService` catches it and returns HTTP `400` prompting the user to reconnect GitHub in Settings → GitHub (and 2FA users can recover via single-use recovery codes).
