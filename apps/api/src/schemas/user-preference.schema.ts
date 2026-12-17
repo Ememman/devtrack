@@ -39,6 +39,26 @@ export class UserPreference {
   @Prop({ type: Number, enum: [0, 90, 180, 365], default: 180 })
   rawSegmentRetentionDays!: 0 | 90 | 180 | 365;
 
+  /** Explicit user tracking consent metadata */
+  @Prop({ type: String, default: null })
+  trackingConsentVersion!: string | null;
+
+  @Prop({ type: Date, default: null })
+  trackingConsentAcceptedAt!: Date | null;
+
+  /** Per-feature privacy opt-ins */
+  @Prop({ type: Boolean, default: true })
+  optInGitHubSync!: boolean;
+
+  @Prop({ type: Boolean, default: false })
+  optInDesktopTracking!: boolean;
+
+  @Prop({ type: Boolean, default: false })
+  optInBrowserExtension!: boolean;
+
+  @Prop({ type: Boolean, default: true })
+  optInWrappedAnalytics!: boolean;
+
   @Prop({
     type: [
       {
