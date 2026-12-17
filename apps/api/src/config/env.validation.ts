@@ -90,6 +90,40 @@ export class EnvironmentVariables {
   @IsString()
   @IsOptional()
   GITHUB_CALLBACK_URL: string = 'http://localhost:4000/api/v1/auth/github/callback';
+
+  @IsString()
+  @IsOptional()
+  GITHUB_WEBHOOK_SECRET?: string;
+
+  @IsString()
+  @MinLength(16)
+  @IsOptional()
+  ENCRYPTION_KEY?: string;
+
+  @IsString()
+  @IsOptional()
+  ENCRYPTION_KEY_ID: string = 'k1';
+
+  @IsString()
+  @IsOptional()
+  ENCRYPTION_KEY_PREVIOUS?: string;
+
+  @IsString()
+  @MinLength(16)
+  @IsOptional()
+  CRON_SYNC_SECRET?: string;
+
+  @IsString()
+  @IsOptional()
+  ENABLE_IN_PROCESS_SYNC_CRON?: string;
+
+  @IsString()
+  @IsOptional()
+  SENTRY_DSN?: string;
+
+  @IsString()
+  @IsOptional()
+  APP_RELEASE?: string;
 }
 
 export function validateEnv(config: Record<string, unknown>): EnvironmentVariables {

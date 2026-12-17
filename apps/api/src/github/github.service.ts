@@ -17,6 +17,13 @@ import {
   encryptSecretVersioned,
 } from '../common/crypto.util';
 import { NotificationsService } from '../notifications/notifications.service';
+import {
+  GitHubRateLimitError,
+  githubRequestWithRetry,
+  GitHubTokenInvalidError,
+  isBotAuthor,
+  type GitHubRequestBudget,
+} from './github-client.util';
 import { SyncLockService } from './sync-lock.service';
 import {
   Activity,
@@ -174,7 +181,8 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
     let skipped = 0;
     try {
       const accounts = await this.githubAccountModel
-        .find({ isActive: true })
+        .find({ isActive: true, needsReauth: { $ne: true } })
+        .sort({ lastSyncedAt: 1 })
         .select('userId username')
         .lean()
         .exec();
@@ -205,39 +213,29 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
     return buildEncryptionKeyring(activeKey, activeKid, previousKeys);
   }
 
-  private async githubFetch<T>(path: string, accessToken: string): Promise<T> {
-    const res = await fetch(`https://api.github.com${path}`, {
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        Accept: 'application/vnd.github+json',
-        'X-GitHub-Api-Version': '2022-11-28',
-        'User-Agent': 'DevTrack-App',
-      },
-    });
-
-    if (res.status === 401) {
-      // Never return HTTP 401 for upstream GitHub token errors — HTTP 401 is reserved
-      // for DevTrack session auth and would trigger an unnecessary JWT refresh loop.
+  private async githubFetch<T>(
+    path: string,
+    accessToken: string,
+    budget?: GitHubRequestBudget,
+  ): Promise<T> {
+    try {
+      const result = await githubRequestWithRetry<T>(path, {
+        accessToken,
+        budget,
+        maxRetries: 2,
+      });
+      return result.data as T;
+    } catch (err) {
+      if (err instanceof GitHubTokenInvalidError) {
+        throw err;
+      }
+      if (err instanceof GitHubRateLimitError) {
+        throw new BadRequestException(err.message);
+      }
       throw new BadRequestException(
-        'GitHub access token is invalid or expired. Please reconnect your GitHub account in Settings → GitHub.',
+        err instanceof Error ? err.message : 'GitHub API request failed',
       );
     }
-
-    if (res.status === 403 && res.headers.get('x-ratelimit-remaining') === '0') {
-      const resetEpoch = Number(res.headers.get('x-ratelimit-reset') ?? '0');
-      throw new BadRequestException(
-        `GitHub API rate limit reached. Resets at ${new Date(resetEpoch * 1000).toISOString()}`,
-      );
-    }
-
-    if (!res.ok) {
-      const text = await res.text().catch(() => '');
-      throw new BadRequestException(
-        `GitHub API error (${res.status}): ${text.slice(0, 200)}`,
-      );
-    }
-
-    return (await res.json()) as T;
   }
 
   async getProfile(userId: string): Promise<GitHubAccountInfo> {
@@ -286,6 +284,8 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
           publicRepos: ghUser.public_repos ?? 0,
           encryptedAccessToken,
           isActive: true,
+          needsReauth: false,
+          reauthReason: null,
         },
       },
       { upsert: true, new: true },
@@ -314,7 +314,8 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
     trigger: 'manual' | 'webhook' | 'scheduled' = 'manual',
   ) {
     const lockKey = `github:sync:${userId}`;
-    const ownerId = await this.syncLockService.acquireLease(lockKey, 10 * 60_000);
+    const leaseTtlMs = 10 * 60_000;
+    const ownerId = await this.syncLockService.acquireLease(lockKey, leaseTtlMs);
     if (!ownerId) {
       return {
         status: 'already_in_progress',
@@ -323,9 +324,26 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
       };
     }
 
+    // Renew lease every 2 minutes so large backfills never expire mid-flight
+    const heartbeat = setInterval(() => {
+      void this.syncLockService.renewLease(lockKey, ownerId, leaseTtlMs).catch(() => {});
+    }, 2 * 60_000);
+
     try {
       return await this.executeSyncUserGitHub(userId, trigger);
+    } catch (err) {
+      if (err instanceof GitHubTokenInvalidError) {
+        await this.githubAccountModel
+          .updateOne(
+            { userId: new Types.ObjectId(userId) },
+            { $set: { needsReauth: true, reauthReason: err.message } },
+          )
+          .exec();
+        throw new BadRequestException(err.message);
+      }
+      throw err;
     } finally {
+      clearInterval(heartbeat);
       await this.syncLockService.releaseLease(lockKey, ownerId);
     }
   }
@@ -367,9 +385,15 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
         accessToken = decrypted.plaintext;
         needsReencrypt = decrypted.needsReencrypt;
       } catch {
-        throw new BadRequestException(
-          'Stored GitHub token could not be decrypted. Please reconnect your GitHub account in Settings → GitHub.',
-        );
+        const reason =
+          'Stored GitHub token could not be decrypted. Please reconnect your GitHub account in Settings → GitHub.';
+        await this.githubAccountModel
+          .updateOne(
+            { _id: account._id },
+            { $set: { needsReauth: true, reauthReason: reason } },
+          )
+          .exec();
+        throw new BadRequestException(reason);
       }
       if (needsReencrypt) {
         void this.githubAccountModel
@@ -381,12 +405,18 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
           .catch(() => {});
       }
 
+      const budget: GitHubRequestBudget = { used: 0, max: 250 };
+      const incrementalSinceIso = account.lastSyncedAt
+        ? new Date(account.lastSyncedAt.getTime() - 5 * 60_000).toISOString()
+        : null;
+
       // 1. Fetch ALL repositories across pages (public + private)
       const repos: GitHubApiRepo[] = [];
       for (let page = 1; page <= 10; page++) {
         const batch = await this.githubFetch<GitHubApiRepo[]>(
           `/user/repos?per_page=100&page=${page}&sort=updated&affiliation=owner,collaborator`,
           accessToken,
+          budget,
         );
         repos.push(...batch);
         if (batch.length < 100) break;
@@ -619,15 +649,20 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
           );
         }
 
-        // Backfill commits across ALL synced repositories (up to 3 pages of 100 commits per repo)
+        // Incremental backfill of commits (uses `since` cursor on subsequent syncs, skips bot authors)
         if (repos.indexOf(repo) < 60 && repo.size > 0) {
           try {
+            const sinceParam = incrementalSinceIso
+              ? `&since=${encodeURIComponent(incrementalSinceIso)}`
+              : '';
             for (let cPage = 1; cPage <= 3; cPage++) {
               const commits = await this.githubFetch<GitHubApiCommit[]>(
-                `/repos/${repo.full_name}/commits?author=${encodeURIComponent(account.username)}&per_page=100&page=${cPage}`,
+                `/repos/${repo.full_name}/commits?author=${encodeURIComponent(account.username)}&per_page=100&page=${cPage}${sinceParam}`,
                 accessToken,
+                budget,
               );
               for (const c of commits) {
+                if (isBotAuthor(c.author?.login, c.commit.author?.name)) continue;
                 const committedAt = new Date(
                   c.commit.author?.date ?? repo.updated_at,
                 );

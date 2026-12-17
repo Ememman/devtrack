@@ -3,6 +3,7 @@
  * Covers auth pages, unauthenticated redirect, focus route, and settings route.
  * Install Playwright browsers once via `npx playwright install chromium` before running.
  */
+export {};
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { test, expect } = require('@playwright/test') as {
   test: (name: string, fn: (ctx: { page: { goto: (u: string) => Promise<void>; url: () => string; getByRole: (r: string, o?: Record<string, unknown>) => { toBeVisible?: () => Promise<void> } } }) => Promise<void>) => void;

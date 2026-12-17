@@ -1,6 +1,7 @@
-import { randomBytes } from 'crypto';
+import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from 'crypto';
 import { app, safeStorage } from 'electron';
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 
 export interface StoredCompanionConfig {
@@ -31,20 +32,57 @@ function getConfigPath(): string {
   return path.join(app.getPath('userData'), 'devtrack-companion.json');
 }
 
+function deriveMachineFallbackKey(): Buffer {
+  const material = `${os.hostname()}|${os.userInfo().username}|${process.platform}|devtrack-companion-v1`;
+  return scryptSync(material, 'devtrack-dpapi-fallback-salt-v1', 32);
+}
+
+function encryptFallbackAesGcm(plain: string): string {
+  const key = deriveMachineFallbackKey();
+  const iv = randomBytes(12);
+  const cipher = createCipheriv('aes-256-gcm', key, iv);
+  const encrypted = Buffer.concat([cipher.update(plain, 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `aes:${iv.toString('base64')}:${tag.toString('base64')}:${encrypted.toString('base64')}`;
+}
+
+function decryptFallbackAesGcm(payload: string): string {
+  const parts = payload.split(':');
+  if (parts.length !== 4 || parts[0] !== 'aes') return '';
+  try {
+    const key = deriveMachineFallbackKey();
+    const iv = Buffer.from(parts[1], 'base64');
+    const tag = Buffer.from(parts[2], 'base64');
+    const data = Buffer.from(parts[3], 'base64');
+    const decipher = createDecipheriv('aes-256-gcm', key, iv);
+    decipher.setAuthTag(tag);
+    return Buffer.concat([decipher.update(data), decipher.final()]).toString('utf8');
+  } catch {
+    return '';
+  }
+}
+
 function encryptString(plain: string): { enc?: string; plain?: string } {
   if (!plain) return {};
   if (safeStorage.isEncryptionAvailable()) {
-    return { enc: safeStorage.encryptString(plain).toString('base64') };
+    return { enc: `dpapi:${safeStorage.encryptString(plain).toString('base64')}` };
   }
-  return { plain };
+  // Never persist secrets in plaintext even when OS DPAPI/keyring is unavailable
+  return { enc: encryptFallbackAesGcm(plain) };
 }
 
 function decryptString(enc?: string, plain?: string): string {
-  if (enc && safeStorage.isEncryptionAvailable()) {
-    try {
-      return safeStorage.decryptString(Buffer.from(enc, 'base64'));
-    } catch {
-      return '';
+  if (enc) {
+    if (enc.startsWith('aes:')) {
+      return decryptFallbackAesGcm(enc);
+    }
+    const dpapiPayload = enc.startsWith('dpapi:') ? enc.slice(6) : enc;
+    if (safeStorage.isEncryptionAvailable()) {
+      try {
+        return safeStorage.decryptString(Buffer.from(dpapiPayload, 'base64'));
+      } catch {
+        return '';
+      }
     }
   }
   return plain ?? '';

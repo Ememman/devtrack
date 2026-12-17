@@ -74,8 +74,14 @@ export async function apiRequest<T>(
   const { body, headers, skipAuth = false, _retried = false, ...rest } = options;
   const method = (rest.method ?? 'GET').toUpperCase();
 
+  const requestId =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? `web-${crypto.randomUUID()}`
+      : `web-${Date.now().toString(36)}`;
+
   const requestHeaders: Record<string, string> = {
     'Content-Type': 'application/json',
+    'X-Request-Id': requestId,
     ...(headers as Record<string, string> | undefined),
   };
 
