@@ -443,17 +443,31 @@ export const devtrackService = {
         includeNeutralInProductivity?: boolean;
         weekStartsOn?: 0 | 1;
         rawSegmentRetentionDays?: 0 | 90 | 180 | 365;
+        trackingConsentVersion?: string | null;
+        trackingConsentAcceptedAt?: string | null;
+        optInGitHubSync?: boolean;
+        optInDesktopTracking?: boolean;
+        optInBrowserExtension?: boolean;
+        optInWrappedAnalytics?: boolean;
       } | null;
     }>('/settings'),
   updateSettings: (body: Record<string, unknown>) =>
     apiRequest('/settings', { method: 'PATCH', body }),
-  compactRetention: () =>
-    apiRequest<{
+  compactRetention: (opts?: { dryRun?: boolean; graceDays?: number }) => {
+    const qs = new URLSearchParams();
+    if (opts?.dryRun) qs.set('dryRun', 'true');
+    if (opts?.graceDays !== undefined) qs.set('graceDays', String(opts.graceDays));
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return apiRequest<{
       skipped: boolean;
+      dryRun?: boolean;
       retentionDays: number;
+      cutoffDate?: string;
       rolledUpDays: number;
+      softDeletedSegments?: number;
       deletedSegments: number;
-    }>('/settings/retention/compact', { method: 'POST' }),
+    }>(`/settings/retention/compact${suffix}`, { method: 'POST' });
+  },
   exportData: () => apiRequest<Record<string, unknown>>('/settings/export'),
   listAuditLogs: (limit = 25) =>
     apiRequest<
