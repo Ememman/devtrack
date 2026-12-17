@@ -34,6 +34,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { useAuth } from '@/hooks/use-auth';
+import { useToast } from '@/providers/toast-provider';
 import { devtrackService } from '@/services/devtrack.service';
 import { useDashboardSystemOverview } from '../_common/use-dashboard';
 
@@ -54,6 +55,7 @@ function formatHourLabel(hour: number): string {
 
 export function FoundationOverview() {
   const { user } = useAuth();
+  const toast = useToast();
   const queryClient = useQueryClient();
   const [period, setPeriod] = useState<'daily' | 'weekly' | 'monthly'>('daily');
 
@@ -105,7 +107,21 @@ export function FoundationOverview() {
 
   const syncMutation = useMutation({
     mutationFn: () => devtrackService.syncGitHub(),
-    onSuccess: () => void queryClient.invalidateQueries(),
+    onSuccess: (res) => {
+      if (res.status === 'already_in_progress') {
+        toast.info(
+          'Sync already in progress',
+          res.message ||
+            'Your GitHub data is still being fetched in the background. Please wait a moment.',
+        );
+        return;
+      }
+      toast.success('GitHub synced', `${res.recordsProcessed} records processed.`);
+      void queryClient.invalidateQueries();
+    },
+    onError: (err: Error) => {
+      toast.error('Sync failed', err.message || 'Could not sync GitHub data right now.');
+    },
   });
 
   // Compute hourly dominant category for the 6am–6pm visual timeline bar (Image 2 inspired)

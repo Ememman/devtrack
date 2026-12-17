@@ -318,20 +318,25 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
     trigger: 'manual' | 'webhook' | 'scheduled' = 'manual',
   ) {
     const lockKey = `github:sync:${userId}`;
-    const leaseTtlMs = 10 * 60_000;
+    // 3-minute lease renewed every 60s: long syncs stay locked, crashed instances recover quickly
+    const leaseTtlMs = 3 * 60_000;
     const ownerId = await this.syncLockService.acquireLease(lockKey, leaseTtlMs);
     if (!ownerId) {
+      const retryAfterSeconds = await this.syncLockService.getLeaseRemainingSeconds(lockKey);
       return {
         status: 'already_in_progress',
         recordsProcessed: 0,
         syncedAt: new Date().toISOString(),
+        retryAfterSeconds,
+        message:
+          'A GitHub sync is already in progress. Your data is still being fetched — please wait a moment and try again.',
       };
     }
 
-    // Renew lease every 2 minutes so large backfills never expire mid-flight
+    // Renew lease every 60s so large backfills never expire mid-flight
     const heartbeat = setInterval(() => {
       void this.syncLockService.renewLease(lockKey, ownerId, leaseTtlMs).catch(() => {});
-    }, 2 * 60_000);
+    }, 60_000);
 
     try {
       return await this.executeSyncUserGitHub(userId, trigger);

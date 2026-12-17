@@ -67,4 +67,11 @@ export class SyncLockService implements DistributedLockPort {
   async releaseLease(lockKey: string, ownerId: string): Promise<void> {
     await this.lockModel.deleteOne({ lockKey, ownerId }).exec();
   }
+
+  async getLeaseRemainingSeconds(lockKey: string): Promise<number> {
+    const doc = await this.lockModel.findOne({ lockKey }).lean().exec();
+    if (!doc?.expiresAt) return 0;
+    const remainingMs = new Date(doc.expiresAt).getTime() - Date.now();
+    return Math.max(0, Math.ceil(remainingMs / 1000));
+  }
 }
