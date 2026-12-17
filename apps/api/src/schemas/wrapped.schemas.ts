@@ -51,6 +51,43 @@ export class YearlyReport {
 export const YearlyReportSchema = SchemaFactory.createForClass(YearlyReport);
 YearlyReportSchema.index({ userId: 1, year: 1 }, { unique: true });
 
+// --- wrappedsharelinks (tokenized, expiring, revocable public read-only Wrapped links) ---
+export type WrappedShareLinkDocument = HydratedDocument<WrappedShareLink>;
+
+@Schema({ collection: 'wrappedsharelinks', timestamps: true })
+export class WrappedShareLink {
+  @Prop({ type: Types.ObjectId, ref: User.name, required: true, index: true })
+  userId!: Types.ObjectId;
+
+  @Prop({ required: true })
+  reportId!: string;
+
+  @Prop({ type: String, enum: ['monthly', 'yearly'], required: true })
+  periodType!: 'monthly' | 'yearly';
+
+  /** SHA-256 hex digest of the raw public share token */
+  @Prop({ required: true, unique: true, select: false })
+  tokenHash!: string;
+
+  @Prop({ default: true })
+  maskPrivateRepos!: boolean;
+
+  @Prop({ type: Date, required: true })
+  expiresAt!: Date;
+
+  @Prop({ type: Date, default: null })
+  revokedAt!: Date | null;
+
+  @Prop({ default: 0 })
+  viewsCount!: number;
+
+  createdAt!: Date;
+  updatedAt!: Date;
+}
+export const WrappedShareLinkSchema = SchemaFactory.createForClass(WrappedShareLink);
+WrappedShareLinkSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+WrappedShareLinkSchema.index({ userId: 1, revokedAt: 1, createdAt: -1 });
+
 // --- notifications ---
 export type NotificationDocument = HydratedDocument<Notification>;
 

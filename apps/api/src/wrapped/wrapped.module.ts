@@ -23,6 +23,8 @@ import {
   ReviewSchema,
   Technology,
   TechnologySchema,
+  WrappedShareLink,
+  WrappedShareLinkSchema,
   YearlyReport,
   YearlyReportSchema,
 } from '../schemas';
@@ -44,6 +46,7 @@ import { WrappedService } from './wrapped.service';
       { name: Project.name, schema: ProjectSchema },
       { name: JournalEntry.name, schema: JournalEntrySchema },
       { name: Technology.name, schema: TechnologySchema },
+      { name: WrappedShareLink.name, schema: WrappedShareLinkSchema },
     ]),
   ],
   controllers: [WrappedController],

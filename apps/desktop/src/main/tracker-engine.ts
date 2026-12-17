@@ -54,6 +54,7 @@ export class DesktopTrackerEngine {
   private syncFailureCount = 0;
   private nextSyncAllowedAt = 0;
   private clockSkewMs = 0;
+  private tokenRevoked = false;
   private latestBrowserDomain: { domain: string; browserName: string; updatedAt: number } | null = null;
   private pollTimer: NodeJS.Timeout | null = null;
   private syncTimer: NodeJS.Timeout | null = null;
@@ -97,6 +98,11 @@ export class DesktopTrackerEngine {
 
   updateConfig(partial: Partial<CompanionConfig>): void {
     this.config = { ...this.config, ...partial };
+    if (partial.deviceToken) {
+      this.tokenRevoked = false;
+      this.syncFailureCount = 0;
+      this.nextSyncAllowedAt = 0;
+    }
   }
 
   setPaused(paused: boolean): void {
@@ -113,6 +119,8 @@ export class DesktopTrackerEngine {
       isPaused: this.isPaused,
       activeApp: this.activeSegment?.domain ?? this.activeSegment?.appName ?? null,
       pendingSegments: this.offlineQueue.length,
+      quarantinedSegments: this.offlineQueue.quarantinedLength,
+      tokenRevoked: this.tokenRevoked,
       scheduleTimezone: this.schedule.timezone,
       apiUrl: this.config.apiUrl,
       hasDeviceToken: Boolean(this.config.deviceToken),
@@ -262,6 +270,9 @@ export class DesktopTrackerEngine {
     if (!this.config.deviceToken) {
       return { synced: 0, error: 'Device token not configured' };
     }
+    if (this.tokenRevoked && !force) {
+      return { synced: 0, error: 'Device token revoked — register a new device in Settings' };
+    }
     if (!force && Date.now() < this.nextSyncAllowedAt) {
       return { synced: 0 };
     }
@@ -275,9 +286,23 @@ export class DesktopTrackerEngine {
           'Content-Type': 'application/json',
           'X-Device-Token': this.config.deviceToken,
           'X-Idempotency-Key': batchId,
+          'X-Request-Id': `desktop-${batchId}`,
         },
         body: JSON.stringify({ segments: batch, status: this.status }),
       });
+
+      if (res.status === 401) {
+        this.offlineQueue.requeueFront(batch);
+        this.tokenRevoked = true;
+        this.status = 'sync_error';
+        return { synced: 0, error: 'Device token revoked or invalid (HTTP 401)' };
+      }
+
+      if (res.status === 400 || res.status === 422) {
+        // Poison batch: quarantine so valid future segments are never head-of-line blocked
+        this.offlineQueue.quarantine(batch, `HTTP ${res.status}`);
+        return { synced: 0, error: `Quarantined invalid batch (HTTP ${res.status})` };
+      }
 
       if (!res.ok) {
         this.offlineQueue.requeueFront(batch);
@@ -287,6 +312,7 @@ export class DesktopTrackerEngine {
         return { synced: 0, error: `HTTP ${res.status}` };
       }
 
+      this.tokenRevoked = false;
       this.syncFailureCount = 0;
       this.nextSyncAllowedAt = 0;
 

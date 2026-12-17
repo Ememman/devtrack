@@ -18,6 +18,11 @@ import { Model, Types } from 'mongoose';
 import { sha256Hex } from '../common/crypto.util';
 import { enforceServerPrivacy } from './server-privacy.util';
 import {
+  classifyWithExplanation,
+  RULE_PACKS,
+  type ClassificationExplanation,
+} from './classification-engine.util';
+import {
   ActivitySegment,
   ActivitySegmentDocument,
   ApplicationSession,
@@ -253,11 +258,21 @@ export class DesktopTrackingService {
       classification: ActivityClassification;
       excluded?: boolean;
       whitelisted?: boolean;
+      projectId?: string | null;
     },
   ) {
     const userObjId = new Types.ObjectId(userId);
+    const projectObjId =
+      rule.projectId && Types.ObjectId.isValid(rule.projectId)
+        ? new Types.ObjectId(rule.projectId)
+        : null;
     return this.appRuleModel.findOneAndUpdate(
-      { userId: userObjId, kind: rule.kind, identifier: rule.identifier.toLowerCase().trim() },
+      {
+        userId: userObjId,
+        kind: rule.kind,
+        identifier: rule.identifier.toLowerCase().trim(),
+        projectId: projectObjId,
+      },
       {
         $set: {
           userId: userObjId,
@@ -267,9 +282,65 @@ export class DesktopTrackingService {
           classification: rule.classification,
           excluded: Boolean(rule.excluded),
           whitelisted: Boolean(rule.whitelisted),
+          projectId: projectObjId,
         },
       },
       { upsert: true, new: true },
+    );
+  }
+
+  async applyRulePack(
+    userId: string,
+    packName: keyof typeof RULE_PACKS,
+  ) {
+    const entries = RULE_PACKS[packName];
+    if (!entries) {
+      throw new BadRequestException(
+        `Unknown rule pack "${String(packName)}". Valid packs: ${Object.keys(RULE_PACKS).join(', ')}`,
+      );
+    }
+    const applied = [];
+    for (const entry of entries) {
+      const saved = await this.upsertRule(userId, {
+        kind: entry.kind,
+        identifier: entry.identifier,
+        displayName: entry.displayName,
+        classification: entry.classification,
+        projectId: null,
+      });
+      applied.push(saved);
+    }
+    return {
+      packName,
+      appliedCount: applied.length,
+      rules: applied,
+    };
+  }
+
+  async explainClassification(
+    userId: string,
+    input: {
+      appName?: string;
+      executableName?: string;
+      domain?: string;
+      isIdle?: boolean;
+      isBackgroundAudio?: boolean;
+      projectId?: string | null;
+    },
+  ): Promise<ClassificationExplanation> {
+    const rules = await this.ensureDefaultRules(userId);
+    return classifyWithExplanation(
+      input,
+      rules.map((r) => ({
+        _id: r._id,
+        kind: r.kind,
+        identifier: r.identifier,
+        displayName: r.displayName,
+        classification: r.classification,
+        excluded: r.excluded,
+        whitelisted: r.whitelisted,
+        projectId: r.projectId ? r.projectId.toString() : null,
+      })),
     );
   }
 

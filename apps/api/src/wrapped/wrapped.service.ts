@@ -1,7 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { InsightItem, WrappedReportRecord } from '@devtrack/shared-types';
+import { randomBytes } from 'crypto';
 import { Model, Types } from 'mongoose';
+import { sha256Hex } from '../common/crypto.util';
 import {
   ActivitySegment,
   ActivitySegmentDocument,
@@ -25,9 +27,86 @@ import {
   ReviewDocument,
   Technology,
   TechnologyDocument,
+  WrappedShareLink,
+  WrappedShareLinkDocument,
   YearlyReport,
   YearlyReportDocument,
 } from '../schemas';
+
+/**
+ * Strict allow-list sanitizer for public read-only Wrapped share links.
+ * Strips any accidental internal/PII fields and masks private repository names
+ * when `maskPrivateRepos` is true.
+ */
+export function sanitizeWrappedForPublicShare(
+  snapshot: WrappedReportRecord,
+  maskPrivateRepos = true,
+): WrappedReportRecord {
+  const privateMap = new Map<string, string>();
+  let privateIdx = 1;
+
+  const topRepositories = (snapshot.developerHighlights?.topRepositories ?? []).map((repo) => {
+    if (maskPrivateRepos && repo.visibility === 'private') {
+      const alias = privateMap.get(repo.name) ?? `Private Repo #${privateIdx++}`;
+      privateMap.set(repo.name, alias);
+      return { name: alias, commits: repo.commits, visibility: 'private' as const };
+    }
+    return {
+      name: repo.name,
+      commits: repo.commits,
+      visibility: repo.visibility ?? ('public' as const),
+    };
+  });
+
+  let mostActiveRepository = snapshot.developerHighlights?.mostActiveRepository ?? null;
+  if (maskPrivateRepos && mostActiveRepository && privateMap.has(mostActiveRepository)) {
+    mostActiveRepository = privateMap.get(mostActiveRepository)!;
+  }
+
+  const maskText = (text: string): string => {
+    if (!maskPrivateRepos || privateMap.size === 0) return text;
+    let out = text;
+    for (const [realName, alias] of privateMap.entries()) {
+      if (realName) {
+        out = out.split(realName).join(alias);
+      }
+    }
+    return out;
+  };
+
+  return {
+    id: snapshot.id,
+    periodType: snapshot.periodType,
+    year: snapshot.year,
+    month: snapshot.month,
+    label: snapshot.label,
+    generatedAt: snapshot.generatedAt,
+    snapshotLocked: Boolean(snapshot.snapshotLocked),
+    githubHighlights: { ...snapshot.githubHighlights },
+    productivityHighlights: { ...snapshot.productivityHighlights },
+    developerHighlights: {
+      mostUsedLanguage: snapshot.developerHighlights?.mostUsedLanguage ?? null,
+      mostExploredTechnology: snapshot.developerHighlights?.mostExploredTechnology ?? null,
+      mostActiveRepository,
+      topRepositories,
+      mostActiveProject: maskPrivateRepos ? null : (snapshot.developerHighlights?.mostActiveProject ?? null),
+      projectsStarted: snapshot.developerHighlights?.projectsStarted ?? 0,
+      projectsCompleted: snapshot.developerHighlights?.projectsCompleted ?? 0,
+      technologiesExplored: [...(snapshot.developerHighlights?.technologiesExplored ?? [])],
+      journalEntriesCount: snapshot.developerHighlights?.journalEntriesCount ?? 0,
+    },
+    comparisons: { ...snapshot.comparisons },
+    milestones: (snapshot.milestones ?? []).map((m) => ({
+      ...m,
+      title: maskText(m.title),
+    })),
+    insights: (snapshot.insights ?? []).map((ins) => ({
+      ...ins,
+      title: maskText(ins.title),
+      description: maskText(ins.description),
+    })),
+  };
+}
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -54,6 +133,9 @@ export class WrappedService {
     @InjectModel(JournalEntry.name)
     private readonly journalModel: Model<JournalEntryDocument>,
     @InjectModel(Technology.name) private readonly techModel: Model<TechnologyDocument>,
+    @Optional()
+    @InjectModel(WrappedShareLink.name)
+    private readonly shareLinkModel?: Model<WrappedShareLinkDocument>,
   ) {}
 
   async getOrGenerateMonthly(
@@ -74,7 +156,7 @@ export class WrappedService {
       existingSnap?.developerHighlights?.mostActiveRepository === 'Private Repository' ||
       existingSnap?.developerHighlights?.topRepositories === undefined;
     if (existing && !needsSchemaUpgrade && (!forceRegenerate || existing.snapshotLocked)) {
-      return existingSnap!;
+      return { ...existingSnap!, id: existing._id.toString() };
     }
 
     const start = new Date(Date.UTC(year, month - 1, 1, 0, 0, 0));
@@ -143,7 +225,7 @@ export class WrappedService {
       existingSnap?.developerHighlights?.mostActiveRepository === 'Private Repository' ||
       existingSnap?.developerHighlights?.topRepositories === undefined;
     if (existing && !needsSchemaUpgrade && (!forceRegenerate || existing.snapshotLocked)) {
-      return existingSnap!;
+      return { ...existingSnap!, id: existing._id.toString() };
     }
 
     const start = new Date(Date.UTC(year, 0, 1, 0, 0, 0));
@@ -214,6 +296,135 @@ export class WrappedService {
       true,
     );
     return report.insights;
+  }
+
+  async createShareLink(
+    userId: string,
+    opts: {
+      reportId: string;
+      periodType: 'monthly' | 'yearly';
+      maskPrivateRepos?: boolean;
+      expiresInDays?: number;
+    },
+  ) {
+    if (!this.shareLinkModel) {
+      throw new BadRequestException('Share links are not enabled');
+    }
+    if (!opts.reportId || !Types.ObjectId.isValid(opts.reportId)) {
+      throw new BadRequestException('Valid reportId is required');
+    }
+
+    // Verify ownership of the report before minting a share token
+    await this.getById(userId, opts.reportId);
+
+    const days = Math.min(90, Math.max(1, Math.round(Number(opts.expiresInDays ?? 14))));
+    const expiresAt = new Date(Date.now() + days * 86_400_000);
+    const rawToken = `dt_wrap_${randomBytes(24).toString('base64url')}`;
+    const tokenHash = sha256Hex(rawToken);
+    const maskPrivateRepos = opts.maskPrivateRepos !== false;
+
+    const created = await this.shareLinkModel.create({
+      userId: new Types.ObjectId(userId),
+      reportId: opts.reportId,
+      periodType: opts.periodType === 'yearly' ? 'yearly' : 'monthly',
+      tokenHash,
+      maskPrivateRepos,
+      expiresAt,
+      revokedAt: null,
+      viewsCount: 0,
+    });
+
+    return {
+      shareId: created._id.toString(),
+      token: rawToken,
+      reportId: created.reportId,
+      periodType: created.periodType,
+      maskPrivateRepos: created.maskPrivateRepos,
+      expiresAt: created.expiresAt.toISOString(),
+    };
+  }
+
+  async listShareLinks(userId: string) {
+    if (!this.shareLinkModel) return [];
+    const docs = await this.shareLinkModel
+      .find({
+        userId: new Types.ObjectId(userId),
+        revokedAt: null,
+        expiresAt: { $gt: new Date() },
+      })
+      .sort({ createdAt: -1 })
+      .limit(25)
+      .lean()
+      .exec();
+
+    return docs.map((d) => ({
+      shareId: d._id.toString(),
+      reportId: d.reportId,
+      periodType: d.periodType,
+      maskPrivateRepos: d.maskPrivateRepos,
+      expiresAt: d.expiresAt.toISOString(),
+      viewsCount: d.viewsCount ?? 0,
+      createdAt: d.createdAt.toISOString(),
+    }));
+  }
+
+  async revokeShareLink(userId: string, shareId: string) {
+    if (!this.shareLinkModel) throw new NotFoundException('Share link not found');
+    if (!Types.ObjectId.isValid(shareId)) throw new NotFoundException('Share link not found');
+    const updated = await this.shareLinkModel.findOneAndUpdate(
+      { _id: new Types.ObjectId(shareId), userId: new Types.ObjectId(userId), revokedAt: null },
+      { $set: { revokedAt: new Date() } },
+      { new: true },
+    );
+    if (!updated) throw new NotFoundException('Share link not found');
+    return { revoked: true, shareId };
+  }
+
+  async getPublicWrappedByToken(token: string) {
+    if (!this.shareLinkModel || !token || !token.startsWith('dt_wrap_')) {
+      throw new NotFoundException('Wrapped share link not found or expired');
+    }
+    const tokenHash = sha256Hex(token.trim());
+    const link = await this.shareLinkModel
+      .findOneAndUpdate(
+        {
+          tokenHash,
+          revokedAt: null,
+          expiresAt: { $gt: new Date() },
+        },
+        { $inc: { viewsCount: 1 } },
+        { new: true },
+      )
+      .lean()
+      .exec();
+
+    if (!link) {
+      throw new NotFoundException('Wrapped share link not found or expired');
+    }
+
+    const reportObjId = new Types.ObjectId(link.reportId);
+    const rawDoc =
+      link.periodType === 'yearly'
+        ? await this.yearlyModel.findOne({ _id: reportObjId, userId: link.userId }).lean().exec()
+        : await this.monthlyModel.findOne({ _id: reportObjId, userId: link.userId }).lean().exec();
+
+    if (!rawDoc) {
+      throw new NotFoundException('Shared Wrapped report no longer exists');
+    }
+
+    const rawSnapshot = {
+      ...(rawDoc.snapshot as unknown as WrappedReportRecord),
+      id: rawDoc._id.toString(),
+    };
+    const sanitized = sanitizeWrappedForPublicShare(rawSnapshot, link.maskPrivateRepos);
+
+    return {
+      report: sanitized,
+      periodType: link.periodType,
+      maskPrivateRepos: link.maskPrivateRepos,
+      expiresAt: link.expiresAt.toISOString(),
+      viewsCount: link.viewsCount ?? 1,
+    };
   }
 
   private async buildReportSnapshot(

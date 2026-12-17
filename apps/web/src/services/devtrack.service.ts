@@ -199,6 +199,48 @@ export const devtrackService = {
   }) => apiRequest('/classifications', { method: 'POST', body }),
   deleteClassification: (id: string) =>
     apiRequest(`/classifications/${id}`, { method: 'DELETE' }),
+  applyRulePack: (
+    packName: 'fullstack' | 'frontend-design' | 'data-ml' | 'deep-focus-strict',
+  ) =>
+    apiRequest<{ packName: string; appliedCount: number }>('/classifications/rule-pack', {
+      method: 'POST',
+      body: { packName },
+    }),
+  explainClassification: (body: {
+    appName?: string;
+    executableName?: string;
+    domain?: string;
+    isIdle?: boolean;
+    isBackgroundAudio?: boolean;
+    projectId?: string | null;
+  }) =>
+    apiRequest<{
+      classification: ActivityClassification;
+      excluded: boolean;
+      source: 'idle' | 'background_audio' | 'project_override' | 'global_rule' | 'default';
+      reason: string;
+      matchedRuleName?: string;
+    }>('/classifications/explain', { method: 'POST', body }),
+  getEngineeringMetrics: (days = 90) =>
+    apiRequest<{
+      windowDays: number;
+      mergedPrCount: number;
+      closedUnmergedPrCount: number;
+      openPrCount: number;
+      mergeRatePercent: number;
+      medianPrCycleTimeHours: number | null;
+      avgPrCycleTimeHours: number | null;
+      avgOpenWipAgeHours: number | null;
+      oldestOpenWipAgeHours: number | null;
+      commitSizeDistribution: {
+        xs: number;
+        s: number;
+        m: number;
+        l: number;
+        xl: number;
+        unknown: number;
+      };
+    }>(`/github/engineering-metrics?days=${days}`),
 
   // Productivity & Timeline & Focus
   getProductivity: (period: 'daily' | 'weekly' | 'monthly', date?: string) =>
@@ -327,6 +369,51 @@ export const devtrackService = {
     apiRequest<WrappedReportRecord>(
       `/wrapped/yearly?year=${year}&refresh=${refresh}`,
     ),
+  createWrappedShareLink: (body: {
+    reportId: string;
+    periodType: 'monthly' | 'yearly';
+    maskPrivateRepos?: boolean;
+    expiresInDays?: number;
+  }) =>
+    apiRequest<{
+      shareId: string;
+      token: string;
+      reportId: string;
+      periodType: 'monthly' | 'yearly';
+      maskPrivateRepos: boolean;
+      expiresAt: string;
+    }>('/wrapped/share', { method: 'POST', body }),
+  listWrappedShareLinks: () =>
+    apiRequest<
+      Array<{
+        shareId: string;
+        reportId: string;
+        periodType: 'monthly' | 'yearly';
+        maskPrivateRepos: boolean;
+        expiresAt: string;
+        viewsCount: number;
+        createdAt: string;
+      }>
+    >('/wrapped/shares'),
+  revokeWrappedShareLink: (shareId: string) =>
+    apiRequest<{ revoked: true; shareId: string }>(`/wrapped/share/${shareId}`, {
+      method: 'DELETE',
+    }),
+  getPublicWrapped: async (token: string) => {
+    const res = await fetch(`/api/v1/wrapped/public/${encodeURIComponent(token)}`, {
+      cache: 'no-store',
+    });
+    if (!res.ok) {
+      throw new Error('This shared Wrapped link is invalid, expired, or has been revoked.');
+    }
+    return (await res.json()) as {
+      report: WrappedReportRecord;
+      periodType: 'monthly' | 'yearly';
+      maskPrivateRepos: boolean;
+      expiresAt: string;
+      viewsCount: number;
+    };
+  },
   getInsights: () => apiRequest<InsightItem[]>('/insights'),
   listNotifications: () =>
     apiRequest<{
