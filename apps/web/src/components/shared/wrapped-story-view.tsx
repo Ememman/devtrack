@@ -19,6 +19,7 @@ import {
   Pause,
   Play,
   RotateCcw,
+  Share2,
   Terminal,
   TrendingDown,
   TrendingUp,
@@ -33,9 +34,12 @@ import { useAuth } from '@/hooks/use-auth';
 import { resolveUserAvatar } from '@/lib/avatar';
 import { downloadWrappedPngCard } from '@/lib/wrapped-card-export';
 import { cn } from '@/lib/utils';
+import { useToast } from '@/providers/toast-provider';
+import { devtrackService } from '@/services/devtrack.service';
 
 interface WrappedStoryViewProps {
   report: WrappedReportRecord;
+  readOnly?: boolean;
 }
 
 const SLIDE_DURATION_MS = 6500;
@@ -163,13 +167,41 @@ interface StorySlide {
   content: ReactNode;
 }
 
-export function WrappedStoryView({ report }: WrappedStoryViewProps) {
+export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewProps) {
   const { user } = useAuth();
+  const toast = useToast();
   const [slide, setSlide] = useState(0);
   const [direction, setDirection] = useState(1);
   const [isPlaying, setIsPlaying] = useState(true);
   const [progress, setProgress] = useState(0);
-  const [maskPrivateRepos, setMaskPrivateRepos] = useState(false);
+  const [maskPrivateRepos, setMaskPrivateRepos] = useState(true);
+  const [sharing, setSharing] = useState(false);
+
+  const handleCreateShareLink = async () => {
+    if (!report.id || sharing) return;
+    try {
+      setSharing(true);
+      const res = await devtrackService.createWrappedShareLink({
+        reportId: report.id,
+        periodType: report.periodType,
+        maskPrivateRepos,
+        expiresInDays: 14,
+      });
+      const url = `${window.location.origin}/share/wrapped/${res.token}`;
+      await navigator.clipboard.writeText(url);
+      toast.success(
+        'Share link copied',
+        'Public read-only Wrapped URL copied (expires in 14 days).',
+      );
+    } catch (err) {
+      toast.error(
+        'Share link failed',
+        err instanceof Error ? err.message : 'Failed to create share link',
+      );
+    } finally {
+      setSharing(false);
+    }
+  };
 
   const avatarUrl = resolveUserAvatar(user?.avatarUrl, user?.username ?? 'devtrack');
   const archetype = useMemo(() => getDeveloperArchetype(report), [report]);
@@ -835,19 +867,34 @@ export function WrappedStoryView({ report }: WrappedStoryViewProps) {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className={cn(
-                  'border-white/20 bg-white/5 text-[#F5F5F5] hover:bg-white/15',
-                  maskPrivateRepos && 'border-primary/60 bg-primary/20 text-white',
-                )}
-                onClick={() => setMaskPrivateRepos((v) => !v)}
-              >
-                <EyeOff className="h-3.5 w-3.5" />
-                {maskPrivateRepos ? 'Private Masked' : 'Mask Private'}
-              </Button>
+              {!readOnly ? (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className={cn(
+                      'border-white/20 bg-white/5 text-[#F5F5F5] hover:bg-white/15',
+                      maskPrivateRepos && 'border-primary/60 bg-primary/20 text-white',
+                    )}
+                    onClick={() => setMaskPrivateRepos((v) => !v)}
+                  >
+                    <EyeOff className="h-3.5 w-3.5" />
+                    {maskPrivateRepos ? 'Private Masked' : 'Mask Private'}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={sharing}
+                    className="border-white/20 bg-white/5 text-[#F5F5F5] hover:bg-white/15"
+                    onClick={handleCreateShareLink}
+                  >
+                    <Share2 className="h-3.5 w-3.5" />
+                    {sharing ? 'Creating...' : 'Share Link'}
+                  </Button>
+                </>
+              ) : null}
               <Button
                 type="button"
                 variant="outline"

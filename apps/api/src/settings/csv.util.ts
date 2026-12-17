@@ -1,4 +1,4 @@
-const FORMULA_PREFIX = /^[=+\-@\t\r]/;
+const FORMULA_PREFIX = /^\s*[=+\-@\t\r]/;
 
 /**
  * Escapes a value per RFC 4180 and neutralizes CSV formula injection

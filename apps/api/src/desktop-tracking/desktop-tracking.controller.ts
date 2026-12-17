@@ -75,6 +75,10 @@ class UpsertRuleDto {
   @IsBoolean()
   @IsOptional()
   whitelisted?: boolean;
+
+  @IsString()
+  @IsOptional()
+  projectId?: string | null;
 }
 
 @Controller()
@@ -318,5 +322,30 @@ export class DesktopTrackingController {
     @Param('id') id: string,
   ) {
     return this.desktopService.deleteRule(user.userId, id);
+  }
+
+  @Post('classifications/rule-pack')
+  applyRulePack(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body('packName')
+    packName: 'fullstack' | 'frontend-design' | 'data-ml' | 'deep-focus-strict',
+  ) {
+    return this.desktopService.applyRulePack(user.userId, packName);
+  }
+
+  @Post('classifications/explain')
+  explainClassification(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body()
+    body: {
+      appName?: string;
+      executableName?: string;
+      domain?: string;
+      isIdle?: boolean;
+      isBackgroundAudio?: boolean;
+      projectId?: string | null;
+    },
+  ) {
+    return this.desktopService.explainClassification(user.userId, body);
   }
 }

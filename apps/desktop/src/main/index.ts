@@ -2,6 +2,7 @@ import { DEVTRACK_BRIDGE_PORT } from '@devtrack/shared-types';
 import {
   app,
   BrowserWindow,
+  crashReporter,
   globalShortcut,
   ipcMain,
   Menu,
@@ -67,6 +68,17 @@ function refreshTrayMenu(): void {
         void engine?.syncNow(true);
       },
     },
+    {
+      label: 'Launch at Login',
+      type: 'checkbox',
+      checked: app.getLoginItemSettings().openAtLogin,
+      click: (menuItem) => {
+        if (app.isPackaged) {
+          app.setLoginItemSettings({ openAtLogin: menuItem.checked });
+        }
+        refreshTrayMenu();
+      },
+    },
     { type: 'separator' },
     {
       label: 'Quit DevTrack',
@@ -94,6 +106,12 @@ function createTray(): void {
   });
   refreshTrayMenu();
 }
+
+// Local-only crash minidumps (never uploads PII to third-party servers)
+crashReporter.start({
+  uploadToServer: false,
+  compress: true,
+});
 
 // Single-instance lock: prevent duplicate Electron processes & port conflicts
 const gotSingleInstanceLock = app.requestSingleInstanceLock();

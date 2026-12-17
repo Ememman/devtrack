@@ -36,6 +36,8 @@ export function FloatingFocusOverlay() {
     <AnimatePresence>
       {visible ? (
         <motion.aside
+          role="region"
+          aria-live="off"
           initial={{ opacity: 0, y: 24, scale: 0.94 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 20, scale: 0.94 }}
@@ -55,7 +57,8 @@ export function FloatingFocusOverlay() {
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
                 <Flame
-                  className={`h-3.5 w-3.5 shrink-0 text-primary ${running ? 'animate-pulse' : 'opacity-50'}`}
+                  aria-hidden="true"
+                  className={`h-3.5 w-3.5 shrink-0 text-primary ${running ? 'animate-pulse motion-reduce:animate-none' : 'opacity-50'}`}
                 />
                 <span className="truncate text-xs font-semibold text-foreground">
                   {title}

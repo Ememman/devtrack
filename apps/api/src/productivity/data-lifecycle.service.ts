@@ -15,9 +15,17 @@ import { resolveForegroundOverlaps, splitSegmentByLocalDay } from './time-engine
 
 export interface CompactionResult {
   skipped: boolean;
+  dryRun?: boolean;
   retentionDays: number;
   rolledUpDays: number;
   deletedSegments: number;
+  softDeletedSegments?: number;
+}
+
+export interface CompactionOptions {
+  dryRun?: boolean;
+  /** When > 0, marks rolled-up raw segments with `softDeletedAt` instead of immediate hard delete */
+  softDeleteGraceDays?: number;
 }
 
 @Injectable()
@@ -120,26 +128,59 @@ export class DataLifecycleService implements OnModuleInit, OnModuleDestroy {
    * `rawSegmentRetentionDays` into `DailyProductivityRollup` before deleting them.
    * Safe and idempotent: never deletes raw segments unless their rollup succeeded.
    */
-  async compactUserSegments(userId: string, now: Date = new Date()): Promise<CompactionResult> {
+  async compactUserSegments(
+    userId: string,
+    now: Date = new Date(),
+    options: CompactionOptions = {},
+  ): Promise<CompactionResult> {
+    const dryRun = Boolean(options.dryRun);
+    const softDeleteGraceDays = Math.max(0, options.softDeleteGraceDays ?? 0);
     const userObjId = new Types.ObjectId(userId);
     const pref = await this.prefModel.findOne({ userId: userObjId }).lean().exec();
     const retentionDays = pref?.rawSegmentRetentionDays ?? 180;
     const timezone = safeTimeZone(pref?.timezone, DEFAULT_TIMEZONE);
 
     if (!retentionDays || retentionDays <= 0) {
-      return { skipped: true, retentionDays: 0, rolledUpDays: 0, deletedSegments: 0 };
+      return {
+        skipped: true,
+        ...(dryRun ? { dryRun: true } : {}),
+        retentionDays: 0,
+        rolledUpDays: 0,
+        deletedSegments: 0,
+      };
+    }
+
+    // Purge any previously soft-deleted segments whose grace window has elapsed
+    let purgedFromSoftDelete = 0;
+    if (!dryRun && softDeleteGraceDays > 0 && typeof this.segmentModel.deleteMany === 'function') {
+      const purgeCutoff = new Date(now.getTime() - softDeleteGraceDays * 86_400_000);
+      const purged = await this.segmentModel.deleteMany({
+        userId: userObjId,
+        softDeletedAt: { $ne: null, $lt: purgeCutoff },
+      });
+      purgedFromSoftDelete = purged.deletedCount ?? 0;
     }
 
     const cutoff = new Date(now.getTime() - retentionDays * 86_400_000);
     const expired = await this.segmentModel
-      .find({ userId: userObjId, startedAt: { $lt: cutoff } })
+      .find({
+        userId: userObjId,
+        startedAt: { $lt: cutoff },
+        $or: [{ softDeletedAt: null }, { softDeletedAt: { $exists: false } }],
+      })
       .sort({ startedAt: 1 })
       .limit(5000)
       .lean()
       .exec();
 
     if (expired.length === 0) {
-      return { skipped: false, retentionDays, rolledUpDays: 0, deletedSegments: 0 };
+      return {
+        skipped: false,
+        ...(dryRun ? { dryRun: true } : {}),
+        retentionDays,
+        rolledUpDays: 0,
+        deletedSegments: purgedFromSoftDelete,
+      };
     }
 
     // Resolve overlaps across expired segments first, then split midnight-spanning segments by local day
@@ -178,7 +219,18 @@ export class DataLifecycleService implements OnModuleInit, OnModuleDestroy {
     }
 
     let rolledUpDays = 0;
-    let deletedSegments = 0;
+    let deletedSegments = purgedFromSoftDelete;
+    let softDeletedSegments = 0;
+
+    if (dryRun) {
+      return {
+        skipped: false,
+        dryRun: true,
+        retentionDays,
+        rolledUpDays: byDay.size,
+        deletedSegments: expired.length,
+      };
+    }
 
     for (const [dateKey, bucket] of byDay.entries()) {
       let productiveSeconds = 0;
@@ -268,12 +320,26 @@ export class DataLifecycleService implements OnModuleInit, OnModuleDestroy {
 
       const ids = Array.from(bucket.rawIds);
       if (ids.length > 0) {
-        const del = await this.segmentModel.deleteMany({ _id: { $in: ids } });
-        deletedSegments += del.deletedCount ?? 0;
+        if (softDeleteGraceDays > 0) {
+          const softRes = await this.segmentModel.updateMany(
+            { _id: { $in: ids } },
+            { $set: { softDeletedAt: now } },
+          );
+          softDeletedSegments += softRes.modifiedCount ?? 0;
+        } else {
+          const del = await this.segmentModel.deleteMany({ _id: { $in: ids } });
+          deletedSegments += del.deletedCount ?? 0;
+        }
       }
       rolledUpDays++;
     }
 
-    return { skipped: false, retentionDays, rolledUpDays, deletedSegments };
+    return {
+      skipped: false,
+      retentionDays,
+      rolledUpDays,
+      deletedSegments,
+      ...(softDeleteGraceDays > 0 ? { softDeletedSegments } : {}),
+    };
   }
 }

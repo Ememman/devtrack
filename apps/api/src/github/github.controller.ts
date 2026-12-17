@@ -173,6 +173,17 @@ export class GitHubController {
     return this.githubService.getDayContributions(user.userId, date);
   }
 
+  @Get('github/engineering-metrics')
+  getEngineeringMetrics(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('days') days?: string,
+  ) {
+    return this.githubService.getEngineeringMetrics(
+      user.userId,
+      days ? Number(days) : 90,
+    );
+  }
+
   @Public()
   @Post('webhooks/github')
   async handleWebhook(
@@ -192,15 +203,28 @@ export class GitHubController {
         throw new UnauthorizedException('Invalid GitHub webhook signature');
       }
     }
+    const allowedEvents = new Set([
+      'push',
+      'pull_request',
+      'issues',
+      'release',
+      'repository',
+      'ping',
+    ]);
+    const normalizedEvent = (eventType ?? 'unknown').toLowerCase();
+    if (!allowedEvents.has(normalizedEvent)) {
+      return { received: true, ignored: true, eventType: normalizedEvent };
+    }
+
     const claimed = await this.auditService.claimWebhookDelivery(
       deliveryId,
       'github',
-      eventType ?? 'unknown',
+      normalizedEvent,
     );
     if (!claimed) {
       return { received: true, duplicate: true };
     }
-    return this.githubService.handleWebhookEvent(eventType ?? 'unknown', payload);
+    return this.githubService.handleWebhookEvent(normalizedEvent, payload);
   }
 
   /**

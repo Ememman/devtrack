@@ -88,6 +88,31 @@ class UpdateSettingsDto {
   @IsIn([0, 90, 180, 365])
   @IsOptional()
   rawSegmentRetentionDays?: 0 | 90 | 180 | 365;
+
+  @IsBoolean()
+  @IsOptional()
+  acceptTrackingConsent?: boolean;
+
+  @IsString()
+  @MaxLength(32)
+  @IsOptional()
+  trackingConsentVersion?: string;
+
+  @IsBoolean()
+  @IsOptional()
+  optInGitHubSync?: boolean;
+
+  @IsBoolean()
+  @IsOptional()
+  optInDesktopTracking?: boolean;
+
+  @IsBoolean()
+  @IsOptional()
+  optInBrowserExtension?: boolean;
+
+  @IsBoolean()
+  @IsOptional()
+  optInWrappedAnalytics?: boolean;
 }
 
 @Controller('settings')
@@ -184,9 +209,11 @@ export class SettingsController {
       },
       {
         id: 'privacy',
-        title: 'Review Privacy & Retention',
-        done: Boolean(pref) || customRuleCount > 0,
-        detail: `Raw segment retention: ${pref?.rawSegmentRetentionDays === 0 ? 'Forever' : `${pref?.rawSegmentRetentionDays ?? 180} days`}`,
+        title: 'Review Privacy Consent & Retention',
+        done: Boolean(pref?.trackingConsentAcceptedAt),
+        detail: pref?.trackingConsentAcceptedAt
+          ? `Consent v${pref.trackingConsentVersion ?? '1.0'} accepted · Retention: ${pref.rawSegmentRetentionDays === 0 ? 'Forever' : `${pref.rawSegmentRetentionDays ?? 180} days`}`
+          : `Confirm tracking consent & per-feature opt-ins in Privacy Center (${customRuleCount} rules configured).`,
         href: '/privacy',
       },
     ];
@@ -244,6 +271,22 @@ export class SettingsController {
     if (dto.rawSegmentRetentionDays !== undefined) {
       prefUpdate.rawSegmentRetentionDays = dto.rawSegmentRetentionDays;
     }
+    if (dto.acceptTrackingConsent === true) {
+      prefUpdate.trackingConsentAcceptedAt = new Date();
+      prefUpdate.trackingConsentVersion = dto.trackingConsentVersion ?? '1.0';
+    }
+    if (dto.optInGitHubSync !== undefined) {
+      prefUpdate.optInGitHubSync = dto.optInGitHubSync;
+    }
+    if (dto.optInDesktopTracking !== undefined) {
+      prefUpdate.optInDesktopTracking = dto.optInDesktopTracking;
+    }
+    if (dto.optInBrowserExtension !== undefined) {
+      prefUpdate.optInBrowserExtension = dto.optInBrowserExtension;
+    }
+    if (dto.optInWrappedAnalytics !== undefined) {
+      prefUpdate.optInWrappedAnalytics = dto.optInWrappedAnalytics;
+    }
 
     const preferences = await this.prefModel.findOneAndUpdate(
       { userId: userObjId },
@@ -265,29 +308,79 @@ export class SettingsController {
   }
 
   @Post('retention/compact')
-  async runRetentionCompaction(@CurrentUser() user: AuthenticatedUser) {
-    const result = await this.dataLifecycleService.compactUserSegments(user.userId);
-    void this.auditService.record({
-      userId: new Types.ObjectId(user.userId),
-      action: 'settings.retention_compacted',
-      metadata: result as unknown as Record<string, unknown>,
+  async runRetentionCompaction(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('dryRun') dryRun?: string,
+    @Query('graceDays') graceDays?: string,
+  ) {
+    const result = await this.dataLifecycleService.compactUserSegments(user.userId, new Date(), {
+      dryRun: dryRun === 'true',
+      softDeleteGraceDays: graceDays ? Math.min(30, Math.max(0, Number(graceDays) || 0)) : 0,
     });
+    if (dryRun !== 'true') {
+      void this.auditService.record({
+        userId: new Types.ObjectId(user.userId),
+        action: 'settings.retention_compacted',
+        metadata: result as unknown as Record<string, unknown>,
+      });
+    }
     return result;
   }
 
   @Get('export')
   async exportData(@CurrentUser() user: AuthenticatedUser) {
     const userObjId = new Types.ObjectId(user.userId);
-    const [account, preferences, repositories, projects, journalEntries, goals, activitySegments] =
-      await Promise.all([
-        this.userModel.findById(userObjId).lean().exec(),
-        this.prefModel.findOne({ userId: userObjId }).lean().exec(),
-        this.repoModel.find({ userId: userObjId }).lean().exec(),
-        this.projectModel.find({ userId: userObjId }).lean().exec(),
-        this.journalModel.find({ userId: userObjId }).lean().exec(),
-        this.goalModel.find({ userId: userObjId }).lean().exec(),
-        this.segmentModel.find({ userId: userObjId }).limit(5000).lean().exec(),
-      ]);
+    const rollupModel = this.connection.models['DailyProductivityRollup'];
+    const auditModel = this.connection.models['AuditLog'];
+    const shareLinkModel = this.connection.models['WrappedShareLink'];
+
+    const [
+      rawAccount,
+      preferences,
+      repositories,
+      projects,
+      journalEntries,
+      goals,
+      activitySegments,
+      dailyRollups,
+      devices,
+      apiKeys,
+      auditLogs,
+      wrappedShareLinks,
+    ] = await Promise.all([
+      this.userModel.findById(userObjId).lean().exec(),
+      this.prefModel.findOne({ userId: userObjId }).lean().exec(),
+      this.repoModel.find({ userId: userObjId }).lean().exec(),
+      this.projectModel.find({ userId: userObjId }).lean().exec(),
+      this.journalModel.find({ userId: userObjId }).lean().exec(),
+      this.goalModel.find({ userId: userObjId }).lean().exec(),
+      this.segmentModel.find({ userId: userObjId }).limit(5000).lean().exec(),
+      rollupModel ? rollupModel.find({ userId: userObjId }).lean().exec() : Promise.resolve([]),
+      this.deviceModel
+        .find({ userId: userObjId })
+        .select({ tokenHash: 0 })
+        .lean()
+        .exec(),
+      this.apiKeyModel
+        .find({ userId: userObjId })
+        .select({ keyHash: 0 })
+        .lean()
+        .exec(),
+      auditModel
+        ? auditModel.find({ userId: userObjId }).sort({ createdAt: -1 }).limit(500).lean().exec()
+        : Promise.resolve([]),
+      shareLinkModel
+        ? shareLinkModel.find({ userId: userObjId }).select({ tokenHash: 0 }).lean().exec()
+        : Promise.resolve([]),
+    ]);
+
+    // Defensive strip of any secret fields from exported account payload
+    const account = rawAccount ? { ...rawAccount } : null;
+    if (account) {
+      delete (account as Record<string, unknown>).passwordHash;
+      delete (account as Record<string, unknown>).totpSecretEncrypted;
+      delete (account as Record<string, unknown>).totpRecoveryCodeHashes;
+    }
 
     void this.auditService.record({
       userId: userObjId,
@@ -296,6 +389,7 @@ export class SettingsController {
 
     return {
       exportedAt: new Date().toISOString(),
+      exportSchemaVersion: '1.1',
       account,
       preferences,
       repositories,
@@ -303,6 +397,11 @@ export class SettingsController {
       journalEntries,
       goals,
       activitySegments,
+      dailyRollups,
+      devices,
+      apiKeys,
+      auditLogs,
+      wrappedShareLinks,
     };
   }
 
@@ -396,7 +495,7 @@ export class SettingsController {
   @Post('api-keys')
   async createApiKey(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() body: { name?: string; scopes?: ApiKeyScope[] },
+    @Body() body: { name?: string; scopes?: ApiKeyScope[]; expiresInDays?: number },
   ) {
     const name = (body?.name ?? '').trim();
     if (!name || name.length > 80) {
@@ -408,6 +507,15 @@ export class SettingsController {
       : ['read:stats' as ApiKeyScope];
     const scopes: ApiKeyScope[] = requested.length > 0 ? requested : ['read:stats'];
 
+    let expiresAt: Date | null = null;
+    if (body?.expiresInDays !== undefined) {
+      const days = Number(body.expiresInDays);
+      if (!Number.isFinite(days) || days < 1 || days > 365) {
+        throw new BadRequestException('expiresInDays must be between 1 and 365');
+      }
+      expiresAt = new Date(Date.now() + days * 86_400_000);
+    }
+
     const rawKey = `dt_pat_${randomBytes(24).toString('hex')}`;
     const prefix = rawKey.slice(0, 14);
     const userObjId = new Types.ObjectId(user.userId);
@@ -418,12 +526,13 @@ export class SettingsController {
       prefix,
       keyHash: sha256Hex(rawKey),
       scopes,
+      expiresAt,
     });
 
     void this.auditService.record({
       userId: userObjId,
       action: 'apikey.created',
-      metadata: { name, scopes },
+      metadata: { name, scopes, expiresAt: expiresAt?.toISOString() ?? null },
     });
 
     return {
@@ -432,6 +541,7 @@ export class SettingsController {
         name: created.name,
         prefix: created.prefix,
         scopes: created.scopes,
+        expiresAt: created.expiresAt ? created.expiresAt.toISOString() : null,
         createdAt: created.createdAt.toISOString(),
       },
       /** Returned ONCE at creation time */
@@ -466,15 +576,18 @@ export class SettingsController {
     @Body() body: { confirmation?: string },
     @Res({ passthrough: true }) res: Response,
   ) {
-    if (body?.confirmation && body.confirmation !== 'DELETE') {
+    if (body?.confirmation !== 'DELETE') {
       throw new BadRequestException('Type DELETE to confirm permanent account deletion');
     }
     const userObjId = new Types.ObjectId(user.userId);
 
     // Cascade hard-delete across EVERY registered Mongoose model containing a userId field
-    const cascadeOps = Object.values(this.connection.models)
-      .filter((model) => Boolean(model.schema.path('userId')))
-      .map((model) => model.deleteMany({ userId: userObjId }).exec());
+    const userScopedModels = Object.values(this.connection.models).filter((model) =>
+      Boolean(model.schema.path('userId')),
+    );
+    const cascadeOps = userScopedModels.map((model) =>
+      model.deleteMany({ userId: userObjId }).exec(),
+    );
 
     await Promise.all([
       ...cascadeOps,
@@ -495,6 +608,10 @@ export class SettingsController {
       path: '/',
     });
 
-    return { deleted: true, collectionsCleared: cascadeOps.length + 1 };
+    return {
+      deleted: true,
+      collectionsCleared: userScopedModels.length + 1,
+      clearedModels: [...userScopedModels.map((m) => m.modelName), this.userModel.modelName],
+    };
   }
 }

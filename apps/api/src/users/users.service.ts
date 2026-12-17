@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { UserProfile } from '@devtrack/shared-types';
 import { Model, Types } from 'mongoose';
@@ -112,6 +117,7 @@ export class UsersService {
     provider: 'google' | 'github';
     providerId: string;
     email: string;
+    emailVerifiedByProvider?: boolean;
     name: string;
     preferredUsername: string;
     avatarUrl?: string;
@@ -119,11 +125,25 @@ export class UsersService {
     const normalizedEmail = params.email.toLowerCase().trim();
     const providerField = params.provider === 'google' ? 'googleId' : 'githubId';
 
+    // 1. Match first by exact providerId (already linked)
     let user = await this.userModel
-      .findOne({
-        $or: [{ [providerField]: params.providerId }, { email: normalizedEmail }],
-      })
+      .findOne({ [providerField]: params.providerId })
       .exec();
+
+    // 2. Only link by email if the OAuth provider explicitly verified the email address
+    if (!user) {
+      const existingByEmail = await this.userModel
+        .findOne({ email: normalizedEmail })
+        .exec();
+      if (existingByEmail) {
+        if (params.emailVerifiedByProvider === false) {
+          throw new UnauthorizedException(
+            'Cannot link OAuth account with an unverified email address. Verify your email with the provider first.',
+          );
+        }
+        user = existingByEmail;
+      }
+    }
 
     if (user) {
       let modified = false;
@@ -186,6 +206,43 @@ export class UsersService {
     });
 
     return user;
+  }
+
+  /**
+   * Unlinks an OAuth provider while strictly blocking removal of the user's last login method.
+   */
+  async unlinkOAuthProvider(
+    userId: string,
+    provider: 'google' | 'github',
+  ): Promise<{ unlinked: true; remainingProviders: string[] }> {
+    const user = await this.userModel
+      .findById(userId)
+      .select('+passwordHash')
+      .exec();
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+
+    const remainingProviders = user.authProviders.filter((p) => p !== provider);
+    const hasPassword = Boolean(user.passwordHash);
+    const hasOtherAuth =
+      hasPassword || remainingProviders.some((p) => p === 'google' || p === 'github');
+
+    if (!hasOtherAuth) {
+      throw new BadRequestException(
+        'Cannot unlink your last remaining sign-in method. Set a password or link another provider first.',
+      );
+    }
+
+    if (provider === 'google') user.googleId = undefined;
+    if (provider === 'github') {
+      user.githubId = undefined;
+      user.githubConnected = false;
+    }
+    user.authProviders = remainingProviders;
+    await user.save();
+
+    return { unlinked: true, remainingProviders };
   }
 
   async markLastLogin(userId: Types.ObjectId): Promise<void> {

@@ -39,11 +39,17 @@ jobs:
           pnpm --filter @devtrack/validation build
           pnpm --filter @devtrack/desktop dist:win
 
-      - name: Publish GitHub Release
+      - name: Generate SHA-256 provenance checksums & Publish GitHub Release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = "${{ github.ref_name }}"
           $files = Get-ChildItem -Path "apps/desktop/release" -Include *.exe,*.yml,*.blockmap -File
-          gh release create $tag $files.FullName --title "DevTrack Companion $tag" --generate-notes
+          $checksumPath = "apps/desktop/release/SHA256SUMS.txt"
+          $files | ForEach-Object {
+            $hash = (Get-FileHash -Algorithm SHA256 -Path $_.FullName).Hash.ToLower()
+            "$hash  $($_.Name)"
+          } | Set-Content -Path $checksumPath -Encoding utf8
+          $allAssets = @($files.FullName) + (Resolve-Path $checksumPath).Path
+          gh release create $tag $allAssets --title "DevTrack Companion $tag" --generate-notes

@@ -40,11 +40,31 @@ jobs:
       - name: Run unit & security tests
         run: pnpm test
 
-      - name: Build API, Desktop, and Browser Extension
+      - name: Build API, Web, Desktop, and Browser Extension
         run: |
           pnpm build:api
+          pnpm build:web
           pnpm --filter @devtrack/desktop build
           pnpm --filter @devtrack/browser-extension build
+
+      - name: Accessibility & Reduced-Motion Guard (a11y static + axe check)
+        run: |
+          grep -q 'reducedMotion="user"' apps/web/src/providers/app-providers.tsx
+          grep -q 'role="dialog"' apps/web/src/components/shared/command-palette.tsx
+          grep -q '<caption' apps/web/src/components/shared/charts-lazy.tsx
+          grep -q 'Skip to main content' "apps/web/src/app/(protected)/layout.tsx"
+          test -f apps/web/e2e/a11y-axe.spec.ts
+
+      - name: Secret pattern scan (guard against accidental credential commits)
+        run: |
+          if git grep -nE "(dt_pat_[a-f0-9]{16,}|ghp_[A-Za-z0-9]{30,}|mongodb\+srv://[^:\s]+:[^@\s]+@)" -- . ":!*.spec.ts" ":!*.md" ":!.env.example"; then
+            echo "ERROR: Potential hardcoded secret detected!"
+            exit 1
+          fi
+
+      - name: Generate license SBOM snapshot
+        run: pnpm licenses list --json > sbom-licenses.json
+        continue-on-error: true
 
       - name: Dependency vulnerability audit (high/critical)
         run: pnpm audit --prod --audit-level=high

@@ -58,6 +58,20 @@ export class GitHubAccount {
 
   @Prop({ default: true })
   isActive!: boolean;
+
+  /** Set to true when GitHub returns 401/revoked token so scheduled syncs stop blind retries */
+  @Prop({ default: false })
+  needsReauth!: boolean;
+
+  @Prop({ type: String, default: null })
+  reauthReason!: string | null;
+
+  /** Conditional ETag for `/user/repos` incremental polling */
+  @Prop({ type: String, default: null })
+  reposEtag!: string | null;
+
+  @Prop({ type: Date, default: null })
+  lastSuccessfulSyncAt!: Date | null;
 }
 export const GitHubAccountSchema = SchemaFactory.createForClass(GitHubAccount);
 

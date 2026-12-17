@@ -2,17 +2,37 @@
 
 import { motion, MotionConfig } from 'framer-motion';
 import { Activity, BookOpen, Settings, Timer } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AppHeader } from '@/components/shared/app-header';
-import { CommandPalette } from '@/components/shared/command-palette';
-import { FloatingFocusOverlay } from '@/components/shared/floating-focus-overlay';
-import { KeyboardShortcutsModal } from '@/components/shared/keyboard-shortcuts-modal';
 import { MobileBottomNav } from '@/components/shared/mobile-bottom-nav';
 import { AppSidebar } from '@/components/shared/sidebar/app-sidebar';
 import { SystemStatusBanner } from '@/components/shared/system-status-banner';
-import { GooeyPlusReveal } from '@/components/ui/craft-transitions';
 import { AuthGuard } from '@/guards/auth-guard';
+
+const CommandPalette = dynamic(
+  () => import('@/components/shared/command-palette').then((m) => m.CommandPalette),
+  { ssr: false },
+);
+const KeyboardShortcutsModal = dynamic(
+  () =>
+    import('@/components/shared/keyboard-shortcuts-modal').then(
+      (m) => m.KeyboardShortcutsModal,
+    ),
+  { ssr: false },
+);
+const FloatingFocusOverlay = dynamic(
+  () =>
+    import('@/components/shared/floating-focus-overlay').then(
+      (m) => m.FloatingFocusOverlay,
+    ),
+  { ssr: false },
+);
+const GooeyPlusReveal = dynamic(
+  () => import('@/components/ui/craft-transitions').then((m) => m.GooeyPlusReveal),
+  { ssr: false },
+);
 
 export default function ProtectedLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();

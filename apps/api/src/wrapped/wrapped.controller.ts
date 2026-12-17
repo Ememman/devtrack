@@ -1,6 +1,18 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Post,
+  Query,
+  Res,
+} from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import type { Response } from 'express';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { Public } from '../auth/decorators/public.decorator';
 import { WrappedService } from './wrapped.service';
 
 @Controller()
@@ -37,6 +49,45 @@ export class WrappedController {
       y,
       refresh === 'true',
     );
+  }
+
+  @Post('wrapped/share')
+  createShareLink(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body()
+    body: {
+      reportId: string;
+      periodType: 'monthly' | 'yearly';
+      maskPrivateRepos?: boolean;
+      expiresInDays?: number;
+    },
+  ) {
+    return this.wrappedService.createShareLink(user.userId, body);
+  }
+
+  @Get('wrapped/shares')
+  listShareLinks(@CurrentUser() user: AuthenticatedUser) {
+    return this.wrappedService.listShareLinks(user.userId);
+  }
+
+  @Delete('wrapped/share/:id')
+  revokeShareLink(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+  ) {
+    return this.wrappedService.revokeShareLink(user.userId, id);
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @Get('wrapped/public/:token')
+  async getPublicWrapped(
+    @Param('token') token: string,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    res.setHeader('Cache-Control', 'private, no-store');
+    return this.wrappedService.getPublicWrappedByToken(token);
   }
 
   @Get('wrapped/:id')

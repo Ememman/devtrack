@@ -10,6 +10,7 @@ import { SyncLock, SyncLockDocument } from '../schemas/sync-lock.schema';
  */
 export interface DistributedLockPort {
   acquireLease(lockKey: string, ttlMs: number): Promise<string | null>;
+  renewLease(lockKey: string, ownerId: string, ttlMs: number): Promise<boolean>;
   releaseLease(lockKey: string, ownerId: string): Promise<void>;
 }
 
@@ -49,6 +50,18 @@ export class SyncLockService implements DistributedLockPort {
       }
       throw err;
     }
+  }
+
+  async renewLease(
+    lockKey: string,
+    ownerId: string,
+    ttlMs = 10 * 60_000,
+  ): Promise<boolean> {
+    const expiresAt = new Date(Date.now() + ttlMs);
+    const res = await this.lockModel
+      .updateOne({ lockKey, ownerId }, { $set: { expiresAt } })
+      .exec();
+    return (res.modifiedCount ?? 0) > 0;
   }
 
   async releaseLease(lockKey: string, ownerId: string): Promise<void> {

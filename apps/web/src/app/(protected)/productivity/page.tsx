@@ -9,23 +9,21 @@ import {
   TriangleExclamation,
 } from '@gravity-ui/icons';
 import { useQuery } from '@tanstack/react-query';
+import dynamic from 'next/dynamic';
 import { useState } from 'react';
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
 import { PageHeader } from '@/components/shared/page-header';
 import { ProductivityInsightsPanel } from '@/components/shared/productivity-insights-panel';
 import { StatisticCard } from '@/components/shared/statistic-card';
+
+const ProductivityPieChart = dynamic(
+  () => import('@/components/shared/charts-lazy').then((m) => m.ProductivityPieChart),
+  { ssr: false, loading: () => <LoadingSkeleton className="h-full w-full" /> },
+);
+const TopAppsBarChart = dynamic(
+  () => import('@/components/shared/charts-lazy').then((m) => m.TopAppsBarChart),
+  { ssr: false, loading: () => <LoadingSkeleton className="h-full w-full" /> },
+);
 import { Badge } from '@/components/ui/badge';
 import {
   Card,
@@ -145,23 +143,7 @@ export default function ProductivityPage() {
                     No foreground segments recorded for this {period} window yet.
                   </div>
                 ) : (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={pieData}
-                        dataKey="value"
-                        nameKey="name"
-                        innerRadius={55}
-                        outerRadius={90}
-                        paddingAngle={3}
-                      >
-                        {pieData.map((entry) => (
-                          <Cell key={entry.name} fill={entry.color} />
-                        ))}
-                      </Pie>
-                      <Tooltip />
-                    </PieChart>
-                  </ResponsiveContainer>
+                  <ProductivityPieChart data={pieData} />
                 )}
               </CardContent>
             </Card>
@@ -179,15 +161,7 @@ export default function ProductivityPage() {
                     Start the Electron desktop companion to collect real application usage.
                   </div>
                 ) : (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={topAppsChart}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                      <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'var(--text-secondary)' }} />
-                      <YAxis tick={{ fontSize: 11, fill: 'var(--text-secondary)' }} />
-                      <Tooltip />
-                      <Bar dataKey="minutes" fill="var(--primary)" radius={[6, 6, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
+                  <TopAppsBarChart data={topAppsChart} />
                 )}
               </CardContent>
             </Card>

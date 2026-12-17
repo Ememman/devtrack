@@ -198,8 +198,17 @@ export class AuthService {
       throw new UnauthorizedException('Session has been revoked or expired');
     }
 
-    // Refresh-token reuse detection: an already-revoked token was replayed -> revoke whole family!
+    // Refresh-token reuse detection with a 10s multi-tab rotation grace window:
+    // - Replayed within 10s of rotation -> concurrent tab race; reject 401 without nuking family
+    // - Replayed after 10s -> true token theft/reuse; revoke entire session family!
     if (matchedSession.revokedAt) {
+      const revokedAgoMs = Date.now() - matchedSession.revokedAt.getTime();
+      if (revokedAgoMs >= 0 && revokedAgoMs < 10_000) {
+        throw new UnauthorizedException(
+          'Refresh token was just rotated by another tab. Retry with the latest session.',
+        );
+      }
+
       if (matchedSession.familyId) {
         await this.sessionModel
           .updateMany(
@@ -369,6 +378,7 @@ export class AuthService {
     const profile = (await profileRes.json()) as {
       id: string;
       email: string;
+      verified_email?: boolean;
       name?: string;
       picture?: string;
     };
@@ -377,6 +387,7 @@ export class AuthService {
       provider: 'google',
       providerId: profile.id,
       email: profile.email,
+      emailVerifiedByProvider: profile.verified_email === true,
       name: profile.name ?? profile.email.split('@')[0],
       preferredUsername: profile.email.split('@')[0],
       avatarUrl: profile.picture,
@@ -814,6 +825,61 @@ export class AuthService {
       refreshToken,
       expiresIn: accessExpiresIn,
     };
+  }
+
+  /**
+   * Step-up re-authentication helper for high-risk actions (disabling 2FA,
+   * creating/revoking PATs, changing email/password, account deletion, unlinking OAuth).
+   */
+  async verifyStepUp(
+    userId: string,
+    proof: { currentPassword?: string; totpCode?: string },
+  ): Promise<void> {
+    const user = await this.usersService.findByIdWithSecurity(userId);
+    if (!user) throw new UnauthorizedException('Account not found');
+
+    if (user.totpEnabled && user.totpSecretEnc) {
+      if (!proof.totpCode?.trim()) {
+        throw new UnauthorizedException('Step-up verification required: provide your 6-digit 2FA code');
+      }
+      const { plaintext: secret } = decryptSecretVersioned(
+        user.totpSecretEnc,
+        this.getEncryptionKeyring(),
+      );
+      if (!verifyTotpCode(secret, proof.totpCode.trim())) {
+        throw new UnauthorizedException('Invalid 2FA verification code');
+      }
+      return;
+    }
+
+    if (user.passwordHash) {
+      if (!proof.currentPassword) {
+        throw new UnauthorizedException('Step-up verification required: provide your current password');
+      }
+      const { valid } = await verifyPassword(proof.currentPassword, user.passwordHash);
+      if (!valid) {
+        throw new UnauthorizedException('Invalid current password');
+      }
+    }
+  }
+
+  async logoutAll(userId: string): Promise<{ revokedCount: number }> {
+    const res = await this.sessionModel
+      .updateMany(
+        { userId: new Types.ObjectId(userId), revokedAt: null },
+        { $set: { revokedAt: new Date() } },
+      )
+      .exec();
+    return { revokedCount: res.modifiedCount ?? 0 };
+  }
+
+  async unlinkOAuthProviderWithStepUp(
+    userId: string,
+    provider: 'google' | 'github',
+    proof: { currentPassword?: string; totpCode?: string },
+  ) {
+    await this.verifyStepUp(userId, proof);
+    return this.usersService.unlinkOAuthProvider(userId, provider);
   }
 
   private hashToken(token: string): string {
