@@ -101,6 +101,9 @@ importers:
       '@types/passport-jwt':
         specifier: ^4.0.1
         version: 4.0.2
+      fast-check:
+        specifier: ^5.0.0
+        version: 5.0.0
       typescript:
         specifier: ^5.8.2
         version: 5.9.3
@@ -2260,6 +2263,10 @@ packages:
     engines: {node: '>= 10.17.0'}
     hasBin: true
 
+  fast-check@5.0.0:
+    resolution: {integrity: sha512-n1fW0ywNtHeH4A7rUkDSooxnefNGPLq0zXfg85njjkPcVwY7O4xc8fZcawxRs6sseIbyaP9XZyD+iIF4tz1K4Q==}
+    engines: {node: '>=22.12.0'}
+
   fast-deep-equal@3.1.3:
     resolution: {integrity: sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q==}
 
@@ -2968,6 +2975,9 @@ packages:
   punycode@2.3.1:
     resolution: {integrity: sha512-vYt7UD1U9Wg6138shLtLOvdAu+8DsC/ilFtEVHcH+wydcSpNE20AfSOduf6MkRFahL5FY7X1oU7nKVZFtfq8Fg==}
     engines: {node: '>=6'}
+
+  pure-rand@8.4.2:
+    resolution: {integrity: sha512-vvuOGgcuPJAirlHvuQw1TrOiw7ptaIXXmIbNuiNOY6lNGJJH49PQ1Kj4nd783nPdQhQdicgOjVI2yI/9BD6/Ng==}
 
   qs@6.17.2:
     resolution: {integrity: sha512-bvpC1/FAyCs9N4zOou5SfKHfyzEnDadNuspMmBKFU7enxU6Mx2DMtDhXavBs2G3SC1SpyDhJkOk5InIIMMEksw==}
@@ -5350,6 +5360,10 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  fast-check@5.0.0:
+    dependencies:
+      pure-rand: 8.4.2
+
   fast-deep-equal@3.1.3: {}
 
   fast-equals@5.4.7: {}
@@ -6000,6 +6014,8 @@ snapshots:
       once: 1.4.0
 
   punycode@2.3.1: {}
+
+  pure-rand@8.4.2: {}
 
   qs@6.17.2:
     dependencies:
