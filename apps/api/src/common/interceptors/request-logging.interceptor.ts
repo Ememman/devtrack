@@ -7,6 +7,7 @@ import {
 import { randomUUID } from 'crypto';
 import type { Request, Response } from 'express';
 import { Observable, tap } from 'rxjs';
+import { metricsRegistry } from '../observability/metrics.registry';
 
 export interface RequestWithId extends Request {
   requestId?: string;
@@ -27,7 +28,7 @@ export class RequestLoggingInterceptor implements NestInterceptor {
     const req = http.getRequest<RequestWithId>();
     const res = http.getResponse<Response>();
 
-    const incomingId = req.headers['x-request-id'];
+    const incomingId = req.headers['x-request-id'] ?? req.headers['x-correlation-id'];
     const requestId =
       typeof incomingId === 'string' && /^[a-zA-Z0-9._-]{8,64}$/.test(incomingId)
         ? incomingId
@@ -35,11 +36,13 @@ export class RequestLoggingInterceptor implements NestInterceptor {
 
     req.requestId = requestId;
     res.setHeader('X-Request-Id', requestId);
+    res.setHeader('X-Correlation-Id', requestId);
 
     const startedAt = Date.now();
     const cleanPath = (req.originalUrl || req.url || '').split('?')[0];
 
     const logCompletion = (statusCode: number) => {
+      metricsRegistry.recordHttp(statusCode, cleanPath);
       if (process.env.NODE_ENV === 'test') return;
       const entry = {
         level: statusCode >= 500 ? 'error' : statusCode >= 400 ? 'warn' : 'info',

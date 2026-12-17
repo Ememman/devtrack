@@ -175,6 +175,10 @@ export class ActivitySegment {
 
   @Prop({ default: false })
   isManual!: boolean;
+
+  /** Soft-delete timestamp set during retention compaction grace window before hard purge */
+  @Prop({ type: Date, default: null })
+  softDeletedAt?: Date | null;
 }
 export const ActivitySegmentSchema = SchemaFactory.createForClass(ActivitySegment);
 ActivitySegmentSchema.index({ userId: 1, segmentId: 1 }, { unique: true });
@@ -183,6 +187,7 @@ ActivitySegmentSchema.index({ userId: 1, classification: 1, startedAt: -1 });
 ActivitySegmentSchema.index({ userId: 1, appName: 1, startedAt: -1 });
 ActivitySegmentSchema.index({ userId: 1, domain: 1, startedAt: -1 });
 ActivitySegmentSchema.index({ userId: 1, projectId: 1, startedAt: -1 });
+ActivitySegmentSchema.index({ userId: 1, softDeletedAt: 1 });
 
 // --- browsersessions ---
 export type BrowserSessionDocument = HydratedDocument<BrowserSession>;

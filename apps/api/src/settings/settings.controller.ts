@@ -265,13 +265,22 @@ export class SettingsController {
   }
 
   @Post('retention/compact')
-  async runRetentionCompaction(@CurrentUser() user: AuthenticatedUser) {
-    const result = await this.dataLifecycleService.compactUserSegments(user.userId);
-    void this.auditService.record({
-      userId: new Types.ObjectId(user.userId),
-      action: 'settings.retention_compacted',
-      metadata: result as unknown as Record<string, unknown>,
+  async runRetentionCompaction(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('dryRun') dryRun?: string,
+    @Query('graceDays') graceDays?: string,
+  ) {
+    const result = await this.dataLifecycleService.compactUserSegments(user.userId, new Date(), {
+      dryRun: dryRun === 'true',
+      softDeleteGraceDays: graceDays ? Math.min(30, Math.max(0, Number(graceDays) || 0)) : 0,
     });
+    if (dryRun !== 'true') {
+      void this.auditService.record({
+        userId: new Types.ObjectId(user.userId),
+        action: 'settings.retention_compacted',
+        metadata: result as unknown as Record<string, unknown>,
+      });
+    }
     return result;
   }
 

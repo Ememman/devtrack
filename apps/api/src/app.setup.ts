@@ -82,6 +82,8 @@ export function configureApp(app: INestApplication): void {
       'X-Device-Token',
       'X-CSRF-Token',
       'X-Idempotency-Key',
+      'X-Request-Id',
+      'X-Correlation-Id',
     ],
   });
 

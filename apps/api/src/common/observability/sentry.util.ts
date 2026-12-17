@@ -1,4 +1,5 @@
 import { randomBytes } from 'crypto';
+import { scrubSensitiveString } from './log-scrubber.util';
 
 interface ParsedDsn {
   endpoint: string;
@@ -49,6 +50,10 @@ export async function captureExceptionToSentry(
     platform: 'node',
     level: 'error',
     environment: process.env.NODE_ENV ?? 'development',
+    release:
+      process.env.APP_RELEASE ||
+      process.env.RENDER_GIT_COMMIT ||
+      'devtrack-api@0.1.0',
     server_name: 'devtrack-api',
     tags: {
       request_id: context.requestId ?? 'unknown',
@@ -62,7 +67,7 @@ export async function captureExceptionToSentry(
       values: [
         {
           type: errObj.name || 'Error',
-          value: errObj.message,
+          value: scrubSensitiveString(errObj.message),
         },
       ],
     },
