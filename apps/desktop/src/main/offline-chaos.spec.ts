@@ -70,4 +70,55 @@ describe('Desktop Chaos Tests: offline queue corruption, backoff ceiling & clock
     // Large -3m drift is detected accurately
     expect(computeClockSkewMs(new Date(now - 180_000).toISOString(), now)).toBe(-180_000);
   });
+
+  it('migrates legacy array files to v1 schema, evicts >30d segments, and quarantines poison batches', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'devtrack-v1-'));
+    const file = path.join(tmpDir, 'queue.json');
+    const staleDate = new Date(Date.now() - 45 * 86_400_000).toISOString();
+    const freshDate = new Date(Date.now() - 60_000).toISOString();
+
+    // Legacy raw array on disk containing 1 expired (>30d) + 1 fresh segment
+    fs.writeFileSync(
+      file,
+      JSON.stringify([
+        {
+          segmentId: 'stale-1',
+          source: 'desktop',
+          appName: 'Old',
+          startedAt: staleDate,
+          endedAt: staleDate,
+          durationSeconds: 30,
+        },
+        {
+          segmentId: 'fresh-1',
+          source: 'desktop',
+          appName: 'VS Code',
+          startedAt: freshDate,
+          endedAt: new Date().toISOString(),
+          durationSeconds: 60,
+        },
+      ]),
+      'utf8',
+    );
+
+    const queue = new PersistentOfflineQueue(file);
+    expect(queue.length).toBe(1);
+    const persisted = JSON.parse(fs.readFileSync(file, 'utf8')) as {
+      version: number;
+      items: unknown[];
+    };
+    expect(persisted.version).toBe(1);
+
+    const poisoned = queue.drain(1);
+    queue.quarantine(poisoned, 'HTTP 400');
+    expect(queue.length).toBe(0);
+    expect(queue.quarantinedLength).toBe(1);
+    expect(queue.getStats()).toEqual({
+      schemaVersion: 1,
+      pendingCount: 0,
+      quarantinedCount: 1,
+    });
+
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
 });

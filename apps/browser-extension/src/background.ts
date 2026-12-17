@@ -79,8 +79,17 @@ async function reportActiveTab(): Promise<void> {
   }
 }
 
+function ensureHeartbeatAlarm(): void {
+  // Chrome MV3 enforces >= 0.5m (30s) minimum alarm interval
+  chrome.alarms.create('devtrack-heartbeat', { periodInMinutes: 0.5 });
+}
+
 chrome.runtime.onInstalled.addListener(() => {
-  chrome.alarms.create('devtrack-heartbeat', { periodInMinutes: 0.15 });
+  ensureHeartbeatAlarm();
+});
+
+chrome.runtime.onStartup.addListener(() => {
+  ensureHeartbeatAlarm();
 });
 
 chrome.alarms.onAlarm.addListener((alarm) => {
@@ -95,6 +104,12 @@ chrome.tabs.onActivated.addListener(() => {
 
 chrome.tabs.onUpdated.addListener((_tabId, changeInfo) => {
   if (changeInfo.url || changeInfo.status === 'complete') {
+    void reportActiveTab();
+  }
+});
+
+chrome.windows.onFocusChanged.addListener((windowId) => {
+  if (windowId !== chrome.windows.WINDOW_ID_NONE) {
     void reportActiveTab();
   }
 });
