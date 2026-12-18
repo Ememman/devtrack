@@ -115,8 +115,9 @@ export default function JournalPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
+        kicker="Journey"
         title="Developer Journal"
-        description="Document what you learned, solved, built, and your technical goals for tomorrow."
+        description="Daily engineering notes, wins & next steps."
       />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

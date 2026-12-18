@@ -60,7 +60,7 @@ export default function CommitsPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        kicker="GitHub Analytics"
+        kicker="GitHub"
         title="Commits"
         badge={
           data ? (
@@ -69,15 +69,12 @@ export default function CommitsPage() {
             </Badge>
           ) : null
         }
-        description="Complete tracked commit history and 14-day contribution velocity collected 24/7 across all repositories."
+        description="Commit history & 14-day velocity."
       />
 
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm">14-Day Commit &amp; Contribution Velocity</CardTitle>
-          <CardDescription className="text-xs">
-            Daily GitHub activity frequency across your connected repositories
-          </CardDescription>
+          <CardTitle className="text-sm">14-Day Commit Velocity</CardTitle>
         </CardHeader>
         <CardContent className="h-44">
           <CommitsBarChart

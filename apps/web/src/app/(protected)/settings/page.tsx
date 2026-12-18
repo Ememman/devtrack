@@ -435,8 +435,9 @@ export default function SettingsPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
+        kicker="System"
         title="Settings"
-        description="Manage appearance, GitHub 24/7 sync, Electron companion devices, working schedule, application classifications, and privacy controls."
+        description="Profile, GitHub sync, devices, schedule & rules."
       />
 
       <nav

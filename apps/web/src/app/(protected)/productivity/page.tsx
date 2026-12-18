@@ -65,8 +65,9 @@ export default function ProductivityPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        title="Productivity & Distraction Analytics"
-        description="Calculated exclusively from foreground activity segments during scheduled hours. Idle time is never counted as productive or distracting."
+        kicker="Overview"
+        title="Productivity Analytics"
+        description="Foreground active time, focus score & distractions."
         actions={
           <div className="flex rounded-lg border border-border bg-card p-1">
             {(['daily', 'weekly', 'monthly'] as const).map((p) => (

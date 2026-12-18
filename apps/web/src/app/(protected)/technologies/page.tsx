@@ -32,8 +32,8 @@ export default function TechnologiesPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        kicker="GitHub Analytics"
-        title="Technology Analytics"
+        kicker="GitHub"
+        title="Technologies"
         badge={
           technologies ? (
             <Badge variant="outline" className="font-mono text-[11px]">
@@ -41,7 +41,7 @@ export default function TechnologiesPage() {
             </Badge>
           ) : null
         }
-        description="Languages from GitHub metadata plus manually tagged frameworks, databases, and tools. Repository percentages are never interpreted as coding hours."
+        description="Languages, frameworks & tools across your stack."
       />
 
       <Card className="border-border/80 bg-card/80">

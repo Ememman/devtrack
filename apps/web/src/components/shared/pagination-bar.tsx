@@ -47,11 +47,9 @@ export function PaginationBar({
             size="sm"
             value={String(limit)}
             onChange={(val) => onLimitChange(Number(val))}
-            options={[
-              { value: '10', label: '10 / page' },
-              { value: '20', label: '20 / page' },
-              { value: '50', label: '50 / page' },
-            ]}
+            options={Array.from(new Set([10, 12, 20, 50, limit]))
+              .sort((a, b) => a - b)
+              .map((n) => ({ value: String(n), label: `${n} / page` }))}
             className="w-28"
             ariaLabel="Records per page"
           />

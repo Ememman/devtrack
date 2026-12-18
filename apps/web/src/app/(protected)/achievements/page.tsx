@@ -71,14 +71,14 @@ export default function AchievementsPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        kicker="Developer Journey"
+        kicker="Journey"
         title="Achievements"
         badge={
           <Badge variant="outline" className="font-mono text-[11px]">
             {stats.unlocked} / {stats.total} unlocked
           </Badge>
         }
-        description="Unlocked strictly from verified GitHub contributions, completed projects, goals, stack growth, and journal consistency — with live uncapped totals."
+        description="Verified milestones & uncapped totals."
       />
 
       {/* Hero Progress Banner */}
