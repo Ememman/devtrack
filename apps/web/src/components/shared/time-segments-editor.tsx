@@ -2,8 +2,9 @@
 
 import { formatDurationSeconds } from '@devtrack/shared-utils';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { FolderSync, Merge, Plus, RotateCcw, Scissors, Trash2 } from 'lucide-react';
+import { FolderSync, HelpCircle, Merge, Plus, RotateCcw, Scissors, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { AnimatedSelect } from '@/components/ui/animated-select';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -389,24 +390,50 @@ export function TimeSegmentsEditor({ date }: { date?: string }) {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <select
-                            aria-label={`Assign project for ${seg.appName}`}
+                          <AnimatedSelect
+                            size="sm"
+                            ariaLabel={`Assign project for ${seg.appName}`}
                             value={seg.projectId ?? ''}
-                            onChange={(e) =>
+                            onChange={(val) =>
                               updateProjectMutation.mutate({
                                 id: seg._id,
-                                projectId: e.target.value || null,
+                                projectId: val || null,
                               })
                             }
-                            className="h-8 rounded-md border border-border bg-surface px-2 text-[11px] text-foreground"
+                            options={[
+                              { value: '', label: 'Unassigned project' },
+                              ...(projects ?? []).map((p) => ({
+                                value: p.id,
+                                label: p.name,
+                              })),
+                            ]}
+                            className="w-44"
+                          />
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="ghost"
+                            aria-label={`Explain classification for ${seg.appName}`}
+                            title="Why was this classified?"
+                            onClick={async () => {
+                              try {
+                                const res = await devtrackService.explainClassification({
+                                  appName: seg.appName,
+                                  domain: seg.domain,
+                                  projectId: seg.projectId ?? null,
+                                });
+                                toast.info(
+                                  `Classified as ${res.classification} (${res.source.replace('_', ' ')})`,
+                                  res.reason,
+                                  6500,
+                                );
+                              } catch {
+                                toast.error('Could not explain classification');
+                              }
+                            }}
                           >
-                            <option value="">Unassigned project</option>
-                            {(projects ?? []).map((p) => (
-                              <option key={p.id} value={p.id}>
-                                {p.name}
-                              </option>
-                            ))}
-                          </select>
+                            <HelpCircle className="h-3.5 w-3.5 text-muted-foreground" />
+                          </Button>
                           <Button
                             type="button"
                             size="icon"

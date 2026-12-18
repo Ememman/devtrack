@@ -67,6 +67,10 @@ interface GitHubApiRepo {
   id: number;
   name: string;
   full_name: string;
+  owner?: {
+    login: string;
+    type?: 'User' | 'Organization' | string;
+  };
   description?: string | null;
   html_url: string;
   private: boolean;
@@ -419,15 +423,34 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
         ? new Date(account.lastSyncedAt.getTime() - 5 * 60_000).toISOString()
         : null;
 
-      const repos: GitHubApiRepo[] = [];
+      const rawRepos: GitHubApiRepo[] = [];
       for (let page = 1; page <= 10; page++) {
         const batch = await this.githubFetch<GitHubApiRepo[]>(
           `/user/repos?per_page=100&page=${page}&sort=updated&affiliation=owner,collaborator`,
           accessToken,
           budget,
         );
-        repos.push(...batch);
+        rawRepos.push(...batch);
         if (batch.length < 100) break;
+      }
+
+      // Exclude Organization repositories (keep ONLY personal owned repos & personal collaborator repos)
+      const repos = rawRepos.filter(
+        (repo) => repo.owner?.type !== 'Organization',
+      );
+
+      // Prune previously synced organization repos & their issues so stale org items disappear
+      if (repos.length > 0) {
+        const allowedRepoIds = repos.map((r) => String(r.id));
+        const allowedRepoNames = repos.map((r) => r.full_name);
+        await Promise.all([
+          this.repoModel
+            .deleteMany({ userId: userObjId, githubRepoId: { $nin: allowedRepoIds } })
+            .exec(),
+          this.issueModel
+            .deleteMany({ userId: userObjId, repositoryName: { $nin: allowedRepoNames } })
+            .exec(),
+        ]);
       }
 
       const levelToNum = (lvl?: string): number => {

@@ -477,45 +477,58 @@ export class DesktopTrackingService {
       }
     }
 
-    const rules = await this.ensureDefaultRules(userId);
+    const [rules, pref] = await Promise.all([
+      this.ensureDefaultRules(userId),
+      this.prefModel
+        ? this.prefModel
+            .findOne({ userId: userObjId })
+            .select({
+              trackingConsentAcceptedAt: 1,
+              optInDesktopTracking: 1,
+              optInBrowserExtension: 1,
+            })
+            .lean()
+            .exec()
+        : Promise.resolve(null),
+    ]);
 
-    const ruleByApp = new Map(
-      rules.filter((r) => r.kind === 'app').map((r) => [r.identifier.toLowerCase(), r]),
-    );
-    const ruleByDomain = new Map(
-      rules.filter((r) => r.kind === 'domain').map((r) => [r.identifier.toLowerCase(), r]),
-    );
+    const normalizedRules = rules.map((r) => ({
+      _id: r._id,
+      kind: r.kind,
+      identifier: r.identifier,
+      displayName: r.displayName,
+      classification: r.classification,
+      excluded: r.excluded,
+      whitelisted: r.whitelisted,
+      projectId: r.projectId ? r.projectId.toString() : null,
+    }));
+
+    // Enforce explicit per-feature opt-out server-side when user has confirmed privacy preferences
+    const blockDesktop = Boolean(pref?.trackingConsentAcceptedAt && pref.optInDesktopTracking === false);
+    const blockBrowser = Boolean(pref?.trackingConsentAcceptedAt && pref.optInBrowserExtension === false);
 
     let inserted = 0;
     for (const seg of segments) {
       if (seg.durationSeconds <= 0) continue;
+      if (seg.source === 'desktop' && blockDesktop) continue;
+      if (seg.source === 'browser' && blockBrowser) continue;
 
-      let classification: ActivityClassification = seg.classification ?? 'unclassified';
-      let excluded = false;
+      const explained = classifyWithExplanation(
+        {
+          appName: seg.appName,
+          executableName: seg.executableName,
+          domain: seg.domain,
+          isIdle: seg.isIdle,
+          isBackgroundAudio: seg.isBackgroundAudio,
+        },
+        normalizedRules,
+      );
+      if (explained.excluded) continue;
 
-      if (seg.isIdle) {
-        classification = 'idle';
-      } else if (seg.isBackgroundAudio) {
-        classification = 'neutral';
-      } else if (seg.domain) {
-        const domainKey = seg.domain.toLowerCase();
-        const domainRule =
-          ruleByDomain.get(domainKey) ??
-          ruleByDomain.get(domainKey.replace(/^www\./, ''));
-        if (domainRule) {
-          excluded = domainRule.excluded;
-          classification = domainRule.whitelisted ? 'productive' : domainRule.classification;
-        }
-      } else {
-        const appKey = (seg.executableName ?? seg.appName).toLowerCase();
-        const appRule = ruleByApp.get(appKey);
-        if (appRule) {
-          excluded = appRule.excluded;
-          classification = appRule.classification;
-        }
-      }
-
-      if (excluded) continue;
+      const classification: ActivityClassification =
+        explained.source === 'default' && seg.classification
+          ? seg.classification
+          : explained.classification;
 
       const privacy = enforceServerPrivacy({
         appName: seg.appName,

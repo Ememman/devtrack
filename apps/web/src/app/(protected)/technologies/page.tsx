@@ -32,15 +32,23 @@ export default function TechnologiesPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
+        kicker="GitHub Analytics"
         title="Technology Analytics"
+        badge={
+          technologies ? (
+            <Badge variant="outline" className="font-mono text-[11px]">
+              {technologies.length} tracked
+            </Badge>
+          ) : null
+        }
         description="Languages from GitHub metadata plus manually tagged frameworks, databases, and tools. Repository percentages are never interpreted as coding hours."
       />
 
-      <Card>
-        <CardHeader>
+      <Card className="border-border/80 bg-card/80">
+        <CardHeader className="pb-3">
           <CardTitle className="text-sm">Add Technology / Framework</CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-wrap gap-3">
+        <CardContent className="flex flex-wrap items-center gap-3">
           <Input
             placeholder="e.g., Next.js, NestJS, MongoDB, Docker"
             value={name}
@@ -72,9 +80,12 @@ export default function TechnologiesPage() {
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {(technologies ?? []).map((tech) => (
-          <Card key={tech.id} className="border-border/70 bg-card/80">
+          <Card
+            key={tech.id}
+            className="border-border/70 bg-card/80 transition-all hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-md"
+          >
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="flex items-center gap-2 text-sm">
                 <Cpu className="h-4 w-4 text-primary" />
