@@ -12,7 +12,7 @@ import {
   Stopwatch,
   TargetDart,
 } from '@gravity-ui/icons';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
@@ -34,7 +34,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { useAuth } from '@/hooks/use-auth';
-import { useToast } from '@/providers/toast-provider';
+import { useGitHubSync } from '@/hooks/use-github-sync';
 import { devtrackService } from '@/services/devtrack.service';
 import { useDashboardSystemOverview } from '../_common/use-dashboard';
 
@@ -55,8 +55,7 @@ function formatHourLabel(hour: number): string {
 
 export function FoundationOverview() {
   const { user } = useAuth();
-  const toast = useToast();
-  const queryClient = useQueryClient();
+  const { isSyncing, requestSync } = useGitHubSync();
   const [period, setPeriod] = useState<'daily' | 'weekly' | 'monthly'>('daily');
 
   const todayKey = useMemo(() => {
@@ -103,25 +102,6 @@ export function FoundationOverview() {
   const { data: goals } = useQuery({
     queryKey: ['goals'],
     queryFn: () => devtrackService.listGoals(),
-  });
-
-  const syncMutation = useMutation({
-    mutationFn: () => devtrackService.syncGitHub(),
-    onSuccess: (res) => {
-      if (res.status === 'already_in_progress') {
-        toast.info(
-          'Sync already in progress',
-          res.message ||
-            'Your GitHub data is still being fetched in the background. Please wait a moment.',
-        );
-        return;
-      }
-      toast.success('GitHub synced', `${res.recordsProcessed} records processed.`);
-      void queryClient.invalidateQueries();
-    },
-    onError: (err: Error) => {
-      toast.error('Sync failed', err.message || 'Could not sync GitHub data right now.');
-    },
   });
 
   // Compute hourly dominant category for the 6am–6pm visual timeline bar (Image 2 inspired)
@@ -271,13 +251,15 @@ export function FoundationOverview() {
             type="button"
             size="sm"
             variant="outline"
-            onClick={() => syncMutation.mutate()}
-            disabled={syncMutation.isPending}
+            onClick={requestSync}
+            aria-disabled={isSyncing}
+            title={isSyncing ? 'Syncing in progress' : 'Sync GitHub'}
+            className={isSyncing ? 'cursor-not-allowed opacity-60' : undefined}
           >
             <ArrowsRotateRight
-              className={`h-3.5 w-3.5 text-primary ${syncMutation.isPending ? 'animate-spin' : ''}`}
+              className={`h-3.5 w-3.5 text-primary ${isSyncing ? 'animate-spin' : ''}`}
             />
-            {syncMutation.isPending ? 'Syncing...' : 'Sync GitHub'}
+            {isSyncing ? 'Syncing...' : 'Sync GitHub'}
           </Button>
         </div>
       </div>

@@ -46,9 +46,12 @@ export const devtrackService = {
       message?: string;
     }>('/github/sync', { method: 'POST' }),
   getGitHubSyncStatus: () =>
-    apiRequest<{ latest: Record<string, unknown> | null; history: Record<string, unknown>[] }>(
-      '/github/sync-status',
-    ),
+    apiRequest<{
+      inProgress?: boolean;
+      retryAfterSeconds?: number;
+      latest: Record<string, unknown> | null;
+      history: Record<string, unknown>[];
+    }>('/github/sync-status'),
   getActivitiesSummary: () =>
     apiRequest<{
       totalRepositories: number;
@@ -426,6 +429,9 @@ export const devtrackService = {
         message: string;
         level: 'info' | 'success' | 'warning' | 'error';
         read: boolean;
+        branch?: string;
+        commitTitle?: string;
+        repository?: string;
         createdAt: string;
       }>;
       unreadCount: number;
@@ -434,6 +440,10 @@ export const devtrackService = {
     apiRequest(`/notifications/${id}/read`, { method: 'PATCH' }),
   markAllNotificationsRead: () =>
     apiRequest('/notifications/read-all', { method: 'POST' }),
+  deleteNotification: (id: string) =>
+    apiRequest<{ deleted: boolean }>(`/notifications/${id}`, { method: 'DELETE' }),
+  clearReadNotifications: () =>
+    apiRequest<{ cleared: number }>('/notifications/clear-read', { method: 'DELETE' }),
   updateJournal: (id: string, body: Record<string, unknown>) =>
     apiRequest<JournalEntryRecord>(`/journal/${id}`, { method: 'PATCH', body }),
   getSettings: () =>

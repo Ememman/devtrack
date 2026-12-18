@@ -8,7 +8,11 @@ import {
   ArrowLeft,
   CheckCircle2,
   Clock,
+  GitBranch,
   Info,
+  RefreshCw,
+  Search,
+  Trash2,
   X,
   XCircle,
 } from 'lucide-react';
@@ -26,6 +30,61 @@ interface NotificationRecord {
   level: 'info' | 'success' | 'warning' | 'error';
   read: boolean;
   createdAt: string;
+  branch?: string;
+  commitTitle?: string;
+  repository?: string;
+}
+
+function InlineCodeText({ text }: { text: string }) {
+  const parts = text.split('`');
+  return (
+    <>
+      {parts.map((part, index) =>
+        index % 2 === 1 && part ? (
+          <code
+            key={index}
+            className="rounded bg-background/80 px-1 py-px font-mono text-[11px] text-foreground"
+          >
+            {part}
+          </code>
+        ) : (
+          <span key={index}>{part}</span>
+        ),
+      )}
+    </>
+  );
+}
+
+function CommitMeta({
+  branch,
+  commitTitle,
+  repository,
+}: {
+  branch?: string;
+  commitTitle?: string;
+  repository?: string;
+}) {
+  if (!branch && !commitTitle && !repository) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {branch ? (
+        <span className="inline-flex items-center gap-1 rounded-md border border-border bg-elevated/70 px-1.5 py-0.5 font-mono text-[10px] text-foreground">
+          <GitBranch className="h-3 w-3 text-primary" />
+          {branch}
+        </span>
+      ) : null}
+      {repository ? (
+        <span className="rounded-md border border-border bg-elevated/70 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+          {repository}
+        </span>
+      ) : null}
+      {commitTitle ? (
+        <span className="max-w-full truncate rounded-md bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] text-foreground">
+          {commitTitle}
+        </span>
+      ) : null}
+    </div>
+  );
 }
 
 const LEVEL_META: Record<
@@ -71,20 +130,32 @@ function formatRelativeTime(iso: string): string {
   return `${Math.floor(diffSec / 86400)}d ago`;
 }
 
+function getDayGroupLabel(iso: string): 'Today' | 'Yesterday' | 'Earlier' {
+  const date = new Date(iso);
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const startOfYesterday = startOfToday - 86_400_000;
+  const ts = date.getTime();
+  if (ts >= startOfToday) return 'Today';
+  if (ts >= startOfYesterday) return 'Yesterday';
+  return 'Earlier';
+}
+
 export function NotificationsDropdown() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const [filter, setFilter] = useState<'all' | 'unread'>('all');
+  const [filter, setFilter] = useState<'all' | 'unread' | 'success' | 'warning' | 'error'>('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const [selected, setSelected] = useState<NotificationRecord | null>(null);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  const { data } = useQuery({
+  const { data, isFetching, refetch } = useQuery({
     queryKey: ['notifications'],
     queryFn: () => devtrackService.listNotifications(),
     refetchInterval: 45_000,
@@ -93,17 +164,77 @@ export function NotificationsDropdown() {
 
   const markRead = useMutation({
     mutationFn: (id: string) => devtrackService.markNotificationRead(id),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['notifications'] }),
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: ['notifications'] });
+      const prev = queryClient.getQueryData<typeof data>(['notifications']);
+      if (prev) {
+        const nextItems = prev.items.map((n) => (n.id === id ? { ...n, read: true } : n));
+        queryClient.setQueryData(['notifications'], {
+          items: nextItems,
+          unreadCount: nextItems.filter((n) => !n.read).length,
+        });
+      }
+      return { prev };
+    },
+    onError: (_e, _id, ctx) => {
+      if (ctx?.prev) queryClient.setQueryData(['notifications'], ctx.prev);
+    },
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: ['notifications'] }),
   });
 
   const markAllRead = useMutation({
     mutationFn: () => devtrackService.markAllNotificationsRead(),
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: ['notifications'] });
+      const prev = queryClient.getQueryData<typeof data>(['notifications']);
+      if (prev) {
+        queryClient.setQueryData(['notifications'], {
+          items: prev.items.map((n) => ({ ...n, read: true })),
+          unreadCount: 0,
+        });
+      }
+      return { prev };
+    },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['notifications'] });
       toast.success('All caught up', 'Marked all notifications as read.');
     },
-    onError: () => {
+    onError: (_e, _v, ctx) => {
+      if (ctx?.prev) queryClient.setQueryData(['notifications'], ctx.prev);
       toast.error('Failed to update', 'Could not mark notifications as read.');
+    },
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: ['notifications'] }),
+  });
+
+  const deleteOne = useMutation({
+    mutationFn: (id: string) => devtrackService.deleteNotification(id),
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: ['notifications'] });
+      const prev = queryClient.getQueryData<typeof data>(['notifications']);
+      if (prev) {
+        const nextItems = prev.items.filter((n) => n.id !== id);
+        queryClient.setQueryData(['notifications'], {
+          items: nextItems,
+          unreadCount: nextItems.filter((n) => !n.read).length,
+        });
+      }
+      if (selected?.id === id) setSelected(null);
+      return { prev };
+    },
+    onError: (_e, _id, ctx) => {
+      if (ctx?.prev) queryClient.setQueryData(['notifications'], ctx.prev);
+      toast.error('Delete failed', 'Could not remove that notification.');
+    },
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: ['notifications'] }),
+  });
+
+  const clearRead = useMutation({
+    mutationFn: () => devtrackService.clearReadNotifications(),
+    onSuccess: (res) => {
+      void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      toast.info('Cleared read notifications', `Removed ${res.cleared} read notification(s).`);
+    },
+    onError: () => {
+      toast.error('Clear failed', 'Could not clear read notifications.');
     },
   });
 
@@ -138,11 +269,42 @@ export function NotificationsDropdown() {
     });
   }, [data?.items]);
   const unread = useMemo(() => items.filter((n) => !n.read).length, [items]);
+  const readCount = useMemo(() => items.filter((n) => n.read).length, [items]);
 
-  const filteredItems = useMemo(
-    () => (filter === 'unread' ? items.filter((n) => !n.read) : items),
-    [filter, items],
-  );
+  const filteredItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return items.filter((n) => {
+      if (filter === 'unread' && n.read) return false;
+      if (
+        (filter === 'success' || filter === 'warning' || filter === 'error') &&
+        n.level !== filter
+      ) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        n.title.toLowerCase().includes(q) ||
+        n.message.toLowerCase().includes(q) ||
+        (n.branch ?? '').toLowerCase().includes(q) ||
+        (n.repository ?? '').toLowerCase().includes(q) ||
+        (n.commitTitle ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [filter, items, searchQuery]);
+
+  const groupedItems = useMemo(() => {
+    const buckets: Record<'Today' | 'Yesterday' | 'Earlier', NotificationRecord[]> = {
+      Today: [],
+      Yesterday: [],
+      Earlier: [],
+    };
+    for (const item of filteredItems) {
+      buckets[getDayGroupLabel(item.createdAt)].push(item);
+    }
+    return (['Today', 'Yesterday', 'Earlier'] as const)
+      .map((label) => ({ label, rows: buckets[label] }))
+      .filter((g) => g.rows.length > 0);
+  }, [filteredItems]);
 
   const handleSelectItem = (item: NotificationRecord) => {
     setSelected({ ...item, read: true });
@@ -249,6 +411,23 @@ export function NotificationsDropdown() {
                       </div>
 
                       <div className="flex items-center gap-1.5">
+                        {!selected ? (
+                          <button
+                            type="button"
+                            disabled={isFetching}
+                            onClick={() => void refetch()}
+                            aria-label="Refresh notifications"
+                            title="Refresh"
+                            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border bg-elevated/60 text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground disabled:opacity-50"
+                          >
+                            <RefreshCw
+                              className={cn(
+                                'h-3.5 w-3.5',
+                                isFetching && 'animate-spin motion-reduce:animate-none',
+                              )}
+                            />
+                          </button>
+                        ) : null}
                         {!selected && unread > 0 ? (
                           <button
                             type="button"
@@ -258,6 +437,30 @@ export function NotificationsDropdown() {
                           >
                             <CheckDouble className="h-3.5 w-3.5" />
                             <span className="hidden sm:inline">Mark all read</span>
+                          </button>
+                        ) : null}
+                        {!selected && readCount > 0 ? (
+                          <button
+                            type="button"
+                            disabled={clearRead.isPending}
+                            onClick={() => clearRead.mutate()}
+                            title="Clear read notifications"
+                            className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-border bg-elevated/60 px-2 text-[11px] font-medium text-muted-foreground transition-colors hover:border-[color:var(--danger)]/40 hover:text-[color:var(--danger)] disabled:opacity-50"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            <span className="hidden sm:inline">Clear read</span>
+                          </button>
+                        ) : null}
+                        {selected ? (
+                          <button
+                            type="button"
+                            disabled={deleteOne.isPending}
+                            onClick={() => deleteOne.mutate(selected.id)}
+                            aria-label="Delete notification"
+                            title="Delete notification"
+                            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border bg-elevated/60 text-muted-foreground transition-colors hover:border-[color:var(--danger)]/50 hover:text-[color:var(--danger)] disabled:opacity-50"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         ) : null}
                         <button
@@ -274,27 +477,48 @@ export function NotificationsDropdown() {
                       </div>
                     </div>
 
-                    {/* Filter tabs (list view only) */}
+                    {/* Filter tabs & search (list view only) */}
                     {!selected ? (
-                      <div className="flex items-center gap-1.5 border-b border-border/70 bg-elevated/30 px-4 py-2 sm:px-5">
-                        {(['all', 'unread'] as const).map((tab) => {
-                          const active = filter === tab;
-                          return (
-                            <button
-                              key={tab}
-                              type="button"
-                              onClick={() => setFilter(tab)}
-                              className={cn(
-                                'cursor-pointer rounded-lg px-3 py-1 text-xs font-medium capitalize transition-colors',
-                                active
-                                  ? 'bg-primary text-primary-foreground shadow-sm'
-                                  : 'text-muted-foreground hover:bg-elevated hover:text-foreground',
-                              )}
-                            >
-                              {tab === 'all' ? `All (${items.length})` : `Unread (${unread})`}
-                            </button>
-                          );
-                        })}
+                      <div className="space-y-2 border-b border-border/70 bg-elevated/30 px-4 py-2.5 sm:px-5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {(
+                            [
+                              { id: 'all', label: `All (${items.length})` },
+                              { id: 'unread', label: `Unread (${unread})` },
+                              { id: 'success', label: 'Success' },
+                              { id: 'warning', label: 'Warnings' },
+                              { id: 'error', label: 'Alerts' },
+                            ] as const
+                          ).map((tab) => {
+                            const active = filter === tab.id;
+                            return (
+                              <button
+                                key={tab.id}
+                                type="button"
+                                onClick={() => setFilter(tab.id)}
+                                className={cn(
+                                  'cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors',
+                                  active
+                                    ? 'bg-primary text-primary-foreground shadow-sm'
+                                    : 'text-muted-foreground hover:bg-elevated hover:text-foreground',
+                                )}
+                              >
+                                {tab.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <div className="relative">
+                          <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                          <input
+                            type="search"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            placeholder="Filter by title, repo, branch, or commit..."
+                            aria-label="Filter notifications"
+                            className="h-8 w-full rounded-lg border border-border bg-card pr-3 pl-8 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                          />
+                        </div>
                       </div>
                     ) : null}
 
@@ -339,8 +563,14 @@ export function NotificationsDropdown() {
                                     </div>
                                   </div>
 
+                                  <CommitMeta
+                                    branch={selected.branch}
+                                    commitTitle={selected.commitTitle}
+                                    repository={selected.repository}
+                                  />
+
                                   <div className="rounded-xl border border-border bg-elevated/40 p-4 text-sm leading-relaxed text-foreground/90">
-                                    {selected.message}
+                                    <InlineCodeText text={selected.message} />
                                   </div>
 
                                   <div className="flex items-center justify-between text-xs text-muted-foreground">
@@ -383,48 +613,78 @@ export function NotificationsDropdown() {
                                 </p>
                               </div>
                             ) : (
-                              filteredItems.map((n) => {
-                                const meta = LEVEL_META[n.level] ?? LEVEL_META.info;
-                                const Icon = meta.icon;
-                                return (
-                                  <button
-                                    key={n.id}
-                                    type="button"
-                                    onClick={() => handleSelectItem(n)}
-                                    className={cn(
-                                      'flex w-full cursor-pointer items-start gap-3 px-4 py-3.5 text-left transition-colors hover:bg-elevated/70 sm:px-5',
-                                      !n.read && 'bg-primary/[0.06]',
-                                    )}
-                                  >
-                                    <div
-                                      className={cn(
-                                        'mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
-                                        meta.iconBg,
-                                      )}
-                                    >
-                                      <Icon className="h-4 w-4" />
-                                    </div>
-                                    <div className="min-w-0 flex-1 space-y-0.5">
-                                      <div className="flex items-center justify-between gap-2">
-                                        <span className="truncate text-xs font-semibold text-foreground">
-                                          {n.title}
-                                        </span>
-                                        <div className="flex shrink-0 items-center gap-1.5">
-                                          <span className="font-mono text-[10px] text-muted-foreground">
-                                            {formatRelativeTime(n.createdAt)}
-                                          </span>
-                                          {!n.read ? (
-                                            <span className="h-2 w-2 rounded-full bg-primary" />
-                                          ) : null}
+                              groupedItems.map((group) => (
+                                <div key={group.label}>
+                                  <div className="sticky top-0 z-10 border-b border-border/50 bg-card/95 px-4 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground backdrop-blur-xs sm:px-5">
+                                    {group.label}
+                                  </div>
+                                  <div className="divide-y divide-border/70">
+                                    {group.rows.map((n) => {
+                                      const meta = LEVEL_META[n.level] ?? LEVEL_META.info;
+                                      const Icon = meta.icon;
+                                      return (
+                                        <div
+                                          key={n.id}
+                                          className={cn(
+                                            'group relative flex w-full items-start gap-3 px-4 py-3.5 transition-colors hover:bg-elevated/70 sm:px-5',
+                                            !n.read && 'bg-primary/[0.06]',
+                                          )}
+                                        >
+                                          <button
+                                            type="button"
+                                            onClick={() => handleSelectItem(n)}
+                                            className="flex min-w-0 flex-1 cursor-pointer items-start gap-3 text-left"
+                                          >
+                                            <div
+                                              className={cn(
+                                                'mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
+                                                meta.iconBg,
+                                              )}
+                                            >
+                                              <Icon className="h-4 w-4" />
+                                            </div>
+                                            <div className="min-w-0 flex-1 space-y-1">
+                                              <div className="flex items-center justify-between gap-2">
+                                                <span className="truncate text-xs font-semibold text-foreground">
+                                                  {n.title}
+                                                </span>
+                                                <div className="flex shrink-0 items-center gap-1.5">
+                                                  <span className="font-mono text-[10px] text-muted-foreground">
+                                                    {formatRelativeTime(n.createdAt)}
+                                                  </span>
+                                                  {!n.read ? (
+                                                    <span className="h-2 w-2 rounded-full bg-primary" />
+                                                  ) : null}
+                                                </div>
+                                              </div>
+                                              <CommitMeta
+                                                branch={n.branch}
+                                                commitTitle={n.commitTitle}
+                                                repository={n.repository}
+                                              />
+                                              <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                                                <InlineCodeText text={n.message} />
+                                              </p>
+                                            </div>
+                                          </button>
+                                          <button
+                                            type="button"
+                                            aria-label={`Delete notification: ${n.title}`}
+                                            title="Delete"
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              deleteOne.mutate(n.id);
+                                            }}
+                                            className="mt-0.5 flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-elevated hover:text-[color:var(--danger)] focus-visible:opacity-100 group-hover:opacity-100"
+                                          >
+                                            <Trash2 className="h-3.5 w-3.5" />
+                                          </button>
                                         </div>
-                                      </div>
-                                      <p className="line-clamp-2 text-xs text-muted-foreground">
-                                        {n.message}
-                                      </p>
-                                    </div>
-                                  </button>
-                                );
-                              })
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              ))
                             )}
                           </motion.div>
                         )}

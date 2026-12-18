@@ -36,6 +36,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/hooks/use-auth';
+import { useGitHubSync } from '@/hooks/use-github-sync';
 import { generateMultiavatarDataUri, resolveUserAvatar } from '@/lib/avatar';
 import {
   getSavedBridgeSecret,
@@ -113,6 +114,7 @@ export default function SettingsPage() {
   const { user, refreshUser } = useAuth();
   const { theme, setTheme } = useTheme();
   const toast = useToast();
+  const { isSyncing, requestSync } = useGitHubSync();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [compacting, setCompacting] = useState(false);
@@ -312,25 +314,6 @@ export default function SettingsPage() {
     },
     onError: () => {
       toast.error('GitHub connection failed', 'Check your token scopes and try again.');
-    },
-  });
-
-  const syncGh = useMutation({
-    mutationFn: () => devtrackService.syncGitHub(),
-    onSuccess: (res) => {
-      if (res.status === 'already_in_progress') {
-        toast.info(
-          'Sync already in progress',
-          res.message ||
-            'Your GitHub data is still being fetched in the background. Please wait a moment.',
-        );
-        return;
-      }
-      toast.success('GitHub synced', `${res.recordsProcessed} records processed.`);
-      void queryClient.invalidateQueries();
-    },
-    onError: (err: Error) => {
-      toast.error('Sync failed', err.message || 'Could not sync GitHub data right now.');
     },
   });
 
@@ -612,13 +595,15 @@ export default function SettingsPage() {
                 <Button
                   type="button"
                   size="sm"
-                  onClick={() => syncGh.mutate()}
-                  disabled={syncGh.isPending}
+                  onClick={requestSync}
+                  aria-disabled={isSyncing}
+                  title={isSyncing ? 'Syncing in progress' : 'Sync Now'}
+                  className={isSyncing ? 'cursor-not-allowed opacity-60' : undefined}
                 >
                   <ArrowsRotateRight
-                    className={`h-3.5 w-3.5 ${syncGh.isPending ? 'animate-spin' : ''}`}
+                    className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin' : ''}`}
                   />
-                  Sync Now
+                  {isSyncing ? 'Syncing...' : 'Sync Now'}
                 </Button>
                 <Button
                   type="button"
