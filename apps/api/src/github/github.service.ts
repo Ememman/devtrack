@@ -159,10 +159,6 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
     private readonly techModel: Model<TechnologyDocument>,
   ) {}
 
-  /**
-   * 24/7 independent GitHub fallback synchronization (every 30 minutes).
-   * Runs regardless of working schedule, weekends, or Electron companion state.
-   */
   onModuleInit(): void {
     if (this.configService.get<string>('NODE_ENV') === 'test') return;
     if (this.configService.get<string>('ENABLE_IN_PROCESS_SYNC_CRON') === 'false') {
@@ -318,7 +314,6 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
     trigger: 'manual' | 'webhook' | 'scheduled' = 'manual',
   ) {
     const lockKey = `github:sync:${userId}`;
-    // 3-minute lease renewed every 60s: long syncs stay locked, crashed instances recover quickly
     const leaseTtlMs = 3 * 60_000;
     const ownerId = await this.syncLockService.acquireLease(lockKey, leaseTtlMs);
     if (!ownerId) {
@@ -333,7 +328,6 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
       };
     }
 
-    // Renew lease every 60s so large backfills never expire mid-flight
     const heartbeat = setInterval(() => {
       void this.syncLockService.renewLease(lockKey, ownerId, leaseTtlMs).catch(() => {});
     }, 60_000);
@@ -425,7 +419,6 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
         ? new Date(account.lastSyncedAt.getTime() - 5 * 60_000).toISOString()
         : null;
 
-      // 1. Fetch ALL repositories across pages (public + private)
       const repos: GitHubApiRepo[] = [];
       for (let page = 1; page <= 10; page++) {
         const batch = await this.githubFetch<GitHubApiRepo[]>(
@@ -437,7 +430,6 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
         if (batch.length < 100) break;
       }
 
-      // 1b. Fetch exact GitHub GraphQL contribution calendars across ALL years since joining GitHub
       const levelToNum = (lvl?: string): number => {
         switch (lvl) {
           case 'FIRST_QUARTILE':
@@ -549,7 +541,6 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
           ...(yearsFromGh.length > 0 ? yearsFromGh : [currentYear]),
         );
 
-        // Build contiguous descending year list from currentYear back to joinedYear (e.g., [2026, 2025, 2024])
         const allYears: number[] = [];
         for (let y = currentYear; y >= Math.max(earliestYear, currentYear - 12); y--) {
           allYears.push(y);
@@ -577,7 +568,6 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
           };
         }
 
-        // Fetch every calendar year since joining GitHub (up to 10 most recent years)
         for (const yr of contributionYears.slice(0, 10)) {
           const yrJson = await fetchGqlCalendar(
             `${yr}-01-01T00:00:00Z`,
@@ -645,7 +635,6 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
         );
         recordsProcessed++;
 
-        // Upsert language technologies from GitHub metadata
         for (const langName of Object.keys(languages)) {
           await this.techModel.updateOne(
             { userId: userObjId, name: langName },
@@ -664,7 +653,6 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
           );
         }
 
-        // Incremental backfill of commits (uses `since` cursor on subsequent syncs, skips bot authors)
         if (repos.indexOf(repo) < 60 && repo.size > 0) {
           try {
             const sinceParam = incrementalSinceIso
@@ -738,7 +726,6 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
             );
           }
 
-          // Backfill issues (excluding PRs)
           try {
             const issues = await this.githubFetch<GitHubApiIssue[]>(
               `/repos/${repo.full_name}/issues?state=all&per_page=100`,
@@ -799,7 +786,6 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
             // Repo may have issues disabled
           }
 
-          // Backfill pull requests
           try {
             const prs = await this.githubFetch<GitHubApiPr[]>(
               `/repos/${repo.full_name}/pulls?state=all&per_page=100`,
@@ -863,7 +849,6 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
             // Skip PR fetch failures on archived/restricted repos
           }
 
-          // Backfill releases
           try {
             const releases = await this.githubFetch<GitHubApiRelease[]>(
               `/repos/${repo.full_name}/releases?per_page=20`,
@@ -910,7 +895,6 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
         updateFields.contributionsByYear = contributionsByYear;
       }
 
-      // Use atomic $set update so Mongoose Mixed/Object maps persist reliably every sync
       await this.githubAccountModel.updateOne(
         { _id: account._id },
         { $set: updateFields },
@@ -1266,7 +1250,6 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
         .exec(),
     ]);
 
-    // Prefer exact GitHub GraphQL contributionCalendar (matches GitHub.com 1:1)
     const hasGraphql =
       ghAccount?.contributionsByYear &&
       Object.keys(ghAccount.contributionsByYear).length > 0;
@@ -1314,11 +1297,6 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
     };
   }
 
-  /**
-   * Privacy-aware day contribution details:
-   * - Public repository activities show full commit/PR/issue details + GitHub URL
-   * - Private repository activities are masked behind a locked count (never expose private repo names/messages)
-   */
   async getDayContributions(userId: string, dateKey: string) {
     const userObjId = new Types.ObjectId(userId);
     const start = new Date(`${dateKey}T00:00:00.000Z`);
@@ -1483,7 +1461,6 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
       return { accepted: false, eventType };
     }
 
-    // Record idempotent activity event 24/7 regardless of working schedule
     const deliveryId =
       (payload.after as string) ??
       `${eventType}:${Date.now()}`;

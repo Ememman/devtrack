@@ -2,7 +2,6 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
 import { User } from './user.schema';
 
-// --- githubaccounts ---
 export type GitHubAccountDocument = HydratedDocument<GitHubAccount>;
 
 @Schema({ collection: 'githubaccounts', timestamps: true })
@@ -46,7 +45,6 @@ export class GitHubAccount {
   @Prop({ type: Object, default: {} })
   contributionCalendar!: Record<string, number>;
 
-  /** Per-year exact GitHub GraphQL calendars: { "2026": { total: 412, days: { "2026-01-05": { count: 4, level: 2 } } } } */
   @Prop({ type: Object, default: {} })
   contributionsByYear!: Record<
     string,
@@ -59,14 +57,12 @@ export class GitHubAccount {
   @Prop({ default: true })
   isActive!: boolean;
 
-  /** Set to true when GitHub returns 401/revoked token so scheduled syncs stop blind retries */
   @Prop({ default: false })
   needsReauth!: boolean;
 
   @Prop({ type: String, default: null })
   reauthReason!: string | null;
 
-  /** Conditional ETag for `/user/repos` incremental polling */
   @Prop({ type: String, default: null })
   reposEtag!: string | null;
 
@@ -75,7 +71,6 @@ export class GitHubAccount {
 }
 export const GitHubAccountSchema = SchemaFactory.createForClass(GitHubAccount);
 
-// --- repositories ---
 export type RepositoryDocument = HydratedDocument<Repository>;
 
 @Schema({ collection: 'repositories', timestamps: true })
@@ -137,7 +132,6 @@ export class Repository {
 export const RepositorySchema = SchemaFactory.createForClass(Repository);
 RepositorySchema.index({ userId: 1, githubRepoId: 1 }, { unique: true });
 
-// --- commits ---
 export type CommitDocument = HydratedDocument<Commit>;
 
 @Schema({ collection: 'commits', timestamps: true })
@@ -186,7 +180,6 @@ CommitSchema.index({ userId: 1, repositoryId: 1, sha: 1 }, { unique: true });
 CommitSchema.index({ userId: 1, committedAt: -1 });
 CommitSchema.index({ userId: 1, repositoryId: 1, committedAt: -1 });
 
-// --- issues ---
 export type IssueDocument = HydratedDocument<Issue>;
 
 @Schema({ collection: 'issues', timestamps: true })
@@ -240,7 +233,6 @@ IssueSchema.index({ userId: 1, openedAt: -1 });
 IssueSchema.index({ userId: 1, status: 1, openedAt: -1 });
 IssueSchema.index({ userId: 1, repositoryId: 1, openedAt: -1 });
 
-// --- pullrequests ---
 export type PullRequestDocument = HydratedDocument<PullRequest>;
 
 @Schema({ collection: 'pullrequests', timestamps: true })
@@ -310,7 +302,6 @@ PullRequestSchema.index({ userId: 1, openedAt: -1 });
 PullRequestSchema.index({ userId: 1, status: 1, openedAt: -1 });
 PullRequestSchema.index({ userId: 1, repositoryId: 1, openedAt: -1 });
 
-// --- reviews ---
 export type ReviewDocument = HydratedDocument<Review>;
 
 @Schema({ collection: 'reviews', timestamps: true })
@@ -336,7 +327,6 @@ export class Review {
 export const ReviewSchema = SchemaFactory.createForClass(Review);
 ReviewSchema.index({ userId: 1, githubReviewId: 1 }, { unique: true });
 
-// --- releases ---
 export type ReleaseDocument = HydratedDocument<Release>;
 
 @Schema({ collection: 'releases', timestamps: true })
@@ -368,7 +358,6 @@ export class Release {
 export const ReleaseSchema = SchemaFactory.createForClass(Release);
 ReleaseSchema.index({ userId: 1, githubReleaseId: 1 }, { unique: true });
 
-// --- activities (unified GitHub/system activity feed) ---
 export type ActivityDocument = HydratedDocument<Activity>;
 
 @Schema({ collection: 'activities', timestamps: true })

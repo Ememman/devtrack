@@ -36,7 +36,6 @@ describe('PersistentOfflineQueue, backoff & clock-skew helpers', () => {
       durationSeconds: 300,
     });
 
-    // Simulate process restart by instantiating a fresh queue from disk
     const q2 = new PersistentOfflineQueue(file);
     expect(q2.length).toBe(1);
 
@@ -44,7 +43,6 @@ describe('PersistentOfflineQueue, backoff & clock-skew helpers', () => {
     expect(batch).toHaveLength(1);
     expect(q2.length).toBe(0);
 
-    // Failed network sync requeues at the front and persists
     q2.requeueFront(batch);
     const q3 = new PersistentOfflineQueue(file);
     expect(q3.length).toBe(1);

@@ -1,9 +1,3 @@
-/**
- * Server-side privacy enforcement for desktop & browser segment ingestion.
- * Treats all client payloads as untrusted: re-applies sensitive-app blocklist,
- * private-title stripping, redaction, and strict field length caps.
- */
-
 const BLOCKED_EXECUTABLES = new Set([
   '1password.exe',
   'bitwarden.exe',
@@ -70,7 +64,6 @@ export function enforceServerPrivacy(input: {
   if (execLower && STRIP_TITLE_EXECUTABLES.has(execLower)) {
     sanitizedTitle = undefined;
   } else if (sanitizedTitle) {
-    // Strip bearer tokens, JWTs, or secret-like query params if ever present in titles
     sanitizedTitle = sanitizedTitle
       .replace(/eyJ[a-zA-Z0-9_-]{10,}\.[a-zA-Z0-9_-]{10,}\.[a-zA-Z0-9_-]{10,}/g, '[REDACTED]')
       .replace(/(?:token|secret|key|password)=[^\s&]+/gi, '[REDACTED]')

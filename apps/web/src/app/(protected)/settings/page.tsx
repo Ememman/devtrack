@@ -438,7 +438,6 @@ export default function SettingsPage() {
         description="Manage appearance, GitHub 24/7 sync, Electron companion devices, working schedule, application classifications, and privacy controls."
       />
 
-      {/* Section Quick-Jump Bar */}
       <nav
         aria-label="Settings sections"
         className="flex items-center gap-1.5 overflow-x-auto pb-1"
@@ -454,7 +453,6 @@ export default function SettingsPage() {
         ))}
       </nav>
 
-      {/* Profile & Avatar */}
       <Card id="profile" className="scroll-mt-6">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -468,7 +466,6 @@ export default function SettingsPage() {
         <CardContent className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
           <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-primary/50 bg-elevated shadow-md">
             {avatarUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={avatarUrl}
                 alt={displayName || 'Profile avatar'}
@@ -527,7 +524,6 @@ export default function SettingsPage() {
         </CardContent>
       </Card>
 
-      {/* Appearance & Theme */}
       <Card id="appearance" className="scroll-mt-6">
         <CardHeader>
           <CardTitle>Appearance — Obsidian Ember</CardTitle>
@@ -566,7 +562,6 @@ export default function SettingsPage() {
         </CardContent>
       </Card>
 
-      {/* GitHub Connection */}
       <Card id="github" className="scroll-mt-6">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -671,7 +666,6 @@ export default function SettingsPage() {
         </CardContent>
       </Card>
 
-      {/* Desktop Companion Devices */}
       <Card id="devices" className="scroll-mt-6">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -762,7 +756,6 @@ export default function SettingsPage() {
             )}
           </div>
 
-          {/* Local Companion Bridge Pairing (127.0.0.1:47891) */}
           <div className="space-y-2.5 rounded-xl border border-border bg-elevated/40 p-3.5 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -814,10 +807,8 @@ export default function SettingsPage() {
         </CardContent>
       </Card>
 
-      {/* Security, 2FA & Active Sessions */}
       <SecuritySessionsCard />
 
-      {/* Working Schedule Editor */}
       <Card id="schedule" className="scroll-mt-6">
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <div className="space-y-1">
@@ -863,7 +854,6 @@ export default function SettingsPage() {
         </CardHeader>
 
         <CardContent className="space-y-4">
-          {/* Idle Threshold Control */}
           <div className="space-y-3 rounded-xl border border-border bg-elevated/45 p-4 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -920,7 +910,6 @@ export default function SettingsPage() {
             </p>
           </div>
 
-          {/* Weekly Day Rows with Animated EmberSwitch + Visual 24h Window Bar */}
           <div className="space-y-2 text-xs">
             {editableWindows.map((w, idx) => {
               const startMin = parseTimeToMinutes(w.startTime);
@@ -969,7 +958,6 @@ export default function SettingsPage() {
                     ) : null}
                   </div>
 
-                  {/* Visual 24h schedule bar (md+) */}
                   <div className="hidden flex-1 items-center gap-3 px-2 md:flex">
                     <div className="relative h-2 flex-1 overflow-hidden rounded-full bg-elevated">
                       {w.enabled && widthPct > 0 ? (
@@ -1020,7 +1008,6 @@ export default function SettingsPage() {
         </CardContent>
       </Card>
 
-      {/* Classification Rules */}
       <Card id="classifications" className="scroll-mt-6">
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1039,7 +1026,6 @@ export default function SettingsPage() {
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          {/* One-click Starter Rule Packs */}
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-elevated/25 p-3">
             <div className="text-xs text-muted-foreground">
               <span className="font-semibold text-foreground">Starter Rule Packs:</span> Apply curated app &amp; domain presets in one click.
@@ -1081,7 +1067,6 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          {/* Add Rule Grid */}
           <div className="grid grid-cols-1 gap-2.5 rounded-xl border border-border bg-elevated/35 p-3 sm:grid-cols-2 lg:grid-cols-5">
             <AnimatedSelect
               value={ruleKind}
@@ -1127,7 +1112,6 @@ export default function SettingsPage() {
             </Button>
           </div>
 
-          {/* Filter & Search Bar for Rules */}
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="relative w-full sm:max-w-xs">
               <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -1208,7 +1192,6 @@ export default function SettingsPage() {
         </CardContent>
       </Card>
 
-      {/* Privacy & Data Export */}
       <Card id="privacy" className="scroll-mt-6">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">

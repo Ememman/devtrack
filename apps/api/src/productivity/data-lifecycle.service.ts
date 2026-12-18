@@ -24,7 +24,6 @@ export interface CompactionResult {
 
 export interface CompactionOptions {
   dryRun?: boolean;
-  /** When > 0, marks rolled-up raw segments with `softDeletedAt` instead of immediate hard delete */
   softDeleteGraceDays?: number;
 }
 
@@ -46,7 +45,6 @@ export class DataLifecycleService implements OnModuleInit, OnModuleDestroy {
   onModuleInit(): void {
     const enabled = this.configService.get<string>('ENABLE_IN_PROCESS_SYNC_CRON');
     if (enabled === 'false') return;
-    // Run daily compaction every 24 hours
     this.compactionTimer = setInterval(() => {
       void this.compactAllUsers().catch((err: unknown) => {
         this.logger.warn(
@@ -78,11 +76,6 @@ export class DataLifecycleService implements OnModuleInit, OnModuleDestroy {
     return { usersProcessed: prefs.length, deletedSegments };
   }
 
-  /**
-   * Invalidates DailyProductivityRollup entries affected by segment mutations or late syncs.
-   * Non-compacted rollups are deleted so reads recompute fresh from raw segments;
-   * compacted rollups are marked `stale: true` (preserving compacted history while flagging recompute).
-   */
   async invalidateRollupsForDates(userId: string, dates: Date[]): Promise<number> {
     if (dates.length === 0) return 0;
     const userObjId = new Types.ObjectId(userId);
@@ -110,9 +103,6 @@ export class DataLifecycleService implements OnModuleInit, OnModuleDestroy {
     return res.modifiedCount ?? 0;
   }
 
-  /**
-   * Invalidates all rollups for a user (e.g. when `timezone` or `weekStartsOn` changes).
-   */
   async invalidateAllRollupsForUser(userId: string): Promise<number> {
     const userObjId = new Types.ObjectId(userId);
     await this.rollupModel.deleteMany({ userId: userObjId, compactedFromRaw: false });
@@ -123,11 +113,6 @@ export class DataLifecycleService implements OnModuleInit, OnModuleDestroy {
     return res.modifiedCount ?? 0;
   }
 
-  /**
-   * Rolls up raw `ActivitySegment` documents older than the user's configured
-   * `rawSegmentRetentionDays` into `DailyProductivityRollup` before deleting them.
-   * Safe and idempotent: never deletes raw segments unless their rollup succeeded.
-   */
   async compactUserSegments(
     userId: string,
     now: Date = new Date(),
@@ -150,7 +135,6 @@ export class DataLifecycleService implements OnModuleInit, OnModuleDestroy {
       };
     }
 
-    // Purge any previously soft-deleted segments whose grace window has elapsed
     let purgedFromSoftDelete = 0;
     if (!dryRun && softDeleteGraceDays > 0 && typeof this.segmentModel.deleteMany === 'function') {
       const purgeCutoff = new Date(now.getTime() - softDeleteGraceDays * 86_400_000);
@@ -183,7 +167,6 @@ export class DataLifecycleService implements OnModuleInit, OnModuleDestroy {
       };
     }
 
-    // Resolve overlaps across expired segments first, then split midnight-spanning segments by local day
     const { foreground: resolvedFg, background: resolvedBg } = resolveForegroundOverlaps(expired);
     const byDay = new Map<
       string,

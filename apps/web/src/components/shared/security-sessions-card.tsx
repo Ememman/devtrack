@@ -135,7 +135,6 @@ export function SecuritySessionsCard() {
       </CardHeader>
 
       <CardContent className="space-y-6">
-        {/* TOTP 2FA Section */}
         <div className="space-y-3 rounded-xl border border-border bg-elevated/35 p-4 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -247,7 +246,6 @@ export function SecuritySessionsCard() {
           ) : null}
         </div>
 
-        {/* Active Sessions Section */}
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
@@ -305,7 +303,6 @@ export function SecuritySessionsCard() {
           </div>
         </div>
 
-        {/* Personal Scoped API Keys */}
         <div className="space-y-2.5">
           <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
             <KeyRound className="h-4 w-4 text-primary" />
@@ -377,7 +374,6 @@ export function SecuritySessionsCard() {
           )}
         </div>
 
-        {/* Security Audit Log Viewer */}
         <div className="space-y-2.5">
           <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
             <History className="h-4 w-4 text-primary" />

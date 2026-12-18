@@ -227,10 +227,6 @@ export class GitHubController {
     return this.githubService.handleWebhookEvent(normalizedEvent, payload);
   }
 
-  /**
-   * External cron endpoint (e.g. UptimeRobot / cron-job.org / GitHub Actions)
-   * secured by timing-safe `X-Cron-Secret` header matching `CRON_SYNC_SECRET`.
-   */
   @Public()
   @Post('github/cron/sync-all')
   async triggerCronSyncAll(@Headers('x-cron-secret') providedSecret?: string) {

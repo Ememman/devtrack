@@ -2,7 +2,6 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
 import { User } from './user.schema';
 
-// --- monthlyreports ---
 export type MonthlyReportDocument = HydratedDocument<MonthlyReport>;
 
 @Schema({ collection: 'monthlyreports', timestamps: true })
@@ -28,7 +27,6 @@ export class MonthlyReport {
 export const MonthlyReportSchema = SchemaFactory.createForClass(MonthlyReport);
 MonthlyReportSchema.index({ userId: 1, year: 1, month: 1 }, { unique: true });
 
-// --- yearlyreports ---
 export type YearlyReportDocument = HydratedDocument<YearlyReport>;
 
 @Schema({ collection: 'yearlyreports', timestamps: true })
@@ -51,7 +49,6 @@ export class YearlyReport {
 export const YearlyReportSchema = SchemaFactory.createForClass(YearlyReport);
 YearlyReportSchema.index({ userId: 1, year: 1 }, { unique: true });
 
-// --- wrappedsharelinks (tokenized, expiring, revocable public read-only Wrapped links) ---
 export type WrappedShareLinkDocument = HydratedDocument<WrappedShareLink>;
 
 @Schema({ collection: 'wrappedsharelinks', timestamps: true })
@@ -65,7 +62,6 @@ export class WrappedShareLink {
   @Prop({ type: String, enum: ['monthly', 'yearly'], required: true })
   periodType!: 'monthly' | 'yearly';
 
-  /** SHA-256 hex digest of the raw public share token */
   @Prop({ required: true, unique: true, select: false })
   tokenHash!: string;
 
@@ -88,7 +84,6 @@ export const WrappedShareLinkSchema = SchemaFactory.createForClass(WrappedShareL
 WrappedShareLinkSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 WrappedShareLinkSchema.index({ userId: 1, revokedAt: 1, createdAt: -1 });
 
-// --- notifications ---
 export type NotificationDocument = HydratedDocument<Notification>;
 
 @Schema({ collection: 'notifications', timestamps: true })
@@ -124,7 +119,6 @@ export class Notification {
 }
 export const NotificationSchema = SchemaFactory.createForClass(Notification);
 
-// --- synclogs ---
 export type SyncLogDocument = HydratedDocument<SyncLog>;
 
 @Schema({ collection: 'synclogs', timestamps: true })

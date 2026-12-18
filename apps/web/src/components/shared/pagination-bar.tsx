@@ -27,7 +27,6 @@ export function PaginationBar({
   const start = (page - 1) * limit + 1;
   const end = Math.min(total, page * limit);
 
-  // Build compact page window (up to 5 numbered buttons)
   const pages: number[] = [];
   const half = 2;
   let from = Math.max(1, page - half);

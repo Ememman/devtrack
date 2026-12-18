@@ -1,9 +1,5 @@
 const FORMULA_PREFIX = /^\s*[=+\-@\t\r]/;
 
-/**
- * Escapes a value per RFC 4180 and neutralizes CSV formula injection
- * (`=`, `+`, `-`, `@`, tab, CR) by prefixing with a single quote.
- */
 export function escapeCsvCell(value: unknown): string {
   if (value === null || value === undefined) return '';
   let str = value instanceof Date ? value.toISOString() : String(value);

@@ -208,7 +208,6 @@ export function FoundationOverview() {
 
   return (
     <div className="space-y-6">
-      {/* Top Greeting & Period Switcher Bar (Image 2 inspired) */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-medium text-muted-foreground">
@@ -264,12 +263,9 @@ export function FoundationOverview() {
         </div>
       </div>
 
-      {/* ROW 1: Hero Bento (Left 8 cols: 3 Hero Metric Cards + Hourly Timeline | Right 4 cols: Daily Summary Donut) */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-8">
-          {/* 3-Card Hero Metric Strip */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            {/* Active Work Time */}
             <Card className="flex flex-col justify-between p-5">
               <span className="text-xs font-medium text-muted-foreground">
                 Active Tracked Time
@@ -284,7 +280,6 @@ export function FoundationOverview() {
               </div>
             </Card>
 
-            {/* Highlighted Obsidian Ember Accent Card (Image 2 signature card in Ember orange!) */}
             <Card className="relative overflow-hidden border-primary/50 bg-gradient-to-br from-[#FF7133] to-[#D94D1B] p-5 text-white shadow-[0_12px_32px_-10px_rgba(255,113,51,0.55)]">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-white/90">
@@ -304,7 +299,6 @@ export function FoundationOverview() {
               </div>
             </Card>
 
-            {/* GitHub Contributions */}
             <Card className="flex flex-col justify-between p-5">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium text-muted-foreground">
@@ -324,7 +318,6 @@ export function FoundationOverview() {
             </Card>
           </div>
 
-          {/* Hourly Activity Timeline Strip (6am – 6pm) */}
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-3">
               <div>
@@ -366,7 +359,6 @@ export function FoundationOverview() {
           </Card>
         </div>
 
-        {/* Right 4 cols: Daily Summary Donut Card (Image 2 inspired) */}
         <Card className="flex flex-col justify-between lg:col-span-4">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm">
@@ -408,9 +400,7 @@ export function FoundationOverview() {
         </Card>
       </div>
 
-      {/* ROW 2: Bottom 3-Column Bento — Categories | Apps & Websites | Projects (Image 2 signature row!) */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        {/* Categories */}
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-sm">Categories</CardTitle>
@@ -438,7 +428,6 @@ export function FoundationOverview() {
           </CardContent>
         </Card>
 
-        {/* Apps & Websites */}
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-3">
             <CardTitle className="text-sm">Apps &amp; Websites</CardTitle>
@@ -485,7 +474,6 @@ export function FoundationOverview() {
           </CardContent>
         </Card>
 
-        {/* Active Projects */}
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-3">
             <CardTitle className="flex items-center gap-1.5 text-sm">
@@ -525,7 +513,6 @@ export function FoundationOverview() {
         </Card>
       </div>
 
-      {/* ROW 3: GitHub 365-Day Contribution Heatmap + Developer Insights & Goals (Image 1 inspired) */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <Card className="lg:col-span-8">
           <CardHeader className="flex flex-row items-center justify-between gap-2">

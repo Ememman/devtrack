@@ -59,15 +59,12 @@ describe('Desktop Chaos Tests: offline queue corruption, backoff ceiling & clock
     for (let attempt = 1; attempt <= 12; attempt++) {
       const delay = computeBackoffMs(attempt);
       expect(delay).toBeGreaterThan(0);
-      expect(delay).toBeLessThanOrEqual(15 * 60_000 * 1.26); // <= 15m cap + 25% jitter
+      expect(delay).toBeLessThanOrEqual(15 * 60_000 * 1.26); 
     }
 
     const now = Date.now();
-    // Small 5s drift is ignored (returns 0)
     expect(computeClockSkewMs(new Date(now + 5_000).toISOString(), now)).toBe(0);
-    // Large +3m drift is detected accurately
     expect(computeClockSkewMs(new Date(now + 180_000).toISOString(), now)).toBe(180_000);
-    // Large -3m drift is detected accurately
     expect(computeClockSkewMs(new Date(now - 180_000).toISOString(), now)).toBe(-180_000);
   });
 
@@ -77,7 +74,6 @@ describe('Desktop Chaos Tests: offline queue corruption, backoff ceiling & clock
     const staleDate = new Date(Date.now() - 45 * 86_400_000).toISOString();
     const freshDate = new Date(Date.now() - 60_000).toISOString();
 
-    // Legacy raw array on disk containing 1 expired (>30d) + 1 fresh segment
     fs.writeFileSync(
       file,
       JSON.stringify([

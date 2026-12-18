@@ -187,7 +187,6 @@ describe('Privacy Compliance — Cascade Deletion, Export Completeness & CSV Saf
       ]),
     );
 
-    // Every single collection must contain ONLY User B's record (0 records for User A)
     for (const [name, model] of Object.entries(models)) {
       expect(model.docs, `Collection ${name} should only retain User B`).toHaveLength(1);
       const remainingOwner =
@@ -195,7 +194,6 @@ describe('Privacy Compliance — Cascade Deletion, Export Completeness & CSV Saf
       expect(remainingOwner).toBe(userBId.toString());
     }
 
-    // Clears both HttpOnly refresh cookie and CSRF cookie
     expect(res.clearCookie).toHaveBeenCalledTimes(2);
   });
 

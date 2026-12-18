@@ -21,10 +21,6 @@ function scryptAsync(
   });
 }
 
-/**
- * Hashes a password with Node's built-in memory-hard scrypt (N=16384, r=8, p=1).
- * Format: scrypt$<N>$<r>$<p>$<saltHex>$<hashHex>
- */
 export async function hashPassword(password: string): Promise<string> {
   const salt = randomBytes(16).toString('hex');
   const derived = await scryptAsync(password, salt, SCRYPT_KEYLEN, {
@@ -35,10 +31,6 @@ export async function hashPassword(password: string): Promise<string> {
   return `${SCRYPT_PREFIX}$${SCRYPT_N}$${SCRYPT_R}$${SCRYPT_P}$${salt}$${derived.toString('hex')}`;
 }
 
-/**
- * Verifies both new scrypt$ hashes and legacy bcryptjs ($2a$/$2b$) hashes.
- * Returns `needsRehash: true` when a legacy bcrypt hash succeeds so callers can transparently upgrade it.
- */
 export async function verifyPassword(
   password: string,
   storedHash: string,
@@ -60,7 +52,6 @@ export async function verifyPassword(
     return { valid, needsRehash: false };
   }
 
-  // Legacy bcryptjs compatibility with transparent upgrade path
   const valid = await bcrypt.compare(password, storedHash);
   return { valid, needsRehash: valid };
 }

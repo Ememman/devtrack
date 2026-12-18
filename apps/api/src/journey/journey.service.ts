@@ -40,7 +40,6 @@ export class JourneyService {
     @InjectModel(PullRequest.name) private readonly prModel: Model<PullRequestDocument>,
   ) {}
 
-  // --- Projects & Milestones ---
   async listProjects(userId: string) {
     const userObjId = new Types.ObjectId(userId);
     const [projects, milestones] = await Promise.all([
@@ -185,7 +184,6 @@ export class JourneyService {
     );
   }
 
-  // --- Developer Journal ---
   async listJournal(
     userId: string,
     query: { search?: string; category?: string; tag?: string },
@@ -273,7 +271,6 @@ export class JourneyService {
     return { deleted: true };
   }
 
-  // --- Technologies ---
   async listTechnologies(userId: string) {
     const items = await this.techModel
       .find({ userId: new Types.ObjectId(userId) })
@@ -311,7 +308,6 @@ export class JourneyService {
     return { ...doc.toObject(), id: doc._id.toString() };
   }
 
-  // --- Goals ---
   async listGoals(userId: string) {
     const userObjId = new Types.ObjectId(userId);
     const [goals, repoCount, commitCount, mergedPrCount, completedProjects] =
@@ -397,7 +393,6 @@ export class JourneyService {
     return { deleted: true };
   }
 
-  // --- Achievements (evaluated strictly from real tracked data) ---
   async evaluateAndListAchievements(userId: string): Promise<AchievementRecord[]> {
     const userObjId = new Types.ObjectId(userId);
     const [repos, commits, mergedPrs, completedProjects, journals, unlockedDocs] =

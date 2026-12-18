@@ -1,13 +1,13 @@
-export type WeekStartDay = 0 | 1; // 0 = Sunday, 1 = Monday
+export type WeekStartDay = 0 | 1; 
 
 export interface ZonedDateParts {
   year: number;
-  month: number; // 1..12
-  day: number; // 1..31
-  weekday: number; // 0 (Sun) .. 6 (Sat)
-  hour: number; // 0..23
-  minute: number; // 0..59
-  second: number; // 0..59
+  month: number; 
+  day: number; 
+  weekday: number; 
+  hour: number; 
+  minute: number; 
+  second: number; 
 }
 
 const WEEKDAY_MAP: Record<string, number> = {
@@ -86,10 +86,6 @@ export function formatDateKeyInTimeZone(date: Date, timeZone: string): string {
   return formatDateKey(p.year, p.month, p.day);
 }
 
-/**
- * Converts a civil wall-clock time (Y-M-D H:m:s) in an IANA timezone to the exact UTC Date.
- * Uses iterative offset refinement so DST spring-forward/fall-back transitions resolve cleanly.
- */
 export function zonedWallTimeToUtc(
   year: number,
   month: number,
@@ -122,10 +118,6 @@ function addCalendarDays(year: number, month: number, day: number, deltaDays: nu
   };
 }
 
-/**
- * Returns exact UTC [start, end] bounds for the local civil day in `timeZone`.
- * Correctly handles 23-hour (spring forward) and 25-hour (fall back) DST days.
- */
 export function getDayBoundsInTimeZone(
   dateOrKey: Date | string,
   timeZone: string,
@@ -156,10 +148,6 @@ export function getDayBoundsInTimeZone(
   return { start, end, dateKey: formatDateKey(year, month, day) };
 }
 
-/**
- * Returns exact UTC [start, end] bounds for the local week containing `date`
- * in `timeZone`, starting on `weekStartsOn` (0 = Sunday, 1 = Monday).
- */
 export function getWeekBoundsInTimeZone(
   date: Date,
   timeZone: string,
@@ -201,9 +189,6 @@ export function getWeekBoundsInTimeZone(
   };
 }
 
-/**
- * Returns exact UTC [start, end] bounds for the local calendar month containing `date`.
- */
 export function getMonthBoundsInTimeZone(
   date: Date,
   timeZone: string,

@@ -91,7 +91,6 @@ export default function ProtectedLayout({ children }: { children: ReactNode }) {
           Skip to main content
         </a>
 
-        {/* Full-viewport locked shell: Sidebar & Header stay permanently pinned; only <main> scrolls */}
         <div className="flex h-dvh w-full overflow-hidden bg-background text-foreground">
           <AppSidebar
             mobileOpen={mobileOpen}

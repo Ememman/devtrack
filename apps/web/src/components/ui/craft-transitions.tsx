@@ -19,9 +19,6 @@ import {
 } from 'react';
 import { cn } from '@/lib/utils';
 
-/* ==========================================================================
-   1. 3D Tilt Card
-   ========================================================================== */
 export function Tilt3DCard({
   children,
   className,
@@ -71,9 +68,6 @@ export function Tilt3DCard({
   );
 }
 
-/* ==========================================================================
-   2. Number Pop-In
-   ========================================================================== */
 export function NumberPopIn({
   value,
   className,
@@ -97,9 +91,6 @@ export function NumberPopIn({
   );
 }
 
-/* ==========================================================================
-   3. Text State Swaps
-   ========================================================================== */
 export function TextStateSwap({
   stateKey,
   children,
@@ -127,9 +118,6 @@ export function TextStateSwap({
   );
 }
 
-/* ==========================================================================
-   4. Confetti Burst
-   ========================================================================== */
 const CONFETTI_COLORS = ['#FF7133', '#35C98A', '#60A5FA', '#F5B942', '#A78BFA', '#F06464'];
 
 export function ConfettiBurst({ trigger }: { trigger: number }) {
@@ -182,9 +170,6 @@ export function ConfettiBurst({ trigger }: { trigger: number }) {
   );
 }
 
-/* ==========================================================================
-   5. Gooey Plus Reveal (Floating Quick Action Menu)
-   ========================================================================== */
 export interface GooeyAction {
   id: string;
   label: string;
@@ -204,7 +189,6 @@ export function GooeyPlusReveal({
 
   return (
     <div className={cn('fixed right-5 bottom-20 z-40 md:bottom-6', className)}>
-      {/* SVG Gooey Filter */}
       <svg className="hidden" aria-hidden="true">
         <defs>
           <filter id={`gooey-${filterId}`}>
@@ -268,9 +252,6 @@ export function GooeyPlusReveal({
   );
 }
 
-/* ==========================================================================
-   6. Icon Swap
-   ========================================================================== */
 export function IconSwap({
   iconKey,
   children,
@@ -298,9 +279,6 @@ export function IconSwap({
   );
 }
 
-/* ==========================================================================
-   7. Success Check (Self-Drawing SVG Checkmark)
-   ========================================================================== */
 export function SuccessCheck({
   size = 18,
   className,
@@ -341,9 +319,6 @@ export function SuccessCheck({
   );
 }
 
-/* ==========================================================================
-   8. Avatar Group Hover
-   ========================================================================== */
 export function AvatarGroupHover({
   items,
   className,
@@ -371,7 +346,6 @@ export function AvatarGroupHover({
           title={item.name}
           className="relative h-8 w-8 overflow-hidden rounded-full border-2 border-card bg-elevated shadow-sm"
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={item.src} alt={item.name} className="h-full w-full object-cover" />
         </motion.div>
       ))}
@@ -379,9 +353,6 @@ export function AvatarGroupHover({
   );
 }
 
-/* ==========================================================================
-   9. Card Stack Hover
-   ========================================================================== */
 export function CardStackHover({
   cards,
   className,
@@ -416,9 +387,6 @@ export function CardStackHover({
   );
 }
 
-/* ==========================================================================
-   10. Error State Shake
-   ========================================================================== */
 export function ErrorShake({
   shakeKey,
   children,
@@ -440,9 +408,6 @@ export function ErrorShake({
   );
 }
 
-/* ==========================================================================
-   11. Input Clear with Dissolve
-   ========================================================================== */
 export function DissolveClearInput({
   value,
   onChange,
@@ -509,9 +474,6 @@ export function DissolveClearInput({
   );
 }
 
-/* ==========================================================================
-   12. Skeleton Loader & Reveal (+ 15. Organic Shimmer)
-   ========================================================================== */
 export function OrganicShimmer({ className }: { className?: string }) {
   return (
     <div
@@ -556,9 +518,6 @@ export function SkeletonReveal({
   );
 }
 
-/* ==========================================================================
-   13. Text Reveal & 14. Shimmer Text
-   ========================================================================== */
 export function TextReveal({
   children,
   className,
@@ -588,9 +547,6 @@ export function ShimmerText({
   return <span className={cn('craft-shimmer-text', className)}>{children}</span>;
 }
 
-/* ==========================================================================
-   16. Dropdown Menu Morph
-   ========================================================================== */
 export function DropdownMorph({
   open,
   children,
@@ -618,9 +574,6 @@ export function DropdownMorph({
   );
 }
 
-/* ==========================================================================
-   18. Like / Favorite Button
-   ========================================================================== */
 export function CraftLikeButton({
   liked,
   count,
@@ -657,9 +610,6 @@ export function CraftLikeButton({
   );
 }
 
-/* ==========================================================================
-   19. Learn More Hover
-   ========================================================================== */
 export function LearnMoreHover({
   children,
   className,
@@ -682,9 +632,6 @@ export function LearnMoreHover({
   );
 }
 
-/* ==========================================================================
-   20. Checkbox Check (Self-Drawing SVG Checkmark — as shown in video!)
-   ========================================================================== */
 export function CraftCheckbox({
   checked,
   onChange,

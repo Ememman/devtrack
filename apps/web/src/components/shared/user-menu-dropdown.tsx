@@ -58,7 +58,6 @@ export function UserMenuDropdown() {
         )}
       >
         <div className="flex h-6 w-6 items-center justify-center overflow-hidden rounded-full border border-primary/40 bg-primary/15 text-primary">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={avatarSrc}
             alt={user.name}

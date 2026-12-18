@@ -2,7 +2,6 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
 import { User } from './user.schema';
 
-// --- projects ---
 export type ProjectDocument = HydratedDocument<Project>;
 
 @Schema({ collection: 'projects', timestamps: true })
@@ -56,7 +55,6 @@ export class Project {
 export const ProjectSchema = SchemaFactory.createForClass(Project);
 ProjectSchema.index({ userId: 1, createdAt: -1 });
 
-// --- projectmilestones ---
 export type ProjectMilestoneDocument = HydratedDocument<ProjectMilestone>;
 
 @Schema({ collection: 'projectmilestones', timestamps: true })
@@ -84,7 +82,6 @@ export class ProjectMilestone {
 }
 export const ProjectMilestoneSchema = SchemaFactory.createForClass(ProjectMilestone);
 
-// --- journalentries ---
 export type JournalEntryDocument = HydratedDocument<JournalEntry>;
 
 @Schema({ collection: 'journalentries', timestamps: true })
@@ -148,7 +145,6 @@ export const JournalEntrySchema = SchemaFactory.createForClass(JournalEntry);
 JournalEntrySchema.index({ userId: 1, date: -1 });
 JournalEntrySchema.index({ userId: 1, category: 1, date: -1 });
 
-// --- technologies ---
 export type TechnologyDocument = HydratedDocument<Technology>;
 
 @Schema({ collection: 'technologies', timestamps: true })
@@ -181,7 +177,6 @@ export class Technology {
 export const TechnologySchema = SchemaFactory.createForClass(Technology);
 TechnologySchema.index({ userId: 1, name: 1 }, { unique: true });
 
-// --- goals ---
 export type GoalDocument = HydratedDocument<Goal>;
 
 @Schema({ collection: 'goals', timestamps: true })
@@ -226,7 +221,6 @@ export class Goal {
 export const GoalSchema = SchemaFactory.createForClass(Goal);
 GoalSchema.index({ userId: 1, createdAt: -1 });
 
-// --- achievements ---
 export type AchievementDocument = HydratedDocument<Achievement>;
 
 @Schema({ collection: 'achievements', timestamps: true })

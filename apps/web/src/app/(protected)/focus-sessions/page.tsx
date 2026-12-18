@@ -105,7 +105,6 @@ export default function FocusSessionsPage() {
         description="Persistent deep-work timer that follows you across pages — and pops out over other websites and desktop apps."
       />
 
-      {/* Summary Strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <FocusMetric label="Completed" value={String(stats.completed)} accent="text-primary" />
         <FocusMetric
@@ -117,7 +116,6 @@ export default function FocusSessionsPage() {
         <FocusMetric label="Avg. Completion" value={`${stats.avgCompletion}%`} />
       </div>
 
-      {/* Timer Card */}
       <Card className="overflow-hidden border-border/80 bg-card shadow-lg">
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -184,7 +182,6 @@ export default function FocusSessionsPage() {
             />
           </div>
 
-          {/* Circular Progress Countdown */}
           <div className="flex flex-col items-center justify-center rounded-2xl border border-border/70 bg-elevated/35 py-8">
             <div className="relative flex h-56 w-56 items-center justify-center">
               <svg className="h-full w-full -rotate-90" viewBox="0 0 210 210">
@@ -285,7 +282,6 @@ export default function FocusSessionsPage() {
         </CardContent>
       </Card>
 
-      {/* Previous Focus Sessions */}
       <Card>
         <CardHeader>
           <CardTitle className="text-sm">Previous Focus Sessions</CardTitle>
@@ -323,7 +319,6 @@ export default function FocusSessionsPage() {
         </CardContent>
       </Card>
 
-      {/* End-of-Day Reflection -> Developer Journal */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-sm">
