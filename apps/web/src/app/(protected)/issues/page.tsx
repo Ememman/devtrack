@@ -31,7 +31,7 @@ export default function IssuesPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        kicker="GitHub Analytics"
+        kicker="GitHub"
         title="Issues"
         badge={
           data ? (
@@ -40,7 +40,7 @@ export default function IssuesPage() {
             </Badge>
           ) : null
         }
-        description="Track issues created, assigned, commented on, and closed across all repositories."
+        description="Personal & collaborator repository issues."
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card/70 p-3">

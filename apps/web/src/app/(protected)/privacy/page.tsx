@@ -137,8 +137,9 @@ export default function PrivacyCenterPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
+        kicker="System"
         title="Privacy Center"
-        description="Complete transparency over what DevTrack collects, local on-device redaction protections, and full data control."
+        description="Consent, retention compaction, exports & account control."
       />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

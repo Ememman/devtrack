@@ -271,14 +271,14 @@ export default function StandupDigestPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        kicker="Developer Journey"
-        title="Standup & Engineering Digest"
+        kicker="Journey"
+        title="Standup & Digest"
         badge={
           <Badge variant="outline" className="font-mono text-[11px]">
             {range === 'daily' ? 'Last 24h' : 'Last 7d'}
           </Badge>
         }
-        description="Auto-generate ready-to-paste daily standups and weekly engineering digests directly from your real GitHub commits, PRs, focus sessions, and journal."
+        description="Auto-generated standups from commits, PRs & focus."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex rounded-lg border border-border bg-card p-1">

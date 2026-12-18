@@ -38,7 +38,7 @@ export default function RepositoriesPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        kicker="GitHub Analytics"
+        kicker="GitHub"
         title="Repositories"
         badge={
           data ? (
@@ -47,7 +47,7 @@ export default function RepositoriesPage() {
             </Badge>
           ) : null
         }
-        description="All synchronized public and private GitHub repositories with language metadata."
+        description="Personal & collaborator repositories."
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card/70 p-3">
@@ -121,9 +121,11 @@ export default function RepositoriesPage() {
                       {repo.visibility}
                     </Badge>
                   </div>
-                  <CardDescription className="line-clamp-2 text-xs">
-                    {repo.description || 'No description provided.'}
-                  </CardDescription>
+                  {repo.description ? (
+                    <CardDescription className="line-clamp-2 text-xs">
+                      {repo.description}
+                    </CardDescription>
+                  ) : null}
                 </CardHeader>
                 <CardContent className="flex items-center justify-between text-xs text-muted-foreground">
                   <div className="flex items-center gap-3">

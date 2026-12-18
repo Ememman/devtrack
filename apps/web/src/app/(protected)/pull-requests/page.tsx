@@ -41,7 +41,7 @@ export default function PullRequestsPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        kicker="GitHub Analytics"
+        kicker="GitHub"
         title="Pull Requests"
         badge={
           data ? (
@@ -50,7 +50,7 @@ export default function PullRequestsPage() {
             </Badge>
           ) : null
         }
-        description="Track opened, reviewed, merged, and closed pull requests across all repositories."
+        description="Cycle time, merge rate & PR history."
       />
 
       {metrics ? (

@@ -101,8 +101,9 @@ export default function FocusSessionsPage() {
     <div className="w-full space-y-6">
       <ConfettiBurst trigger={confettiTrigger} />
       <PageHeader
+        kicker="Journey"
         title="Focus Sessions"
-        description="Persistent deep-work timer that follows you across pages — and pops out over other websites and desktop apps."
+        description="Persistent deep-work timer with floating overlays."
       />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -123,9 +124,6 @@ export default function FocusSessionsPage() {
               <Stopwatch className="h-5 w-5 text-primary" />
               Focus Timer
             </CardTitle>
-            <CardDescription>
-              Pick a preset or configure custom focus &amp; break minutes
-            </CardDescription>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             {FOCUS_PRESETS.map((preset) => {
