@@ -2,7 +2,7 @@
 
 import { formatDurationSeconds } from '@devtrack/shared-utils';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { FolderSync, Merge, Plus, RotateCcw, Scissors, Trash2 } from 'lucide-react';
+import { FolderSync, HelpCircle, Merge, Plus, RotateCcw, Scissors, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -407,6 +407,31 @@ export function TimeSegmentsEditor({ date }: { date?: string }) {
                               </option>
                             ))}
                           </select>
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="ghost"
+                            aria-label={`Explain classification for ${seg.appName}`}
+                            title="Why was this classified?"
+                            onClick={async () => {
+                              try {
+                                const res = await devtrackService.explainClassification({
+                                  appName: seg.appName,
+                                  domain: seg.domain,
+                                  projectId: seg.projectId ?? null,
+                                });
+                                toast.info(
+                                  `Classified as ${res.classification} (${res.source.replace('_', ' ')})`,
+                                  res.reason,
+                                  6500,
+                                );
+                              } catch {
+                                toast.error('Could not explain classification');
+                              }
+                            }}
+                          >
+                            <HelpCircle className="h-3.5 w-3.5 text-muted-foreground" />
+                          </Button>
                           <Button
                             type="button"
                             size="icon"

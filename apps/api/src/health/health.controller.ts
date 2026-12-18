@@ -1,4 +1,11 @@
-import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Headers,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { timingSafeEqual } from 'crypto';
 import { Public } from '../auth/decorators/public.decorator';
 import { metricsRegistry } from '../common/observability/metrics.registry';
 import { HealthService } from './health.service';
@@ -13,6 +20,9 @@ export class HealthController {
     return this.healthService.getHealth();
   }
 
+  /**
+   * Readiness probe: returns 200 only when MongoDB ping succeeds, else 503.
+   */
   @Public()
   @Get('ready')
   async ready() {
@@ -27,9 +37,28 @@ export class HealthController {
     return { ready: true, ...health };
   }
 
+  /**
+   * Non-PII operational metrics snapshot for monitoring & alerting.
+   * When `METRICS_SECRET` (or `CRON_SYNC_SECRET` in production) is set,
+   * requires a matching timing-safe `X-Metrics-Secret` header.
+   */
   @Public()
   @Get('metrics')
-  async metrics() {
+  async metrics(@Headers('x-metrics-secret') providedSecret?: string) {
+    const expectedSecret =
+      process.env.METRICS_SECRET?.trim() ||
+      (process.env.NODE_ENV === 'production' ? process.env.CRON_SYNC_SECRET?.trim() : '');
+    if (expectedSecret) {
+      if (!providedSecret) {
+        throw new UnauthorizedException('Missing X-Metrics-Secret header');
+      }
+      const a = Buffer.from(expectedSecret, 'utf8');
+      const b = Buffer.from(providedSecret, 'utf8');
+      if (a.length !== b.length || !timingSafeEqual(a, b)) {
+        throw new UnauthorizedException('Invalid X-Metrics-Secret header');
+      }
+    }
+
     const health = await this.healthService.getHealth();
     const mem = process.memoryUsage();
     return {
