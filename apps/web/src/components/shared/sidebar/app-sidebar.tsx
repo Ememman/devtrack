@@ -25,7 +25,7 @@ import {
   Xmark,
 } from '@gravity-ui/icons';
 import { Calendar, Flame } from 'lucide-react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useGitHubSync } from '@/hooks/use-github-sync';
 import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -33,10 +33,8 @@ import { useEffect, useState, type ComponentType, type SVGProps } from 'react';
 import { DevTrackLogo } from '@/components/shared/devtrack-logo';
 import { Button } from '@/components/ui/button';
 import { HoverTooltip } from '@/components/ui/hover-tooltip';
-import { useToast } from '@/providers/toast-provider';
 import { NAVIGATION_GROUPS } from '@/constants/navigation';
 import { cn } from '@/lib/utils';
-import { devtrackService } from '@/services/devtrack.service';
 
 type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -72,25 +70,13 @@ interface AppSidebarProps {
 
 export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProps) {
   const pathname = usePathname();
-  const queryClient = useQueryClient();
+  const { isSyncing, requestSync } = useGitHubSync();
   const [collapsed, setCollapsed] = useState(false);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
     overview: true,
     github: true,
     journey: true,
     wrapped: true,
-  });
-
-  const toast = useToast();
-  const syncMutation = useMutation({
-    mutationFn: () => devtrackService.syncGitHub(),
-    onSuccess: (res) => {
-      void queryClient.invalidateQueries();
-      toast.success('GitHub synced', `${res.recordsProcessed} records processed.`);
-    },
-    onError: (err: Error) => {
-      toast.error('GitHub sync failed', err.message || 'Please reconnect GitHub in Settings.');
-    },
   });
 
   useEffect(() => {
@@ -349,13 +335,16 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
               </Link>
               <button
                 type="button"
-                title="Sync GitHub Now"
-                onClick={() => syncMutation.mutate()}
-                disabled={syncMutation.isPending}
-                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-border bg-elevated text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
+                title={isSyncing ? 'Syncing in progress' : 'Sync GitHub Now'}
+                onClick={requestSync}
+                aria-disabled={isSyncing}
+                className={cn(
+                  'flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-border bg-elevated text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground',
+                  isSyncing && 'cursor-not-allowed opacity-60',
+                )}
               >
                 <ArrowsRotateRight
-                  className={cn('h-4 w-4', syncMutation.isPending && 'animate-spin')}
+                  className={cn('h-4 w-4', isSyncing && 'animate-spin')}
                 />
               </button>
             </div>
@@ -380,17 +369,21 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
                 </Link>
                 <button
                   type="button"
-                  onClick={() => syncMutation.mutate()}
-                  disabled={syncMutation.isPending}
-                  className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-[11px] font-medium text-foreground transition-colors hover:border-primary/50 hover:bg-elevated disabled:opacity-50"
+                  onClick={requestSync}
+                  aria-disabled={isSyncing}
+                  title={isSyncing ? 'Syncing in progress' : 'Sync GitHub'}
+                  className={cn(
+                    'flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-[11px] font-medium text-foreground transition-colors hover:border-primary/50 hover:bg-elevated',
+                    isSyncing && 'cursor-not-allowed opacity-60',
+                  )}
                 >
                   <ArrowsRotateRight
                     className={cn(
                       'h-3.5 w-3.5 text-primary',
-                      syncMutation.isPending && 'animate-spin',
+                      isSyncing && 'animate-spin',
                     )}
                   />
-                  {syncMutation.isPending ? 'Syncing' : 'Sync GH'}
+                  {isSyncing ? 'Syncing' : 'Sync GH'}
                 </button>
               </div>
             </div>

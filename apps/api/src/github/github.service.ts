@@ -381,6 +381,12 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
     });
 
     let recordsProcessed = 0;
+    let latestCommit: {
+      message: string;
+      branch: string;
+      repositoryName: string;
+      committedAt: Date;
+    } | null = null;
 
     try {
       const keyring = this.getEncryptionKeyring();
@@ -675,6 +681,17 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
                 const committedAt = new Date(
                   c.commit.author?.date ?? repo.updated_at,
                 );
+                const commitTitle = (
+                  c.commit.message.split('\n')[0] ?? c.commit.message
+                ).trim();
+                if (!latestCommit || committedAt > latestCommit.committedAt) {
+                  latestCommit = {
+                    message: commitTitle,
+                    branch: repo.default_branch,
+                    repositoryName: repo.full_name,
+                    committedAt,
+                  };
+                }
                 await this.commitModel.updateOne(
                   { userId: userObjId, repositoryId: repoDoc._id, sha: c.sha },
                   {
@@ -683,7 +700,7 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
                       repositoryId: repoDoc._id,
                       repositoryName: repo.full_name,
                       sha: c.sha,
-                      message: c.commit.message.split('\n')[0] ?? c.commit.message,
+                      message: commitTitle,
                       authorName: c.commit.author?.name ?? account.username,
                       authorLogin: c.author?.login ?? account.username,
                       branch: repo.default_branch,
@@ -905,11 +922,44 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
       await syncLog.save();
 
       if (trigger === 'manual') {
+        if (!latestCommit) {
+          const recent = await this.commitModel
+            .findOne({ userId: userObjId })
+            .sort({ committedAt: -1 })
+            .select({ message: 1, branch: 1, repositoryName: 1, committedAt: 1 })
+            .lean()
+            .exec();
+          if (recent?.message) {
+            latestCommit = {
+              message: recent.message,
+              branch: recent.branch ?? '',
+              repositoryName: recent.repositoryName,
+              committedAt: recent.committedAt,
+            };
+          }
+        }
+
+        const codeTerm = (value: string | number) =>
+          `\`${String(value).replace(/`/g, "'").replace(/\s+/g, ' ').trim()}\``;
+        const commitTitle = latestCommit?.message.slice(0, 140) ?? '';
+        const branchName = latestCommit?.branch || 'default';
+        const summary = `Synced ${codeTerm(repos.length)} repositories and ${codeTerm(contributionYears.length)} contribution years (${codeTerm(totalContributionsYear)} contributions in the last year).`;
+        const commitLine = latestCommit
+          ? `Latest commit ${codeTerm(commitTitle)} on ${codeTerm(branchName)} in ${codeTerm(latestCommit.repositoryName)}.`
+          : '';
+
         await this.notificationsService.create(
           userObjId,
           'GitHub Sync Complete',
-          `Synced ${repos.length} repositories and ${contributionYears.length} contribution years (${totalContributionsYear} contributions in the last year).`,
+          commitLine ? `${commitLine} ${summary}` : summary,
           'success',
+          latestCommit
+            ? {
+                branch: branchName,
+                commitTitle,
+                repository: latestCommit.repositoryName,
+              }
+            : undefined,
         );
       }
 
@@ -928,14 +978,20 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
   }
 
   async getSyncStatus(userId: string) {
-    const logs = await this.syncLogModel
-      .find({ userId: new Types.ObjectId(userId), source: 'github' })
-      .sort({ startedAt: -1 })
-      .limit(10)
-      .lean()
-      .exec();
+    const lockKey = `github:sync:${userId}`;
+    const [logs, retryAfterSeconds] = await Promise.all([
+      this.syncLogModel
+        .find({ userId: new Types.ObjectId(userId), source: 'github' })
+        .sort({ startedAt: -1 })
+        .limit(10)
+        .lean()
+        .exec(),
+      this.syncLockService.getLeaseRemainingSeconds(lockKey),
+    ]);
 
     return {
+      inProgress: retryAfterSeconds > 0,
+      retryAfterSeconds,
       latest: logs[0] ?? null,
       history: logs,
     };
