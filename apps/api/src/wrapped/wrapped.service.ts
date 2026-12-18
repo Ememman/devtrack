@@ -33,11 +33,6 @@ import {
   YearlyReportDocument,
 } from '../schemas';
 
-/**
- * Strict allow-list sanitizer for public read-only Wrapped share links.
- * Strips any accidental internal/PII fields and masks private repository names
- * when `maskPrivateRepos` is true.
- */
 export function sanitizeWrappedForPublicShare(
   snapshot: WrappedReportRecord,
   maskPrivateRepos = true,
@@ -150,7 +145,6 @@ export class WrappedService {
       .lean()
       .exec();
 
-    // Preserve locked snapshots unless explicitly forced or missing real repo names / topRepositories
     const existingSnap = existing?.snapshot as unknown as WrappedReportRecord | undefined;
     const needsSchemaUpgrade =
       existingSnap?.developerHighlights?.mostActiveRepository === 'Private Repository' ||
@@ -314,7 +308,6 @@ export class WrappedService {
       throw new BadRequestException('Valid reportId is required');
     }
 
-    // Verify ownership of the report before minting a share token
     await this.getById(userId, opts.reportId);
 
     const days = Math.min(90, Math.max(1, Math.round(Number(opts.expiresInDays ?? 14))));
@@ -505,7 +498,6 @@ export class WrappedService {
         .exec(),
     ]);
 
-    // GitHub metrics
     const repoCommitCounts = new Map<string, number>();
     const activeDaySet = new Set<string>();
     for (const c of commits) {
@@ -516,7 +508,6 @@ export class WrappedService {
       activeDaySet.add(c.committedAt.toISOString().slice(0, 10));
     }
 
-    // Calculate longest streak from activeDaySet
     const sortedDays = Array.from(activeDaySet).sort();
     let longestStreak = 0;
     let currentStreak = 0;
@@ -535,7 +526,6 @@ export class WrappedService {
       (r) => r.repoCreatedAt >= start && r.repoCreatedAt <= end,
     ).length;
 
-    // Desktop metrics
     let prodSec = 0;
     let distSec = 0;
     let neutSec = 0;
@@ -578,7 +568,6 @@ export class WrappedService {
       return best;
     };
 
-    // Include real repository names (public and private) for the authenticated owner's Wrapped
     const repoVisibilityMap = new Map<string, 'public' | 'private'>(
       repos.map((r) => [r.fullName, r.visibility === 'private' ? 'private' : 'public']),
     );
@@ -623,7 +612,6 @@ export class WrappedService {
       (p) => p.status === 'completed' && p.updatedAt >= start && p.updatedAt <= end,
     ).length;
 
-    // Build honest, evidence-backed chronological timeline milestones
     const milestones: Array<{ title: string; date: string; source: string }> = [];
     if (commits[0]) {
       milestones.push({
@@ -633,7 +621,6 @@ export class WrappedService {
       });
     }
 
-    // Peak commit day
     const dayCommitCounts = new Map<string, number>();
     for (const c of commits) {
       const dayKey = c.committedAt.toISOString().slice(0, 10);
@@ -696,7 +683,6 @@ export class WrappedService {
 
     milestones.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
-    // Build real data-driven Insights distinguishing verified stats, trends, and recommendations
     const insights: InsightItem[] = [];
     if (commits.length > 0) {
       insights.push({

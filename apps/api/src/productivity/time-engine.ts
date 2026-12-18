@@ -27,17 +27,7 @@ export interface ResolvedSegment extends TimeSegmentLike {
   durationSeconds: number;
 }
 
-/**
- * Deterministic overlap precedence for foreground segments:
- *   40: Manual entry (`isManual: true`) — explicit user correction always wins
- *   30: Browser extension domain (`source === 'browser' && domain`) — beats generic browser executable
- *   20: Active desktop foreground (`source === 'desktop' && !isIdle`)
- *   10: Idle (`isIdle || classification === 'idle'`)
- *
- * Tie-breakers (e.g. simultaneous multi-device active segments):
- *   1. Most recently started segment (`startedAt` desc)
- *   2. Lexicographically smallest `segmentId` (fully deterministic)
- */
+
 export function getSegmentPriority(seg: TimeSegmentLike): number {
   if (seg.isManual) return 40;
   if (seg.isIdle || seg.classification === 'idle') return 10;
@@ -65,10 +55,7 @@ function resolveIntervalMs(seg: TimeSegmentLike): { s: number; e: number } | nul
   return { s, e };
 }
 
-/**
- * Clips segments to [rangeStart, rangeEnd] (exclusive of zero-length results).
- * Handles midnight-spanning and multi-day segments accurately without dropping or over-counting.
- */
+
 export function clipSegmentsToBounds<T extends TimeSegmentLike>(
   segments: T[],
   rangeStart: Date,
@@ -94,13 +81,7 @@ export function clipSegmentsToBounds<T extends TimeSegmentLike>(
   return clipped;
 }
 
-/**
- * Resolves all overlapping foreground intervals via an exact sweep-line partition.
- * - Background audio segments (`isBackgroundAudio: true`) are returned untouched in `background`.
- * - Foreground segments are partitioned into strictly non-overlapping intervals where the
- *   highest-precedence segment owns each sub-interval.
- * - Adjacent sub-intervals owned by the exact same segment are coalesced.
- */
+
 export function resolveForegroundOverlaps<T extends TimeSegmentLike>(
   segments: T[],
 ): {
@@ -185,10 +166,6 @@ export function resolveForegroundOverlaps<T extends TimeSegmentLike>(
   };
 }
 
-/**
- * Splits a single segment across local civil midnight boundaries in `timeZone`
- * (including 23h/25h DST days and 30/45-minute offset zones).
- */
 export function splitSegmentByLocalDay<T extends TimeSegmentLike>(
   seg: T,
   timeZone: string,
@@ -231,13 +208,9 @@ export function splitSegmentByLocalDay<T extends TimeSegmentLike>(
 }
 
 export interface FocusScoreV1Input {
-  /** Tracked-only productive seconds (manual entries are excluded from Focus Score) */
   trackedProductiveSeconds: number;
-  /** Tracked-only active foreground seconds (productive + distracting + neutral + unclassified) */
   trackedActiveSeconds: number;
-  /** Count of contiguous tracked productive blocks >= 25 minutes */
   deepWorkBlocksCount: number;
-  /** Count of foreground app/domain switches among tracked segments */
   contextSwitches: number;
 }
 
@@ -253,10 +226,6 @@ export interface FocusScoreV1Result {
   };
 }
 
-/**
- * Explicit, versioned Focus Score v1 formula.
- * Manual time entries MUST be excluded from inputs so Focus Score reflects real measured focus.
- */
 export function computeFocusScoreV1(input: FocusScoreV1Input): FocusScoreV1Result {
   const active = Math.max(0, input.trackedActiveSeconds);
   const productive = Math.max(0, Math.min(active, input.trackedProductiveSeconds));

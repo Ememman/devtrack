@@ -2,7 +2,6 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
 import { User } from './user.schema';
 
-// --- focusSessions ---
 export type FocusSessionDocument = HydratedDocument<FocusSession>;
 
 @Schema({ collection: 'focusSessions', timestamps: true })
@@ -54,7 +53,6 @@ export const FocusSessionSchema = SchemaFactory.createForClass(FocusSession);
 FocusSessionSchema.index({ userId: 1, startedAt: -1 });
 FocusSessionSchema.index({ userId: 1, status: 1, startedAt: -1 });
 
-// --- productivityreports ---
 export type ProductivityReportDocument = HydratedDocument<ProductivityReport>;
 
 @Schema({ collection: 'productivityreports', timestamps: true })
@@ -71,11 +69,9 @@ export class ProductivityReport {
   @Prop({ default: 0 })
   productiveSeconds!: number;
 
-  /** Tracked-only productive seconds (excludes manual entries) */
   @Prop({ default: 0 })
   trackedProductiveSeconds!: number;
 
-  /** Manual-entry productive seconds (stored separately from tracked time) */
   @Prop({ default: 0 })
   manualProductiveSeconds!: number;
 
@@ -94,7 +90,6 @@ export class ProductivityReport {
 export const ProductivityReportSchema = SchemaFactory.createForClass(ProductivityReport);
 ProductivityReportSchema.index({ userId: 1, period: 1, dateKey: 1 }, { unique: true });
 
-// --- distractionsessions ---
 export type DistractionSessionDocument = HydratedDocument<DistractionSession>;
 
 @Schema({ collection: 'distractionsessions', timestamps: true })
@@ -120,7 +115,6 @@ export class DistractionSession {
 export const DistractionSessionSchema = SchemaFactory.createForClass(DistractionSession);
 DistractionSessionSchema.index({ userId: 1, startedAt: -1 });
 
-// --- dailyproductivityrollups (compacted daily aggregates preserved after raw segment retention) ---
 export type DailyProductivityRollupDocument = HydratedDocument<DailyProductivityRollup>;
 
 @Schema({ collection: 'dailyproductivityrollups', timestamps: true })
@@ -128,7 +122,6 @@ export class DailyProductivityRollup {
   @Prop({ type: Types.ObjectId, ref: User.name, required: true, index: true })
   userId!: Types.ObjectId;
 
-  /** Local YYYY-MM-DD in the user's timezone */
   @Prop({ required: true })
   dateKey!: string;
 
@@ -138,11 +131,9 @@ export class DailyProductivityRollup {
   @Prop({ default: 0 })
   productiveSeconds!: number;
 
-  /** Tracked-only productive seconds (excludes manual entries) */
   @Prop({ default: 0 })
   trackedProductiveSeconds!: number;
 
-  /** Manual-entry productive seconds (stored separately from tracked time) */
   @Prop({ default: 0 })
   manualProductiveSeconds!: number;
 
@@ -184,11 +175,9 @@ export class DailyProductivityRollup {
   @Prop({ type: Date, default: null })
   compactedAt!: Date | null;
 
-  /** True when this rollup contains compacted historical totals whose raw segments were deleted */
   @Prop({ default: true })
   compactedFromRaw!: boolean;
 
-  /** Marked true whenever underlying segments or timezone/weekStartsOn preferences change */
   @Prop({ default: false })
   stale!: boolean;
 }

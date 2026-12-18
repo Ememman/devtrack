@@ -142,7 +142,6 @@ export const devtrackService = {
     return apiRequest<PaginatedResult<PullRequestRecord>>(`/pull-requests${suffix}`);
   },
 
-  // Desktop & Schedules & Classifications
   getDesktopStatus: () =>
     apiRequest<{
       status: TrackingStatus;
@@ -248,7 +247,6 @@ export const devtrackService = {
       };
     }>(`/github/engineering-metrics?days=${days}`),
 
-  // Productivity & Timeline & Focus
   getProductivity: (period: 'daily' | 'weekly' | 'monthly', date?: string) =>
     apiRequest<ProductivitySummary>(
       `/productivity/${period}${date ? `?date=${date}` : ''}`,
@@ -311,7 +309,6 @@ export const devtrackService = {
       body,
     }),
 
-  // Developer Journey
   listProjects: () => apiRequest<ProjectRecord[]>('/projects'),
   createProject: (body: {
     name: string;
@@ -366,7 +363,6 @@ export const devtrackService = {
 
   listAchievements: () => apiRequest<AchievementRecord[]>('/achievements'),
 
-  // Wrapped & Insights & Settings
   getMonthlyWrapped: (year: number, month: number, refresh = false) =>
     apiRequest<WrappedReportRecord>(
       `/wrapped/monthly?year=${year}&month=${month}&refresh=${refresh}`,

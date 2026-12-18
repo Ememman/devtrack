@@ -4,10 +4,6 @@ import { randomUUID } from 'crypto';
 import { Model } from 'mongoose';
 import { SyncLock, SyncLockDocument } from '../schemas/sync-lock.schema';
 
-/**
- * Future-ready scheduler/lock abstraction so BullMQ/Redis can be swapped in
- * without changing GitHubService or cron callers.
- */
 export interface DistributedLockPort {
   acquireLease(lockKey: string, ttlMs: number): Promise<string | null>;
   renewLease(lockKey: string, ownerId: string, ttlMs: number): Promise<boolean>;
@@ -21,10 +17,6 @@ export class SyncLockService implements DistributedLockPort {
     private readonly lockModel: Model<SyncLockDocument>,
   ) {}
 
-  /**
-   * Atomically acquires a lease for `lockKey` if no active (unexpired) lease exists.
-   * Returns a unique `ownerId` on success, or `null` if another instance holds the lease.
-   */
   async acquireLease(lockKey: string, ttlMs = 10 * 60_000): Promise<string | null> {
     const ownerId = randomUUID();
     const now = new Date();
@@ -44,7 +36,6 @@ export class SyncLockService implements DistributedLockPort {
 
       return doc && doc.ownerId === ownerId ? ownerId : null;
     } catch (err) {
-      // E11000 duplicate key means an active unexpired lease is held by another worker
       if ((err as { code?: number })?.code === 11000) {
         return null;
       }

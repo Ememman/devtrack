@@ -67,7 +67,6 @@ function encryptString(plain: string): { enc?: string; plain?: string } {
   if (safeStorage.isEncryptionAvailable()) {
     return { enc: `dpapi:${safeStorage.encryptString(plain).toString('base64')}` };
   }
-  // Never persist secrets in plaintext even when OS DPAPI/keyring is unavailable
   return { enc: encryptFallbackAesGcm(plain) };
 }
 
@@ -103,7 +102,6 @@ export function loadCompanionConfig(): StoredCompanionConfig {
     parsed = null;
   }
 
-  // Support migrating legacy plaintext config seamlessly into DPAPI/safeStorage
   const legacyDeviceToken =
     (parsed as unknown as { deviceToken?: string } | null)?.deviceToken ?? '';
 

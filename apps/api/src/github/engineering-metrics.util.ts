@@ -21,11 +21,11 @@ export interface EngineeringMetricsResult {
   avgOpenWipAgeHours: number | null;
   oldestOpenWipAgeHours: number | null;
   commitSizeDistribution: {
-    xs: number; // <= 10 lines
-    s: number; // 11..50
-    m: number; // 51..200
-    l: number; // 201..500
-    xl: number; // > 500
+    xs: number; 
+    s: number; 
+    m: number; 
+    l: number; 
+    xl: number; 
     unknown: number;
   };
 }

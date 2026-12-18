@@ -3,11 +3,11 @@
 import { useReportWebVitals } from 'next/web-vitals';
 
 export const WEB_VITALS_BUDGETS = {
-  LCP: 2500, // Largest Contentful Paint (ms)
-  INP: 200, // Interaction to Next Paint (ms)
-  CLS: 0.1, // Cumulative Layout Shift (unitless)
-  FCP: 1800, // First Contentful Paint (ms)
-  TTFB: 800, // Time to First Byte (ms)
+  LCP: 2500, 
+  INP: 200, 
+  CLS: 0.1, 
+  FCP: 1800, 
+  TTFB: 800, 
 } as const;
 
 type BudgetKey = keyof typeof WEB_VITALS_BUDGETS;

@@ -20,11 +20,6 @@ function parseSentryDsn(dsn: string): ParsedDsn | null {
   }
 }
 
-/**
- * Lightweight, zero-dependency Sentry Envelope reporter for unhandled 5xx errors.
- * Free-tier friendly: no-op unless `SENTRY_DSN` is explicitly configured.
- * Never transmits request bodies, auth headers, or window titles.
- */
 export async function captureExceptionToSentry(
   error: unknown,
   context: { requestId?: string; method?: string; path?: string; statusCode?: number },

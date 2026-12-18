@@ -48,7 +48,6 @@ export function useGitHubSync() {
   const serverSyncing = isServerSyncActive(statusQuery.data);
   const isSyncing = Boolean(inflightQuery.data) || serverSyncing;
 
-  // When a background server sync transitions from active -> finished, refresh dashboard & notifications
   useEffect(() => {
     if (wasSyncingRef.current && !serverSyncing) {
       void queryClient.invalidateQueries({ queryKey: ['notifications'] });

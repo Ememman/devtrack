@@ -1,10 +1,6 @@
 import type { ApiErrorResponse, ApiResponse, AuthResponse } from '@devtrack/shared-types';
 import { authStorage } from '@/store/auth-storage';
 
-/**
- * Same-origin proxy path handled by Next.js rewrites -> NestJS API.
- * Keeps HttpOnly refresh cookies and CSRF cookies strictly same-site across Vercel + Render.
- */
 const API_BASE_URL = '/api/v1';
 
 export class ApiClientError extends Error {

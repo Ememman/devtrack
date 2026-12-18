@@ -21,7 +21,6 @@ const SHORT_MONTHS = [
   'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
 ];
 
-/** Official GitHub contribution graph 5-tier color scale (Dark & Light) */
 const GITHUB_DARK_COLORS = ['#161b22', '#0e4429', '#006d32', '#26a641', '#39d353'];
 const GITHUB_LIGHT_COLORS = ['#ebedf0', '#9be9a8', '#40c463', '#30a14e', '#216e39'];
 
@@ -90,11 +89,9 @@ export function ActivityHeatmap({
       rangeEnd = dec31 > today ? new Date(today) : dec31;
     }
 
-    // Align to Sunday start so rows strictly match Sun..Sat
     const start = new Date(rangeStart);
     start.setDate(rangeStart.getDate() - rangeStart.getDay());
 
-    // Compute fallback quartile max when GitHub GraphQL levels aren't yet synced
     const fallbackCounts = Object.values(data).filter((n) => n > 0);
     const maxFallback = Math.max(1, ...fallbackCounts);
 
@@ -200,7 +197,6 @@ export function ActivityHeatmap({
 
   return (
     <div className="space-y-3">
-      {/* Top Bar: Total count + Joined Date + Year Jumper */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-muted-foreground">
@@ -238,7 +234,6 @@ export function ActivityHeatmap({
         </div>
       </div>
 
-      {/* Hover Pill Bar (fixed height so grid never shifts, matching crisp pill tooltip aesthetic) */}
       <div className="flex h-7 items-center justify-between text-xs">
         <AnimatePresence mode="wait">
           {hoveredCell ? (
@@ -269,10 +264,8 @@ export function ActivityHeatmap({
         </AnimatePresence>
       </div>
 
-      {/* Contribution Grid */}
       <div className="overflow-x-auto pb-1">
         <div className="inline-flex flex-col gap-1">
-          {/* Month labels row */}
           <div className="flex items-center pl-7">
             <div className="flex gap-1">
               {weeks.map((_, wIdx) => (
@@ -286,7 +279,6 @@ export function ActivityHeatmap({
             </div>
           </div>
 
-          {/* Weekday labels + 7-row contribution grid */}
           <div className="flex gap-1.5">
             <div className="grid w-5 grid-rows-7 gap-1 text-right text-[9px] leading-3 text-muted-foreground">
               <span />
@@ -334,7 +326,6 @@ export function ActivityHeatmap({
         </div>
       </div>
 
-      {/* Official GitHub Legend */}
       <div className="flex items-center justify-end gap-1.5 text-[11px] text-muted-foreground">
         <span>Less</span>
         {palette.map((hex, idx) => (
@@ -347,7 +338,6 @@ export function ActivityHeatmap({
         <span>More</span>
       </div>
 
-      {/* Click-to-Inspect Day Contribution Drawer (Public details + Locked Private key) */}
       <AnimatePresence>
         {selectedDate ? (
           <motion.div
@@ -394,7 +384,6 @@ export function ActivityHeatmap({
               </p>
             ) : (
               <div className="space-y-2.5 text-xs">
-                {/* Public Activities */}
                 {dayDetail.publicActivities.map((act) => (
                   <div
                     key={act.id}
@@ -429,7 +418,6 @@ export function ActivityHeatmap({
                   </div>
                 ))}
 
-                {/* Private Activities — Locked Key Privacy Mask */}
                 {dayDetail.privateCount > 0 ? (
                   <div className="flex items-center justify-between gap-3 rounded-lg border border-[color:var(--warning)]/35 bg-[color:var(--warning)]/10 px-3 py-2.5">
                     <div className="flex items-center gap-2.5">

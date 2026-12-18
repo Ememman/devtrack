@@ -54,14 +54,6 @@ export const RULE_PACKS: Record<
   ],
 };
 
-/**
- * Deterministic classification with human-readable `"why was this classified"` trace:
- *   1. OS Idle -> `idle`
- *   2. Background audio -> `neutral`
- *   3. Per-project override (`rule.projectId === input.projectId`)
- *   4. Global rule (`!rule.projectId`)
- *   5. Default fallback -> `unclassified`
- */
 export function classifyWithExplanation(
   input: {
     appName?: string;

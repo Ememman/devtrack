@@ -49,7 +49,6 @@ const PASSWORD_RESET_TTL_MS = 30 * 60 * 1000;
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
-  /** Short-lived (60s), single-use OAuth exchange codes so JWTs never appear in URLs */
   private readonly oauthExchangeCodes = new Map<
     string,
     { auth: AuthResponse; expiresAt: number }
@@ -105,7 +104,6 @@ export class AuthService {
       throw new UnauthorizedException('Invalid email or password');
     }
 
-    // Account lockout check
     if (user.lockoutUntil && user.lockoutUntil.getTime() > Date.now()) {
       const remainingMin = Math.max(
         1,
@@ -129,7 +127,6 @@ export class AuthService {
       throw new UnauthorizedException('Invalid email or password');
     }
 
-    // TOTP 2FA verification when enabled
     if (user.totpEnabled && user.totpSecretEnc) {
       const code = dto.totpCode?.trim();
       if (!code) {
@@ -141,7 +138,6 @@ export class AuthService {
       }
     }
 
-    // Reset lockout counters and transparently rehash legacy bcrypt hashes to scrypt
     const securityUpdates: Record<string, unknown> = {
       failedLoginAttempts: 0,
       lockoutUntil: null,
@@ -186,7 +182,6 @@ export class AuthService {
     const tokenHash = this.hashToken(refreshToken);
     const userObjId = new Types.ObjectId(payload.sub);
 
-    // Look up session regardless of revocation status so we can detect refresh-token reuse
     const matchedSession = await this.sessionModel
       .findOne({
         userId: userObjId,
@@ -198,9 +193,6 @@ export class AuthService {
       throw new UnauthorizedException('Session has been revoked or expired');
     }
 
-    // Refresh-token reuse detection with a 10s multi-tab rotation grace window:
-    // - Replayed within 10s of rotation -> concurrent tab race; reject 401 without nuking family
-    // - Replayed after 10s -> true token theft/reuse; revoke entire session family!
     if (matchedSession.revokedAt) {
       const revokedAgoMs = Date.now() - matchedSession.revokedAt.getTime();
       if (revokedAgoMs >= 0 && revokedAgoMs < 10_000) {
@@ -238,7 +230,6 @@ export class AuthService {
       throw new UnauthorizedException('Account is inactive or no longer exists');
     }
 
-    // Rotate refresh token within the same familyId
     matchedSession.revokedAt = new Date();
     matchedSession.lastUsedAt = new Date();
     await matchedSession.save();
@@ -286,7 +277,6 @@ export class AuthService {
   createOAuthExchangeCode(auth: AuthResponse): string {
     const code = randomBytes(32).toString('hex');
     const now = Date.now();
-    // Prune expired codes
     for (const [k, v] of this.oauthExchangeCodes.entries()) {
       if (v.expiresAt <= now) this.oauthExchangeCodes.delete(k);
     }
@@ -495,7 +485,6 @@ export class AuthService {
       avatarUrl: ghUser.avatar_url,
     });
 
-    // Automatically store encrypted GitHub token so 24/7 GitHub sync works immediately!
     if (this.githubAccountModel) {
       const keyring = this.getEncryptionKeyring();
       await this.githubAccountModel.findOneAndUpdate(
@@ -521,7 +510,6 @@ export class AuthService {
     return { user: this.usersService.toUserProfile(user), tokens };
   }
 
-  // --- Email Verification ---
   async requestEmailVerification(userId: string): Promise<{ sent: true; devToken?: string }> {
     const user = await this.usersService.findById(userId);
     if (!user) throw new UnauthorizedException('User not found');
@@ -552,10 +540,8 @@ export class AuthService {
     return { verified: true };
   }
 
-  // --- Password Reset ---
   async requestPasswordReset(email: string): Promise<{ sent: true; devToken?: string }> {
     const user = await this.usersService.findByEmailWithPassword(email);
-    // Always return generic success to prevent email enumeration
     if (!user || !user.isActive) {
       return { sent: true };
     }
@@ -588,7 +574,6 @@ export class AuthService {
       { passwordResetTokenHash: 1, passwordResetExpiresAt: 1 },
     );
 
-    // Revoke all active sessions after password reset
     await this.sessionModel
       .updateMany({ userId: user._id, revokedAt: null }, { $set: { revokedAt: new Date() } })
       .exec();
@@ -596,7 +581,6 @@ export class AuthService {
     return { reset: true };
   }
 
-  // --- TOTP 2FA ---
   private getEncryptionKeyring() {
     const activeKey =
       this.configService.get<string>('ENCRYPTION_KEY') ??
@@ -696,7 +680,6 @@ export class AuthService {
     const matchIdx = hashes.findIndex((h) => h === candidateHash);
     if (matchIdx === -1) return false;
 
-    // Single-use recovery code: consume it immediately
     const remaining = hashes.filter((_, idx) => idx !== matchIdx);
     await this.usersService.updateSecurityFields(user._id, {
       totpRecoveryCodeHashes: remaining,
@@ -704,7 +687,6 @@ export class AuthService {
     return true;
   }
 
-  // --- Active Sessions Management ---
   async listActiveSessions(
     userId: string,
     currentRefreshToken?: string,
@@ -827,10 +809,6 @@ export class AuthService {
     };
   }
 
-  /**
-   * Step-up re-authentication helper for high-risk actions (disabling 2FA,
-   * creating/revoking PATs, changing email/password, account deletion, unlinking OAuth).
-   */
   async verifyStepUp(
     userId: string,
     proof: { currentPassword?: string; totpCode?: string },

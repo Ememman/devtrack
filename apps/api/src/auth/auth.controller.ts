@@ -111,7 +111,6 @@ export class AuthController {
       maxAge,
     });
 
-    // Double-submit CSRF cookie (readable by same-origin JS, echoed in X-CSRF-Token)
     res.cookie(CSRF_TOKEN_COOKIE, generateCsrfToken(), {
       httpOnly: false,
       sameSite: 'lax',
@@ -254,7 +253,6 @@ export class AuthController {
     return this.authService.getCurrentProfile(currentUser.userId);
   }
 
-  // --- Email Verification ---
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('verify-email/request')
   @HttpCode(HttpStatus.OK)
@@ -270,7 +268,6 @@ export class AuthController {
     return this.authService.confirmEmailVerification(dto.token);
   }
 
-  // --- Password Reset ---
   @Public()
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('password-reset/request')
@@ -287,7 +284,6 @@ export class AuthController {
     return this.authService.confirmPasswordReset(dto.token, dto.newPassword);
   }
 
-  // --- TOTP 2FA ---
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('2fa/setup')
   @HttpCode(HttpStatus.OK)
@@ -331,7 +327,6 @@ export class AuthController {
     return res;
   }
 
-  // --- Active Sessions Management ---
   @Get('sessions')
   listSessions(@CurrentUser() currentUser: AuthenticatedUser, @Req() req: Request) {
     const cookies = (req.cookies ?? {}) as Record<string, string | undefined>;
@@ -424,7 +419,6 @@ export class AuthController {
     return result;
   }
 
-  // --- Google OAuth 2.0 (CSRF state protected + one-time exchange code) ---
   @Public()
   @Get('google')
   googleLogin(@Res() res: Response) {
@@ -482,7 +476,6 @@ export class AuthController {
     }
   }
 
-  // --- GitHub OAuth 2.0 (CSRF state protected + one-time exchange code) ---
   @Public()
   @Get('github')
   githubLogin(@Res() res: Response) {

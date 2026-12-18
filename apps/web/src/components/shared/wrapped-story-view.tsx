@@ -262,7 +262,6 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
               {user ? (
                 <div className="flex items-center gap-3 rounded-2xl border border-white/15 bg-white/5 px-4 py-3 backdrop-blur-sm">
                   <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full border-2 border-[#FF7133] shadow-lg shadow-[#FF7133]/25">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={avatarUrl}
                       alt={user.name}
@@ -622,7 +621,6 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
             className="relative overflow-hidden rounded-2xl border border-white/15 bg-black/35 p-6 text-center backdrop-blur-md"
           >
             <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-2 border-[#FF7133] bg-black/40 p-1 shadow-xl shadow-[#FF7133]/30">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={avatarUrl}
                 alt={user?.name ?? 'Developer avatar'}
@@ -760,7 +758,6 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
         />
 
         <CardContent className="relative z-10 space-y-6 p-5 sm:p-8">
-          {/* Segmented story progress bars */}
           <div className="flex items-center gap-1.5" role="tablist" aria-label="Wrapped slides">
             {slides.map((s, idx) => {
               const fill = idx < slide ? 100 : idx === slide ? progress : 0;
@@ -783,7 +780,6 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
             })}
           </div>
 
-          {/* Animated Slide */}
           <AnimatePresence mode="wait" custom={direction}>
             <motion.div
               key={current.id}
@@ -826,7 +822,6 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
             </motion.div>
           </AnimatePresence>
 
-          {/* Bottom Controls */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
             <div className="flex items-center gap-2">
               <Button
@@ -947,7 +942,6 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
         </CardContent>
       </Card>
 
-      {/* Summary Strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <SummaryTile label="Persona" value={archetype.title} sub={report.label} />
         <SummaryTile
@@ -967,7 +961,6 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
         />
       </div>
 
-      {/* Persistent Journey Timeline Card below the deck */}
       {report.milestones.length > 0 ? (
         <Card>
           <CardHeader className="pb-3">

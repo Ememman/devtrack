@@ -59,15 +59,6 @@ export function computeJitteredBackoffMs(attempt: number, baseMs = 500, capMs = 
   return Math.round(exp * jitter);
 }
 
-/**
- * Resilient GitHub REST request helper handling:
- * - Per-user request budget
- * - Conditional ETag (`If-None-Match` -> `304 Not Modified`)
- * - 401 token invalid/revoked detection (`GitHubTokenInvalidError`)
- * - Primary rate limits (`403` + `x-ratelimit-remaining: 0`)
- * - Secondary rate limits (`403` + `Retry-After` or secondary message) & `429`
- * - Transient 502/503/504 retries with capped jittered backoff
- */
 export async function githubRequestWithRetry<T>(
   path: string,
   options: GitHubRequestOptions,
@@ -113,7 +104,6 @@ export async function githubRequestWithRetry<T>(
       );
     }
 
-    // Primary rate limit (quota = 0)
     if (res.status === 403 && remRaw === '0') {
       const resetEpoch = Number(res.headers.get('x-ratelimit-reset') ?? '0');
       const waitMs = Math.max(1000, resetEpoch * 1000 - Date.now());
@@ -124,7 +114,6 @@ export async function githubRequestWithRetry<T>(
       );
     }
 
-    // Secondary rate limit (429 or 403 with Retry-After / secondary message)
     if (res.status === 429 || res.status === 403) {
       const retryAfterMs = parseRetryAfterMs(res.headers.get('retry-after'));
       const text = await res.text().catch(() => '');
@@ -149,7 +138,6 @@ export async function githubRequestWithRetry<T>(
       throw new Error(`GitHub API error (${res.status}): ${text.slice(0, 200)}`);
     }
 
-    // Transient 5xx from GitHub
     if (res.status === 502 || res.status === 503 || res.status === 504) {
       if (attempt < maxRetries) {
         await sleep(computeJitteredBackoffMs(attempt));

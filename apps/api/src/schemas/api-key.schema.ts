@@ -13,11 +13,9 @@ export class ApiKey {
   @Prop({ required: true, trim: true })
   name!: string;
 
-  /** First 12 chars of raw key for UI identification only */
   @Prop({ required: true })
   prefix!: string;
 
-  /** SHA-256 hex digest of the raw API key */
   @Prop({ required: true, unique: true, select: false })
   keyHash!: string;
 

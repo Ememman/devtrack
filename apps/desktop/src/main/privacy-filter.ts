@@ -1,11 +1,7 @@
 export interface PrivacyFilterConfig {
-  /** Executable names (lowercase) that are never tracked at all */
   blockedExecutables: string[];
-  /** Executable names (lowercase) whose window titles are always stripped (duration/app still tracked) */
   neverRecordTitleExecutables: string[];
-  /** Custom regex strings applied to window titles to redact sensitive substrings */
   titleRedactionPatterns: string[];
-  /** Block segments whose title matches sensitive banking/auth/incognito keywords */
   blockSensitiveKeywords: boolean;
 }
 
@@ -75,7 +71,6 @@ export function applyPrivacyFilter(
     return { blocked: true, reason: 'sensitive_keyword' };
   }
 
-  // Strip title completely for messaging / email / private apps
   if (config.neverRecordTitleExecutables.some((n) => n.toLowerCase() === exe)) {
     return {
       blocked: false,
@@ -86,7 +81,6 @@ export function applyPrivacyFilter(
     };
   }
 
-  // Apply custom regex redaction rules
   let sanitizedTitle = rawTitle;
   if (sanitizedTitle && config.titleRedactionPatterns.length > 0) {
     for (const pattern of config.titleRedactionPatterns) {

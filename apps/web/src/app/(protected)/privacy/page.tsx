@@ -141,7 +141,6 @@ export default function PrivacyCenterPage() {
         description="Complete transparency over what DevTrack collects, local on-device redaction protections, and full data control."
       />
 
-      {/* What is vs is never collected */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card className="border-[color:var(--success)]/30">
           <CardHeader>
@@ -184,7 +183,6 @@ export default function PrivacyCenterPage() {
         </Card>
       </div>
 
-      {/* Built-in On-Device Protections */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
@@ -228,7 +226,6 @@ export default function PrivacyCenterPage() {
         </CardContent>
       </Card>
 
-      {/* Tracking Consent & Per-Feature Opt-Ins */}
       <Card>
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -317,7 +314,6 @@ export default function PrivacyCenterPage() {
         </CardContent>
       </Card>
 
-      {/* Retention & Compaction Dry-Run Preview */}
       <Card>
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -394,7 +390,6 @@ export default function PrivacyCenterPage() {
         ) : null}
       </Card>
 
-      {/* Data Export & Permanent Account Deletion */}
       <Card className="border-[color:var(--danger)]/35">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base text-[color:var(--danger)]">

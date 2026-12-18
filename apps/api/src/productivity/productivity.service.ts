@@ -105,7 +105,6 @@ export class ProductivityService {
         .exec(),
     ]);
 
-    // Clip midnight-spanning segments to [start, end] and deterministically resolve foreground overlaps
     const clippedSegments = clipSegmentsToBounds(rawSegments, start, end);
     const { foreground: resolvedFg, background: resolvedBg } =
       resolveForegroundOverlaps(clippedSegments);
@@ -194,7 +193,6 @@ export class ProductivityService {
       prevForeground = seg as unknown as ActivitySegmentDocument;
     }
 
-    // Merge compacted daily rollups for historical days whose raw segments were pruned
     for (const r of rollups) {
       productiveSeconds += r.productiveSeconds ?? 0;
       distractingSeconds += r.distractingSeconds ?? 0;
@@ -363,7 +361,6 @@ export class ProductivityService {
     const userObjId = new Types.ObjectId(userId);
     const dateFilter: Record<string, Date> = {};
     if (dateStr) {
-      // Treat YYYY-MM-DD in Asia/Manila (+08:00) so selected local date matches user expectations
       const start = new Date(`${dateStr}T00:00:00.000+08:00`);
       const end = new Date(`${dateStr}T23:59:59.999+08:00`);
       dateFilter.$gte = start;
@@ -488,7 +485,6 @@ export class ProductivityService {
     };
   }
 
-  // --- Focus Sessions ---
   async createFocusSession(
     userId: string,
     dto: { title: string; projectId?: string; targetMinutes?: number; breakMinutes?: number },
@@ -575,12 +571,6 @@ export class ProductivityService {
     };
   }
 
-  /**
-   * Computes high-signal productivity insights over the trailing 7 days vs prior 7 days:
-   * Focus Score (0-100), deep-work blocks (>=25m), context switches, productive streak,
-   * 24h best-hours heatmap in user's local timezone, week-over-week delta, and a
-   * privacy-safe weekly digest generated strictly from aggregated totals.
-   */
   async getProductivityInsights(userId: string, now: Date = new Date()) {
     const userObjId = new Types.ObjectId(userId);
     const prefs = await this.preferenceModel.findOne({ userId: userObjId }).lean().exec();
@@ -643,7 +633,6 @@ export class ProductivityService {
       const zoned = getZonedParts(new Date(seg.startedAt), timezone);
       const dayKey = formatDateKeyInTimeZone(new Date(seg.startedAt), timezone);
 
-      // Manual entries are tracked separately and excluded from Focus Score & streaks
       if (seg.isManual) {
         if (seg.classification === 'productive') {
           manualProductiveSec += dur;
@@ -684,7 +673,6 @@ export class ProductivityService {
       }
     }
 
-    // Productive streak: consecutive local days with >=30m TRACKED productive time
     let currentStreakDays = 0;
     for (let i = 0; i < 7; i++) {
       const checkDate = new Date(now.getTime() - i * 86_400_000);

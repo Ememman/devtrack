@@ -1,7 +1,3 @@
-/**
- * Lightweight in-process operational metrics registry (free-tier friendly, zero external daemon).
- * Exposed via `GET /api/v1/health/metrics` for UptimeRobot / BetterStack / Prometheus scraping.
- */
 class MetricsRegistry {
   httpRequestsTotal = 0;
   httpErrors5xxTotal = 0;

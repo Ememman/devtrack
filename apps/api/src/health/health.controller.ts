@@ -13,9 +13,6 @@ export class HealthController {
     return this.healthService.getHealth();
   }
 
-  /**
-   * Readiness probe: returns 200 only when MongoDB ping succeeds, else 503.
-   */
   @Public()
   @Get('ready')
   async ready() {
@@ -30,9 +27,6 @@ export class HealthController {
     return { ready: true, ...health };
   }
 
-  /**
-   * Non-PII operational metrics snapshot for monitoring & alerting.
-   */
   @Public()
   @Get('metrics')
   async metrics() {

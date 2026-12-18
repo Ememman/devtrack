@@ -14,11 +14,6 @@ const DAY_NAMES: DayOfWeek[] = [
   'saturday',
 ];
 
-/**
- * Default DevTrack desktop monitoring schedule (Philippine Standard Time).
- * Applies ONLY to desktop and browser activity tracking.
- * GitHub activity tracking always operates 24/7 independently.
- */
 export const DEFAULT_WORKING_SCHEDULE: WorkingScheduleConfig = {
   timezone: DEFAULT_TIMEZONE,
   idleThresholdMinutes: DEFAULT_IDLE_THRESHOLD_MINUTES,
@@ -43,10 +38,6 @@ function parseHmToMinutes(hm: string | null): number | null {
   return h * 60 + m;
 }
 
-/**
- * DST-safe check of whether `now` falls inside the user's configured desktop
- * working schedule in `schedule.timezone`.
- */
 export function isWithinScheduleInTimeZone(
   schedule: WorkingScheduleConfig,
   now: Date = new Date(),
@@ -65,6 +56,5 @@ export function isWithinScheduleInTimeZone(
   if (startMin <= endMin) {
     return currentMin >= startMin && currentMin < endMin;
   }
-  // Overnight window (e.g. 22:00 -> 06:00)
   return currentMin >= startMin || currentMin < endMin;
 }

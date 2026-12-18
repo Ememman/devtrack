@@ -17,23 +17,21 @@ describe('ProductivityService.getProductivityInsights', () => {
         startedAt: new Date('2026-12-05T02:00:00.000Z'),
         durationSeconds: 1800,
       },
-      // Current week: 45m contiguous productive (1 deep-work block) at 10:00 Asia/Manila
       {
         appName: 'VS Code',
         classification: 'productive',
         isBackgroundAudio: false,
         isIdle: false,
-        startedAt: new Date('2026-12-15T02:00:00.000Z'), // 10:00 Asia/Manila
+        startedAt: new Date('2026-12-15T02:00:00.000Z'),
         durationSeconds: 2700,
       },
-      // Current week: 15m distracting
       {
         appName: 'Chrome',
         domain: 'facebook.com',
         classification: 'distracting',
         isBackgroundAudio: false,
         isIdle: false,
-        startedAt: new Date('2026-12-15T03:00:00.000Z'), // 11:00 Asia/Manila
+        startedAt: new Date('2026-12-15T03:00:00.000Z'),
         durationSeconds: 900,
       },
     ];

@@ -35,7 +35,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refreshUser = useCallback(async () => {
     let token = authStorage.getAccessToken();
     if (!token) {
-      // Restore session seamlessly via HttpOnly refresh cookie after page reload
       token = await attemptTokenRefresh();
     }
     if (!token) {

@@ -9,9 +9,6 @@ export interface DbMigration {
 
 const MIGRATIONS_COLLECTION = '_migrations';
 
-/**
- * Idempotent, reversible MongoDB migration runner backed by `_migrations` collection.
- */
 export class MigrationRunner {
   constructor(private readonly connection: Connection) {}
 

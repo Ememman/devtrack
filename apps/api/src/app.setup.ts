@@ -17,7 +17,6 @@ export function configureApp(app: INestApplication): void {
     .map((origin) => origin.trim())
     .filter(Boolean);
 
-  // Trust first proxy (Render, Cloudflare, Nginx) so rate limiting & IPs are accurate
   const httpAdapter = app.getHttpAdapter();
   const instance = httpAdapter.getInstance() as { set?: (key: string, val: unknown) => void };
   if (typeof instance.set === 'function') {
@@ -47,7 +46,6 @@ export function configureApp(app: INestApplication): void {
   app.use(cookieParser());
   app.use(mongoSanitizeMiddleware);
 
-  // Enforce Origin allow-list on state-changing requests carrying browser Origin + cookies
   const allowedOriginSet = new Set(corsOrigins);
   const mutatingMethods = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
   app.use((req: Request, res: Response, next: NextFunction) => {

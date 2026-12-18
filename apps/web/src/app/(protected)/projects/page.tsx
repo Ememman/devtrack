@@ -131,7 +131,6 @@ export default function ProjectsPage() {
         description="Track personal projects, link repositories, and measure completion via interactive milestones."
       />
 
-      {/* Summary Strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <ProjectMetric label="Total Projects" value={String(summary.total)} />
         <ProjectMetric label="In Progress" value={String(summary.inProgress)} accent="text-primary" />
@@ -146,7 +145,6 @@ export default function ProjectsPage() {
         />
       </div>
 
-      {/* Create Project */}
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-sm">
@@ -183,7 +181,6 @@ export default function ProjectsPage() {
         </CardContent>
       </Card>
 
-      {/* Search & Status Filter */}
       <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="relative w-full sm:max-w-xs">
           <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -213,7 +210,6 @@ export default function ProjectsPage() {
         </div>
       </div>
 
-      {/* Project Cards */}
       {isLoading ? (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <LoadingSkeleton className="h-56" />

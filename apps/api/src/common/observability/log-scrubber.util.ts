@@ -2,10 +2,10 @@ const SENSITIVE_KEY_RX =
   /(password|passwd|secret|token|authorization|cookie|apikey|api_key|windowtitle|totp|recovery)/i;
 
 const SECRET_VALUE_PATTERNS: RegExp[] = [
-  /eyJ[a-zA-Z0-9_-]{10,}\.[a-zA-Z0-9_-]{10,}\.[a-zA-Z0-9_-]{10,}/g, // JWT
-  /\bdt_(?:pat|dev|br)_[a-f0-9]{8,}\b/gi, // DevTrack tokens
-  /\bgh[pousr]_[A-Za-z0-9_]{20,}\b/g, // GitHub tokens
-  /mongodb(?:\+srv)?:\/\/[^@\s]+@/gi, // MongoDB credentials in URI
+  /eyJ[a-zA-Z0-9_-]{10,}\.[a-zA-Z0-9_-]{10,}\.[a-zA-Z0-9_-]{10,}/g, 
+  /\bdt_(?:pat|dev|br)_[a-f0-9]{8,}\b/gi,
+  /\bgh[pousr]_[A-Za-z0-9_]{20,}\b/g,
+  /mongodb(?:\+srv)?:\/\/[^@\s]+@/gi,
 ];
 
 export function scrubSensitiveString(input: string): string {

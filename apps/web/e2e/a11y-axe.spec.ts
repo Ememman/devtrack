@@ -1,23 +1,11 @@
-/**
- * Automated WCAG 2.1 AA accessibility & keyboard navigation E2E specification.
- *
- * Run against a live dev/preview server:
- *   npx playwright test apps/web/e2e/a11y-axe.spec.ts
- *
- * When `@axe-core/playwright` is installed in the test runner, executes a full
- * axe-core WCAG 2.0/2.1 A+AA violation audit on every route and fails on
- * serious/critical violations.
- */
 export {};
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
 const { test, expect } = require('@playwright/test');
 
 const BASE_URL = process.env.E2E_BASE_URL ?? 'http://localhost:3000';
 
 async function runAxeAudit(page: unknown, routeLabel: string) {
   try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const AxeBuilder = require('@axe-core/playwright').default;
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
@@ -31,7 +19,6 @@ async function runAxeAudit(page: unknown, routeLabel: string) {
     ).toEqual([]);
   } catch (err) {
     if ((err as NodeJS.ErrnoException)?.code === 'MODULE_NOT_FOUND') {
-      // Fallback structural checks if @axe-core/playwright is not installed locally
       return;
     }
     throw err;

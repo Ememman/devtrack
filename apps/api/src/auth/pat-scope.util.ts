@@ -1,9 +1,5 @@
 import type { ApiKeyScope } from '../schemas';
 
-/**
- * Verifies that a Personal API Key satisfies the required least-privilege scope,
- * is not revoked, and has not expired.
- */
 export function validatePatAccess(
   key: { scopes: ApiKeyScope[]; revokedAt: Date | null; expiresAt: Date | null },
   requiredScope: ApiKeyScope,
@@ -21,9 +17,6 @@ export function validatePatAccess(
   return { allowed: true };
 }
 
-/**
- * In-memory per-key fixed-window rate limiter (default: 60 requests / minute per PAT).
- */
 export class PatRateLimiter {
   private readonly windows = new Map<string, { count: number; resetAt: number }>();
 

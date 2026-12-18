@@ -10,7 +10,6 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
   const router = useRouter();
 
-  // Silently pre-warm the Render API via same-origin proxy as soon as the user lands on Login/Register
   useEffect(() => {
     void fetch('/api/v1/health/ping').catch(() => {});
   }, []);
@@ -23,7 +22,6 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="relative flex min-h-dvh flex-col overflow-x-clip bg-background text-foreground transition-colors duration-200">
-      {/* Subtle Obsidian Ember ambient glow */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
@@ -32,7 +30,6 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         <div className="absolute -bottom-40 right-[-10%] h-[340px] w-[480px] rounded-full bg-primary/5 blur-[110px]" />
       </div>
 
-      {/* z-40 keeps ThemeToggle dropdown cleanly above <main> */}
       <header className="sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between border-b border-border/60 bg-background/80 px-4 backdrop-blur-md transition-colors duration-200 sm:px-6">
         <BrandLogo showSubtitle />
         <ThemeToggle />

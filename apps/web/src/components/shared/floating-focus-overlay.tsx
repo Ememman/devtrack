@@ -25,7 +25,6 @@ export function FloatingFocusOverlay() {
     openPipOverlay,
   } = useFocusTimer();
 
-  // Hide in-app floating widget when already viewing the main Focus Sessions page
   const visible = Boolean(activeId) && pathname !== '/focus-sessions';
 
   const mins = String(Math.floor(remainingSeconds / 60)).padStart(2, '0');
@@ -45,7 +44,6 @@ export function FloatingFocusOverlay() {
           aria-label="Active focus timer"
           className="fixed right-3 bottom-3 z-[70] w-[calc(100vw-1.5rem)] max-w-xs overflow-hidden rounded-2xl border border-primary/40 bg-card/95 shadow-2xl backdrop-blur-md sm:right-5 sm:bottom-5"
         >
-          {/* Progress stripe */}
           <div className="h-1 w-full bg-elevated">
             <div
               className="h-full bg-gradient-to-r from-primary to-[#FF9B6A] transition-[width] duration-500"

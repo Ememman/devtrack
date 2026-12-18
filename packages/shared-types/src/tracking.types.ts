@@ -26,9 +26,7 @@ export type DayOfWeek =
 export interface DailyScheduleWindow {
   day: DayOfWeek;
   enabled: boolean;
-  /** 24-hour HH:mm format in the user's configured timezone */
   startTime: string | null;
-  /** 24-hour HH:mm format in the user's configured timezone */
   endTime: string | null;
 }
 
