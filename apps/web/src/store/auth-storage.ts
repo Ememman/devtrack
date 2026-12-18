@@ -4,10 +4,6 @@ const LEGACY_ACCESS_TOKEN_KEY = 'devtrack_access_token';
 const LEGACY_REFRESH_TOKEN_KEY = 'devtrack_refresh_token';
 const CSRF_COOKIE_NAME = 'devtrack_csrf_token';
 
-/**
- * Security: Access token lives strictly in JS module memory (never localStorage).
- * Refresh token lives strictly in an HttpOnly, Secure, SameSite=Lax cookie managed by the API.
- */
 let inMemoryAccessToken: string | null = null;
 
 function purgeLegacyLocalStorageTokens(): void {

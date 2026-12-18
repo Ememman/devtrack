@@ -22,9 +22,7 @@ describe('totp.util (RFC 6238 TOTP & recovery codes)', () => {
     expect(code).toMatch(/^\d{6}$/);
 
     expect(verifyTotpCode(secret, code, now)).toBe(true);
-    // Adjacent 30s step still accepted
     expect(verifyTotpCode(secret, code, now + 30_000)).toBe(true);
-    // Two steps away rejected
     expect(verifyTotpCode(secret, code, now + 90_000)).toBe(false);
     expect(verifyTotpCode(secret, '000000', now)).toBe(false);
   });

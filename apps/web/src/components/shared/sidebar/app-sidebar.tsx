@@ -104,7 +104,6 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
 
     return (
       <div className="relative flex h-full flex-col bg-card select-none">
-        {/* Brand Header */}
         <div
           className={cn(
             'flex h-16 shrink-0 items-center border-b border-border px-4',
@@ -153,7 +152,6 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
           ) : null}
         </div>
 
-        {/* Floating Collapse Button on right edge — elevated z-40 so it never clips under header */}
         {!isMobileDrawer ? (
           <button
             type="button"
@@ -172,7 +170,6 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
           </button>
         ) : null}
 
-        {/* Navigation Groups */}
         <nav className="flex-1 space-y-4 overflow-y-auto px-3 py-4">
           {NAVIGATION_GROUPS.map((group) => {
             const GroupIcon = ICON_MAP[group.icon] ?? LayoutCellsLarge;
@@ -214,7 +211,6 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
 
             return (
               <div key={group.id}>
-                {/* Collapsible Section Header */}
                 <button
                   type="button"
                   onClick={() => toggleGroup(group.id)}
@@ -249,7 +245,6 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
                   </motion.span>
                 </button>
 
-                {/* Animated Tree-Branch Children */}
                 <AnimatePresence initial={false}>
                   {isOpen ? (
                     <motion.div
@@ -267,7 +262,6 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
 
                           return (
                             <li key={item.href} className="relative">
-                              {/* Horizontal tree branch connector */}
                               <span
                                 aria-hidden="true"
                                 className={cn(
@@ -322,7 +316,6 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
           })}
         </nav>
 
-        {/* Sticky Sidebar Footer — eliminates dead space & provides 1-click Focus + GitHub Sync */}
         <div className="mt-auto shrink-0 border-t border-border p-3">
           {isCollapsed ? (
             <div className="flex flex-col items-center gap-2">

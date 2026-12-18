@@ -27,7 +27,6 @@ export class AuditLog {
 
 export const AuditLogSchema = SchemaFactory.createForClass(AuditLog);
 AuditLogSchema.index({ userId: 1, createdAt: -1 });
-// Retain audit logs for 180 days automatically
 AuditLogSchema.index({ createdAt: 1 }, { expireAfterSeconds: 180 * 24 * 60 * 60 });
 
 @Schema({ collection: 'webhookdeliveries', timestamps: { createdAt: true, updatedAt: false } })
@@ -45,5 +44,4 @@ export class WebhookDelivery {
 }
 
 export const WebhookDeliverySchema = SchemaFactory.createForClass(WebhookDelivery);
-// Retain webhook delivery IDs for 30 days to guarantee idempotency
 WebhookDeliverySchema.index({ createdAt: 1 }, { expireAfterSeconds: 30 * 24 * 60 * 60 });

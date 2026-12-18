@@ -61,7 +61,6 @@ export async function verifyLocalBridgePairing(
     }
     return { status: 'blocked_or_offline' };
   } catch {
-    // Gracefully degrade when Electron is offline or browser blocks Private Network Access
     return { status: 'blocked_or_offline' };
   }
 }
@@ -84,7 +83,6 @@ export async function pushFocusTimerToBridge(
     });
     return res.ok;
   } catch {
-    // Gracefully degrade when companion is offline or browser blocks localhost PNA
     return false;
   }
 }

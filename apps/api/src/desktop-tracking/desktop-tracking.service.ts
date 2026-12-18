@@ -151,7 +151,6 @@ export class DesktopTrackingService {
         platform: device.platform,
         createdAt: new Date().toISOString(),
       },
-      /** Returned ONCE at registration so the user can paste it into Electron companion */
       deviceToken: rawToken,
     };
   }
@@ -405,7 +404,6 @@ export class DesktopTrackingService {
   async startSession(userId: string, deviceId?: string) {
     const userObjId = new Types.ObjectId(userId);
     const devId = deviceId ? new Types.ObjectId(deviceId) : new Types.ObjectId();
-    // Close any lingering active session to prevent overlapping tracking sessions
     await this.sessionModel.updateMany(
       { userId: userObjId, status: 'active' },
       { $set: { status: 'ended', endedAt: new Date() } },
@@ -492,7 +490,6 @@ export class DesktopTrackingService {
     for (const seg of segments) {
       if (seg.durationSeconds <= 0) continue;
 
-      // Classify using user rules; idle is NEVER productive or distracting; background audio is neutral
       let classification: ActivityClassification = seg.classification ?? 'unclassified';
       let excluded = false;
 
@@ -520,7 +517,6 @@ export class DesktopTrackingService {
 
       if (excluded) continue;
 
-      // Server-side privacy enforcement (treat desktop/extension client as untrusted)
       const privacy = enforceServerPrivacy({
         appName: seg.appName,
         executableName: seg.executableName,
@@ -1000,10 +996,6 @@ export class DesktopTrackingService {
     return { restored };
   }
 
-  /**
-   * Automatically maps unassigned segments (`projectId: null`) to Journey Projects
-   * based on `workspaceName`, linked GitHub repository names, or configured `domains`.
-   */
   async autoMapSegmentsToProjects(userId: string) {
     if (!this.projectModel) return { scanned: 0, mapped: 0 };
     const userObjId = new Types.ObjectId(userId);

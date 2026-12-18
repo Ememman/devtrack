@@ -82,7 +82,6 @@ export const FloatingInput = React.forwardRef<HTMLInputElement, FloatingInputPro
               'pointer-events-none absolute top-1/2 z-10 origin-left -translate-y-1/2 select-none px-1.5 text-sm text-muted-foreground transition-all duration-200 ease-out',
               leftIcon ? 'left-9' : 'left-2.5',
               notchBgClassName,
-              // Float onto the top border when focused, has value, or browser-autofilled
               'peer-focus:top-0 peer-focus:left-3 peer-focus:-translate-y-1/2 peer-focus:text-[11px] peer-focus:font-semibold peer-focus:text-primary',
               'peer-[:not(:placeholder-shown)]:top-0 peer-[:not(:placeholder-shown)]:left-3 peer-[:not(:placeholder-shown)]:-translate-y-1/2 peer-[:not(:placeholder-shown)]:text-[11px] peer-[:not(:placeholder-shown)]:font-medium',
               'peer-autofill:top-0 peer-autofill:left-3 peer-autofill:-translate-y-1/2 peer-autofill:text-[11px] peer-autofill:font-medium',

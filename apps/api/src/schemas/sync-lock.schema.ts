@@ -16,5 +16,4 @@ export class SyncLock {
 }
 
 export const SyncLockSchema = SchemaFactory.createForClass(SyncLock);
-// Automatically expire abandoned locks if an instance crashes mid-sync
 SyncLockSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });

@@ -59,10 +59,6 @@ export class AuditService {
     }));
   }
 
-  /**
-   * Atomically claims a webhook delivery ID. Returns `true` if this is the first time
-   * we've seen `deliveryId`, or `false` if it was already processed (duplicate/replay).
-   */
   async claimWebhookDelivery(
     deliveryId: string | undefined,
     source: string,

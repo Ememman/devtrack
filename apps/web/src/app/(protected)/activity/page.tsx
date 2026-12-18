@@ -29,7 +29,6 @@ export default function ActivityPage() {
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
 
-  // Hydrate filters from URL query params for shareable views
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);

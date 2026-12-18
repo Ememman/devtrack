@@ -110,8 +110,6 @@ export class LocalBridgeServer {
       const pinnedIds = (this.options.getAllowedExtensionIds?.() ?? [])
         .map((id) => id.trim().toLowerCase())
         .filter(Boolean);
-      // If the user pinned specific extension ID(s), enforce exact match;
-      // otherwise allow valid extension origin (still protected by 256-bit bridge secret).
       return pinnedIds.length === 0 || pinnedIds.includes(extId);
     }
 
@@ -150,13 +148,11 @@ export class LocalBridgeServer {
   }
 
   private handleRequest(req: http.IncomingMessage, res: http.ServerResponse): void {
-    // 1. Validate Host header (blocks DNS rebinding)
     if (!this.isValidHost(req.headers.host)) {
       this.sendJson(res, 403, { error: 'Forbidden host' });
       return;
     }
 
-    // 2. Validate Origin header & apply strict CORS (never wildcard '*')
     const originHeader = req.headers.origin;
     if (originHeader) {
       if (!this.isAllowedOrigin(originHeader)) {
@@ -175,14 +171,12 @@ export class LocalBridgeServer {
       }
     }
 
-    // 3. Handle CORS / Private Network Access preflight
     if (req.method === 'OPTIONS') {
       res.writeHead(204);
       res.end();
       return;
     }
 
-    // 4. Rate limiting
     const remoteKey = req.socket.remoteAddress ?? 'loopback';
     const rl = this.checkRateLimit(remoteKey);
     if (!rl.allowed) {
@@ -191,7 +185,6 @@ export class LocalBridgeServer {
       return;
     }
 
-    // 5. Authenticate per-install bridge secret (timing-safe)
     const receivedSecret = req.headers[DEVTRACK_BRIDGE_SECRET_HEADER.toLowerCase()];
     const secretStr = Array.isArray(receivedSecret) ? receivedSecret[0] : receivedSecret ?? '';
     const expectedSecret = this.options.getSecret();
@@ -200,7 +193,6 @@ export class LocalBridgeServer {
       return;
     }
 
-    // 6. Route handling
     if (req.method === 'GET' && req.url === '/bridge-health') {
       const payload: BridgeHealthResponse = {
         ok: true,

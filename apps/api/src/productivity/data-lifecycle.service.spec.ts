@@ -40,7 +40,7 @@ describe('DataLifecycleService', () => {
       classification: 'productive',
       isBackgroundAudio: false,
       isIdle: false,
-      startedAt: new Date('2025-01-10T02:00:00.000Z'), // 2025-01-10 Asia/Manila
+      startedAt: new Date('2025-01-10T02:00:00.000Z'),
       durationSeconds: 1800,
     };
     const seg2 = {

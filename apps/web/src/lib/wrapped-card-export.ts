@@ -1,10 +1,5 @@
 import type { WrappedReportRecord } from '@devtrack/shared-types';
 
-/**
- * Renders a 1080x1920 Obsidian Ember shareable story card on an offscreen canvas
- * and triggers a PNG download. When `maskPrivateRepos` is true, private repository
- * names are replaced with `Private Repo #N`.
- */
 export function downloadWrappedPngCard(
   report: WrappedReportRecord,
   options: { username?: string; maskPrivateRepos: boolean },
@@ -17,7 +12,6 @@ export function downloadWrappedPngCard(
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  // Obsidian Ember background gradient
   const bg = ctx.createLinearGradient(0, 0, width, height);
   bg.addColorStop(0, '#0D0E12');
   bg.addColorStop(0.5, '#16141A');
@@ -25,14 +19,12 @@ export function downloadWrappedPngCard(
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, width, height);
 
-  // Subtle top ember glow
   const glow = ctx.createRadialGradient(width * 0.8, 260, 40, width * 0.8, 260, 520);
   glow.addColorStop(0, 'rgba(249, 115, 22, 0.28)');
   glow.addColorStop(1, 'rgba(249, 115, 22, 0)');
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, width, height);
 
-  // Header badge
   ctx.fillStyle = '#F97316';
   ctx.font = '700 28px system-ui, -apple-system, sans-serif';
   ctx.fillText(`DEVTRACK · ${report.periodType.toUpperCase()} WRAPPED`, 84, 150);
@@ -49,7 +41,6 @@ export function downloadWrappedPngCard(
     315,
   );
 
-  // Stat tiles
   const tiles = [
     { label: 'COMMITS', value: report.githubHighlights.totalCommits.toLocaleString() },
     { label: 'PRS MERGED', value: report.githubHighlights.pullRequestsMerged.toLocaleString() },
@@ -80,7 +71,6 @@ export function downloadWrappedPngCard(
     ctx.fillText(tile.value, x + 36, y + 154);
   });
 
-  // Top Repositories
   ctx.fillStyle = '#F97316';
   ctx.font = '700 26px system-ui, -apple-system, sans-serif';
   ctx.fillText('TOP REPOSITORIES', 84, 980);
@@ -111,7 +101,6 @@ export function downloadWrappedPngCard(
     ctx.fillText(metric, width - 114 - mWidth, y);
   });
 
-  // Top Technologies / Language
   const techList = [
     ...(report.developerHighlights.mostUsedLanguage
       ? [report.developerHighlights.mostUsedLanguage]
@@ -128,7 +117,6 @@ export function downloadWrappedPngCard(
   ctx.font = '700 34px system-ui, -apple-system, sans-serif';
   ctx.fillText(techList || 'TypeScript', 84, 1666);
 
-  // Footer
   ctx.fillStyle = 'rgba(249, 115, 22, 0.85)';
   ctx.fillRect(84, 1770, width - 168, 3);
   ctx.fillStyle = '#94A3B8';

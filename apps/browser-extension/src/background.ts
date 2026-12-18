@@ -80,7 +80,6 @@ async function reportActiveTab(): Promise<void> {
 }
 
 function ensureHeartbeatAlarm(): void {
-  // Chrome MV3 enforces >= 0.5m (30s) minimum alarm interval
   chrome.alarms.create('devtrack-heartbeat', { periodInMinutes: 0.5 });
 }
 

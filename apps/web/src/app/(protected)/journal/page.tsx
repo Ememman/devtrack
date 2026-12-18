@@ -119,7 +119,6 @@ export default function JournalPage() {
         description="Document what you learned, solved, built, and your technical goals for tomorrow."
       />
 
-      {/* Summary Strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <JournalMetric label="Total Entries" value={String(stats.total)} />
         <JournalMetric label="This Month" value={String(stats.thisMonth)} accent="text-primary" />
@@ -131,7 +130,6 @@ export default function JournalPage() {
         />
       </div>
 
-      {/* Entry Composer */}
       <Card className={cn(editingId && 'border-primary/60 ring-2 ring-primary/15')}>
         <CardHeader className="flex flex-row items-center justify-between pb-3">
           <CardTitle className="flex items-center gap-2 text-sm">
@@ -199,7 +197,6 @@ export default function JournalPage() {
         </CardContent>
       </Card>
 
-      {/* Search & Category Filter */}
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <div className="relative w-full sm:min-w-56 sm:max-w-xs sm:flex-1">
           <Magnifier className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -229,7 +226,6 @@ export default function JournalPage() {
         </div>
       </div>
 
-      {/* Journal Feed */}
       {isLoading ? (
         <div className="space-y-3">
           <LoadingSkeleton className="h-32" />

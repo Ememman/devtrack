@@ -1,10 +1,6 @@
 import type { Connection } from 'mongoose';
 import type { DbMigration } from './migration-runner';
 
-/**
- * Backfills additive default fields (`isManual`, `compactedFromRaw`, `stale`, `needsReauth`)
- * on existing documents for full query-plan predictability. Completely reversible.
- */
 export const migration001EnsureDefaults: DbMigration = {
   id: '001-ensure-defaults',
   description: 'Backfill default boolean fields on activitysegments, dailyproductivityrollups, and githubaccounts',

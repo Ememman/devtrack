@@ -11,31 +11,26 @@ describe('Product Enhancement #1 — GitHub Engineering Metrics', () => {
   it('computes median/avg PR cycle time, merge rate, open WIP age, and commit size buckets', () => {
     const now = new Date('2026-12-17T12:00:00.000Z');
     const prs = [
-      // 4h cycle
       {
         status: 'merged' as const,
         openedAt: new Date('2026-12-10T08:00:00.000Z'),
         mergedAt: new Date('2026-12-10T12:00:00.000Z'),
       },
-      // 10h cycle
       {
         status: 'merged' as const,
         openedAt: new Date('2026-12-11T00:00:00.000Z'),
         mergedAt: new Date('2026-12-11T10:00:00.000Z'),
       },
-      // 40h cycle (median of [4, 10, 40] = 10; avg = 18)
       {
         status: 'merged' as const,
         openedAt: new Date('2026-12-12T00:00:00.000Z'),
         mergedAt: new Date('2026-12-13T16:00:00.000Z'),
       },
-      // closed unmerged -> merge rate = 3 / 4 = 75%
       {
         status: 'closed' as const,
         openedAt: new Date('2026-12-12T00:00:00.000Z'),
         closedAt: new Date('2026-12-12T05:00:00.000Z'),
       },
-      // open 24h & 72h -> avg 48h, oldest 72h
       {
         status: 'open' as const,
         openedAt: new Date('2026-12-16T12:00:00.000Z'),
@@ -47,11 +42,11 @@ describe('Product Enhancement #1 — GitHub Engineering Metrics', () => {
     ];
 
     const commits = [
-      { additions: 5, deletions: 2 }, // xs (7)
-      { additions: 20, deletions: 10 }, // s (30)
-      { additions: 100, deletions: 50 }, // m (150)
-      { additions: 250, deletions: 100 }, // l (350)
-      { additions: 700, deletions: 200 }, // xl (900)
+      { additions: 5, deletions: 2 }, 
+      { additions: 20, deletions: 10 }, 
+      { additions: 100, deletions: 50 }, 
+      { additions: 250, deletions: 100 }, 
+      { additions: 700, deletions: 200 }, 
     ];
 
     const res = computeEngineeringMetrics(prs, commits, 90, now);

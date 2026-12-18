@@ -87,7 +87,6 @@ export function FocusTimerProvider({ children }: { children: ReactNode }) {
 
   const pipWindowRef = useRef<Window | null>(null);
 
-  // Hydrate persisted focus session across page navigation / reloads
   useEffect(() => {
     setIsPipSupported(Boolean(getDocumentPiP()));
     try {
@@ -108,7 +107,6 @@ export function FocusTimerProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // Persist active session state
   useEffect(() => {
     if (!activeId) {
       window.localStorage.removeItem(STORAGE_KEY);
@@ -126,7 +124,6 @@ export function FocusTimerProvider({ children }: { children: ReactNode }) {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
   }, [activeId, title, targetMinutes, breakMinutes, running, accumulatedSeconds, lastResumedAt]);
 
-  // Live 1-second ticker while running
   useEffect(() => {
     if (!running) return;
     setNowTick(Date.now());
@@ -150,7 +147,6 @@ export function FocusTimerProvider({ children }: { children: ReactNode }) {
     setIsPipOpen(false);
   }, []);
 
-  // Sync focus timer state to authenticated local Electron Companion bridge (gracefully degrades if unpaired/offline)
   useEffect(() => {
     void pushFocusTimerToBridge(
       activeId
@@ -233,7 +229,6 @@ export function FocusTimerProvider({ children }: { children: ReactNode }) {
     endMutation.mutate('cancelled');
   }, [activeId, endMutation]);
 
-  // Keep latest handlers accessible from PiP window buttons
   const actionsRef = useRef({ toggleRunning, completeSession });
   actionsRef.current = { toggleRunning, completeSession };
 
@@ -304,7 +299,6 @@ export function FocusTimerProvider({ children }: { children: ReactNode }) {
     }
   }, [toast]);
 
-  // Keep PiP DOM updated every second
   useEffect(() => {
     const pipWin = pipWindowRef.current;
     if (!pipWin || pipWin.closed) return;

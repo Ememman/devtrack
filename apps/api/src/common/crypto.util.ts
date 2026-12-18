@@ -19,12 +19,6 @@ function deriveKey(rawKey: string): Buffer {
   return createHash('sha256').update(rawKey).digest();
 }
 
-/**
- * Builds an encryption keyring from env vars:
- * - activeKid: ENCRYPTION_KEY_ID (default 'k1')
- * - activeKey: ENCRYPTION_KEY (or fallback secret)
- * - previousKeysRaw: ENCRYPTION_KEY_PREVIOUS (comma-separated 'kid:key' pairs or a single raw key)
- */
 export function buildEncryptionKeyring(
   activeKey: string,
   activeKid = 'k1',
@@ -58,10 +52,6 @@ export function buildEncryptionKeyring(
   return { activeKid: cleanActiveKid, keys };
 }
 
-/**
- * Encrypts plaintext with AES-256-GCM using the active key ID (`kid`), binding `kid` as AAD.
- * Output format: `v1:<kid>:<ivHex>:<tagHex>:<dataHex>`
- */
 export function encryptSecretVersioned(
   plaintext: string,
   keyring: EncryptionKeyring,
@@ -79,17 +69,12 @@ export function encryptSecretVersioned(
   return `v1:${keyring.activeKid}:${iv.toString('hex')}:${authTag.toString('hex')}:${encrypted.toString('hex')}`;
 }
 
-/**
- * Decrypts both versioned (`v1:<kid>:<iv>:<tag>:<data>`) and legacy (`<iv>:<tag>:<data>`) payloads.
- * Flags `needsReencrypt: true` when decrypted with a non-active key or legacy format so callers can lazily re-encrypt.
- */
 export function decryptSecretVersioned(
   ciphertext: string,
   keyring: EncryptionKeyring,
 ): { plaintext: string; kid: string; needsReencrypt: boolean } {
   const parts = ciphertext.split(':');
 
-  // Versioned format: v1:<kid>:<ivHex>:<tagHex>:<dataHex>
   if (parts.length === 5 && parts[0] === 'v1') {
     const [, kid, ivHex, tagHex, dataHex] = parts;
     const rawKey = keyring.keys[kid];
@@ -111,7 +96,6 @@ export function decryptSecretVersioned(
     };
   }
 
-  // Legacy 3-part format: <ivHex>:<tagHex>:<dataHex> — try active key first, then previous keys
   if (parts.length === 3) {
     const [ivHex, tagHex, dataHex] = parts;
     const candidateKids = [

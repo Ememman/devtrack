@@ -347,7 +347,6 @@ export function NotificationsDropdown() {
                   aria-label="Notifications"
                   className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-6"
                 >
-                  {/* Backdrop overlay */}
                   <motion.div
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
@@ -360,7 +359,6 @@ export function NotificationsDropdown() {
                     className="fixed inset-0 bg-black/60 backdrop-blur-sm"
                   />
 
-                  {/* Popup Modal */}
                   <motion.div
                     initial={{ opacity: 0, scale: 0.95, y: 14 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -368,13 +366,11 @@ export function NotificationsDropdown() {
                     transition={{ type: 'spring', stiffness: 380, damping: 30 }}
                     className="relative z-10 flex max-h-[85dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl"
                   >
-                    {/* Top Obsidian Ember accent */}
                     <div
                       aria-hidden="true"
                       className="h-1 w-full bg-gradient-to-r from-primary/40 via-primary to-primary/40"
                     />
 
-                    {/* Header */}
                     <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-5">
                       <div className="flex items-center gap-2.5">
                         {selected ? (
@@ -477,7 +473,6 @@ export function NotificationsDropdown() {
                       </div>
                     </div>
 
-                    {/* Filter tabs & search (list view only) */}
                     {!selected ? (
                       <div className="space-y-2 border-b border-border/70 bg-elevated/30 px-4 py-2.5 sm:px-5">
                         <div className="flex flex-wrap items-center gap-1.5">
@@ -522,7 +517,6 @@ export function NotificationsDropdown() {
                       </div>
                     ) : null}
 
-                    {/* Body */}
                     <div className="flex-1 overflow-y-auto">
                       <AnimatePresence mode="wait">
                         {selected ? (

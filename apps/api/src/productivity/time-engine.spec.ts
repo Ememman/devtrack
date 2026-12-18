@@ -21,7 +21,6 @@ describe('time-engine: overlap resolution', () => {
     const t3 = new Date('2026-12-15T08:30:00.000Z');
 
     const segments: TimeSegmentLike[] = [
-      // Generic desktop Chrome spans 08:00-08:30
       {
         segmentId: 'desk-chrome',
         source: 'desktop',
@@ -30,7 +29,6 @@ describe('time-engine: overlap resolution', () => {
         startedAt: t0,
         endedAt: t3,
       },
-      // Extension domain facebook.com spans 08:10-08:20 (must beat generic desktop Chrome)
       {
         segmentId: 'ext-fb',
         source: 'browser',
@@ -40,7 +38,6 @@ describe('time-engine: overlap resolution', () => {
         startedAt: t1,
         endedAt: t2,
       },
-      // Manual correction spans 08:20-08:30 (must beat everything)
       {
         segmentId: 'manual-1',
         source: 'desktop',
@@ -50,7 +47,6 @@ describe('time-engine: overlap resolution', () => {
         startedAt: t2,
         endedAt: t3,
       },
-      // Spotify background audio spans full 30m (must NOT compete with foreground)
       {
         segmentId: 'bg-spotify',
         source: 'desktop',
@@ -66,7 +62,6 @@ describe('time-engine: overlap resolution', () => {
     expect(background).toHaveLength(1);
     expect(background[0].durationSeconds).toBe(1800);
 
-    // 3 non-overlapping 10m slices = exactly 1800s total
     expect(foreground).toHaveLength(3);
     expect(foreground.map((s) => s.segmentId)).toEqual(['desk-chrome', 'ext-fb', 'manual-1']);
     expect(foreground.reduce((acc, s) => acc + s.durationSeconds, 0)).toBe(1800);
@@ -94,9 +89,7 @@ describe('time-engine: overlap resolution', () => {
 
     const { foreground } = resolveForegroundOverlaps(segments);
     const total = foreground.reduce((sum, s) => sum + s.durationSeconds, 0);
-    // Union of 09:00-09:30 and 09:15-09:45 is 45m (2700s), never 60m (3600s)
     expect(total).toBe(2700);
-    // More recently started device (dev-b-1) wins the overlap 09:15-09:30
     expect(foreground[0].segmentId).toBe('dev-a-1');
     expect(foreground[0].durationSeconds).toBe(900);
     expect(foreground[1].segmentId).toBe('dev-b-1');
@@ -106,7 +99,6 @@ describe('time-engine: overlap resolution', () => {
 
 describe('time-engine: DST, midnight-spanning & 30/45-minute offset zones', () => {
   it('splits a midnight-spanning segment across two local days in Asia/Manila', () => {
-    // 23:30 Dec 15 -> 00:30 Dec 16 Asia/Manila = 15:30 -> 16:30 UTC Dec 15
     const seg: TimeSegmentLike = {
       segmentId: 'midnight-1',
       source: 'desktop',
@@ -132,13 +124,11 @@ describe('time-engine: DST, midnight-spanning & 30/45-minute offset zones', () =
     expect(kathmandu.start.toISOString()).toBe('2026-12-14T18:15:00.000Z');
     expect(kathmandu.end.getTime() - kathmandu.start.getTime() + 1).toBe(24 * 60 * 60 * 1000);
 
-    // Australia/Lord_Howe DST spring-forward (30-min shift -> 23.5h day on 2026-10-04)
     const lordHoweSpring = getDayBoundsInTimeZone('2026-10-04', 'Australia/Lord_Howe');
     expect(lordHoweSpring.end.getTime() - lordHoweSpring.start.getTime() + 1).toBe(
       23.5 * 60 * 60 * 1000,
     );
 
-    // Mid-week timezone change changes bucket keys cleanly
     const instant = new Date('2026-12-15T20:00:00.000Z');
     expect(formatDateKeyInTimeZone(instant, 'America/New_York')).toBe('2026-12-15');
     expect(formatDateKeyInTimeZone(instant, 'Asia/Manila')).toBe('2026-12-16');
@@ -153,8 +143,8 @@ describe('time-engine: DST, midnight-spanning & 30/45-minute offset zones', () =
       source: 'desktop',
       appName: 'VS Code',
       classification: 'productive',
-      startedAt: new Date(day.start.getTime() - 600_000), // 10m before midnight
-      endedAt: new Date(day.start.getTime() + 1200_000), // 20m after midnight
+      startedAt: new Date(day.start.getTime() - 600_000), 
+      endedAt: new Date(day.start.getTime() + 1200_000), 
     };
     const clipped = clipSegmentsToBounds([seg], day.start, day.end);
     expect(clipped).toHaveLength(1);
@@ -164,7 +154,6 @@ describe('time-engine: DST, midnight-spanning & 30/45-minute offset zones', () =
 
 describe('time-engine: Focus Score v1 golden fixtures', () => {
   it('matches golden fixture outputs for key developer profiles', () => {
-    // Fixture 1: Zero tracked activity
     expect(
       computeFocusScoreV1({
         trackedProductiveSeconds: 0,
@@ -184,7 +173,6 @@ describe('time-engine: Focus Score v1 golden fixtures', () => {
       },
     });
 
-    // Fixture 2: Pure deep work (4h productive, 0 distractions, 5 blocks, 4 switches)
     const deep = computeFocusScoreV1({
       trackedProductiveSeconds: 4 * 3600,
       trackedActiveSeconds: 4 * 3600,
@@ -192,16 +180,16 @@ describe('time-engine: Focus Score v1 golden fixtures', () => {
       contextSwitches: 4,
     });
     expect(deep.version).toBe('v1');
-    expect(deep.score).toBe(99); // 85 + 15 - round(1 * 0.8 = 1) = 99
+    expect(deep.score).toBe(99); 
 
-    // Fixture 3: Fragmented day (2h productive out of 4h active, 0 deep blocks, 60 switches)
+    
     const fragmented = computeFocusScoreV1({
       trackedProductiveSeconds: 2 * 3600,
       trackedActiveSeconds: 4 * 3600,
       deepWorkBlocksCount: 0,
       contextSwitches: 60,
     });
-    expect(fragmented.score).toBe(31); // round(42.5 + 0 - 12) = 31
+    expect(fragmented.score).toBe(31); 
   });
 });
 
@@ -210,21 +198,18 @@ describe('time-engine: property-based invariants (fast-check)', () => {
     const fc = await import('fast-check');
     fc.assert(
       fc.property(
-        fc.integer({ min: 1_700_000_000, max: 1_800_000_000 }), // start sec
-        fc.integer({ min: 20, max: 14_400 }), // total duration sec
-        fc.double({ min: 0.05, max: 0.95, noNaN: true }), // split ratio
+        fc.integer({ min: 1_700_000_000, max: 1_800_000_000 }), 
+        fc.integer({ min: 20, max: 14_400 }),
+        fc.double({ min: 0.05, max: 0.95, noNaN: true }), 
         (startSec, durSec, ratio) => {
           const endSec = startSec + durSec;
           const splitSec = Math.min(endSec - 1, Math.max(startSec + 1, Math.round(startSec + durSec * ratio)));
           const firstDur = splitSec - startSec;
           const secondDur = endSec - splitSec;
 
-          // Conservation of duration
           expect(firstDur + secondDur).toBe(durSec);
-          // Non-overlapping & contiguous
           expect(splitSec).toBeGreaterThan(startSec);
           expect(splitSec).toBeLessThan(endSec);
-          // Merge restores exact original bounds & duration
           const mergedStart = Math.min(startSec, splitSec);
           const mergedEnd = Math.max(splitSec, endSec);
           expect(mergedStart).toBe(startSec);
@@ -249,7 +234,7 @@ describe('time-engine: property-based invariants (fast-check)', () => {
         idNum: fc.integer({ min: 1, max: 9999 }),
       })
       .map((r): TimeSegmentLike => {
-        const base = 1_765_785_600_000; // 2025-12-15T08:00:00Z
+        const base = 1_765_785_600_000; 
         return {
           segmentId: `seg-${r.idNum}`,
           source: r.source,

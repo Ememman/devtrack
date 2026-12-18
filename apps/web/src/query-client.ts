@@ -10,7 +10,6 @@ export function createQueryClient() {
         refetchOnWindowFocus: false,
         refetchOnReconnect: true,
         retry: (failureCount, error) => {
-          // Never retry 4xx client errors (auth/validation/not-found)
           if (error instanceof ApiClientError && error.statusCode >= 400 && error.statusCode < 500) {
             return false;
           }

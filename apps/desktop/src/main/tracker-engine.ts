@@ -161,7 +161,6 @@ export class DesktopTrackerEngine {
     const fg = await detectWindowsForegroundApp();
     if (!fg) return;
 
-    // Apply local privacy filter before any segment enters memory or network
     const filtered = applyPrivacyFilter({
       executableName: fg.executableName,
       appName: fg.appName,
@@ -175,7 +174,6 @@ export class DesktopTrackerEngine {
 
     this.status = 'tracking_active';
 
-    // Coordinate with browser extension to prevent double-counting generic browser vs website domain
     const hasFreshDomain =
       BROWSER_EXECUTABLES.has(fg.executableName) &&
       this.latestBrowserDomain &&
@@ -207,7 +205,6 @@ export class DesktopTrackerEngine {
       );
     }
 
-    // Track Spotify background audio separately without double-counting foreground active time
     if (fg.spotifyRunningInBackground) {
       this.offlineQueue.enqueue({
         segmentId: `bg-spotify-${Math.floor(now.getTime() / 5000)}`,
@@ -299,7 +296,6 @@ export class DesktopTrackerEngine {
       }
 
       if (res.status === 400 || res.status === 422) {
-        // Poison batch: quarantine so valid future segments are never head-of-line blocked
         this.offlineQueue.quarantine(batch, `HTTP ${res.status}`);
         return { synced: 0, error: `Quarantined invalid batch (HTTP ${res.status})` };
       }

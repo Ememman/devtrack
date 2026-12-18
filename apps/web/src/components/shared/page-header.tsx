@@ -23,7 +23,6 @@ export function PageHeader({ title, description, actions }: PageHeaderProps) {
         </TextReveal>
         {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
       </div>
-      {/* Crisp Obsidian Ember orange divider line */}
       <div className="h-[1.5px] w-full bg-gradient-to-r from-primary via-primary/60 to-primary/15" />
     </div>
   );

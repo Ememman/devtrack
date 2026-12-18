@@ -75,7 +75,6 @@ export async function detectWindowsForegroundApp(): Promise<ForegroundWindowInfo
     const exeLower = parsed.executableName.toLowerCase();
     const appName = APP_DISPLAY_NAMES[exeLower] ?? parsed.processName;
 
-    // Extract VS Code workspace name from standard title format "<file> - <workspace> - Visual Studio Code"
     let workspaceName: string | undefined;
     if (exeLower === 'code.exe' && parsed.windowTitle) {
       const parts = parsed.windowTitle.split(' - ');

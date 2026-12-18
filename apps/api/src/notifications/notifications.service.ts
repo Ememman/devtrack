@@ -20,7 +20,6 @@ export class NotificationsService {
     const userObjId =
       typeof userId === 'string' ? new Types.ObjectId(userId) : userId;
 
-    // Prevent duplicate notifications with the same title + message for this user
     const existing = await this.notificationModel
       .findOne({ userId: userObjId, title, message })
       .sort({ createdAt: -1 })
@@ -49,7 +48,6 @@ export class NotificationsService {
       .lean()
       .exec();
 
-    // Collapse any previously stored duplicate (title + message) rows, keeping the newest one
     const seen = new Set<string>();
     const uniqueItems: typeof rawItems = [];
     const duplicateIds: Types.ObjectId[] = [];
@@ -64,7 +62,6 @@ export class NotificationsService {
       }
     }
 
-    // Clean up stale duplicates in MongoDB so counts stay permanently accurate
     if (duplicateIds.length > 0) {
       void this.notificationModel
         .deleteMany({ _id: { $in: duplicateIds } })

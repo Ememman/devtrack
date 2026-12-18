@@ -5,7 +5,7 @@ import * as path from 'path';
 export const OFFLINE_QUEUE_SCHEMA_VERSION = 1;
 const MAX_QUEUED_SEGMENTS = 5000;
 const MAX_QUARANTINED_SEGMENTS = 500;
-const MAX_SEGMENT_AGE_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+const MAX_SEGMENT_AGE_MS = 30 * 24 * 60 * 60 * 1000; 
 
 interface PersistedQueueV1 {
   version: typeof OFFLINE_QUEUE_SCHEMA_VERSION;
@@ -18,9 +18,6 @@ export interface QuarantinedEntry {
   segment: ActivitySegmentInput;
 }
 
-/**
- * Computes exponential backoff delay with +/-25% jitter.
- */
 export function computeBackoffMs(
   attempt: number,
   baseMs = 5_000,
@@ -33,10 +30,6 @@ export function computeBackoffMs(
   return Math.round(exp * jitterFactor);
 }
 
-/**
- * Computes clock skew offset (serverMs - localMs) when drift exceeds 15 seconds.
- * Returns 0 when within normal network jitter (< 15s).
- */
 export function computeClockSkewMs(
   serverTimeIso: string,
   localNowMs = Date.now(),
@@ -47,14 +40,6 @@ export function computeClockSkewMs(
   return Math.abs(diff) > 15_000 ? diff : 0;
 }
 
-/**
- * Crash-safe, schema-versioned file-backed offline queue for desktop activity segments.
- * Features:
- * - Versioned on-disk envelope (`{ version: 1, items }`) with legacy raw-array migration
- * - Max size (5,000) & max age (30 days) eviction
- * - Corruption recovery (backs up unreadable file and resets cleanly)
- * - Poison-message quarantine (`quarantine.json`) so bad payloads never head-of-line block
- */
 export class PersistentOfflineQueue {
   private items: ActivitySegmentInput[] = [];
   private quarantined: QuarantinedEntry[] = [];
@@ -103,10 +88,6 @@ export class PersistentOfflineQueue {
     this.persistToDisk();
   }
 
-  /**
-   * Moves rejected poison payloads (e.g. HTTP 400/422) into a bounded quarantine file
-   * so they never block subsequent valid segments.
-   */
   quarantine(batch: ActivitySegmentInput[], reason: string): void {
     if (batch.length === 0) return;
     const nowIso = new Date().toISOString();
@@ -141,7 +122,6 @@ export class PersistentOfflineQueue {
       const raw = fs.readFileSync(this.filePath, 'utf8');
       const parsed = JSON.parse(raw) as unknown;
       if (Array.isArray(parsed)) {
-        // Backward-compatible migration from legacy unversioned array format
         this.items = parsed as ActivitySegmentInput[];
         this.pruneInMemory();
         this.persistToDisk();
@@ -157,7 +137,6 @@ export class PersistentOfflineQueue {
         this.items = [];
       }
     } catch {
-      // Corrupt file recovery: preserve forensic copy and reset cleanly
       try {
         fs.copyFileSync(this.filePath, `${this.filePath}.corrupt`);
       } catch {

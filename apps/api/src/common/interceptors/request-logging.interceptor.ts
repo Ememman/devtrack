@@ -13,10 +13,6 @@ export interface RequestWithId extends Request {
   requestId?: string;
 }
 
-/**
- * Attaches a stable `X-Request-Id` to every request/response and emits
- * structured JSON access logs (without sensitive headers, cookies, or bodies).
- */
 @Injectable()
 export class RequestLoggingInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {

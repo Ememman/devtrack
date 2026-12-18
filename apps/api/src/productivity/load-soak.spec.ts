@@ -13,8 +13,8 @@ describe('Load & Soak: high-volume /desktop/sync & rollup engine', () => {
     const segments: TimeSegmentLike[] = [];
 
     for (let i = 0; i < 2500; i++) {
-      const startOffsetSec = i * 900; // every 15 min
-      const durationSec = 1200; // 20 min (deliberately overlaps next segment by 5 min)
+      const startOffsetSec = i * 900; 
+      const durationSec = 1200; 
       const isBrowser = i % 3 === 0;
       const isManual = i % 25 === 0;
       segments.push({
@@ -38,7 +38,6 @@ describe('Load & Soak: high-volume /desktop/sync & rollup engine', () => {
     expect(elapsedMs).toBeLessThan(1500);
     expect(foreground.length).toBeGreaterThan(0);
 
-    // Strictly non-overlapping invariant across all resolved intervals
     let trackedProd = 0;
     let trackedActive = 0;
     for (let i = 0; i < foreground.length; i++) {
@@ -69,8 +68,8 @@ describe('Load & Soak: high-volume /desktop/sync & rollup engine', () => {
     const start = new Date('2026-12-01T00:00:00.000Z');
     const end = new Date('2026-12-31T23:59:59.999Z');
     const segs: TimeSegmentLike[] = Array.from({ length: 500 }, (_, i) => {
-      const s = new Date(Date.UTC(2026, 11, 1 + (i % 28), 15, 45, 0)); // 23:45 Asia/Manila
-      const e = new Date(s.getTime() + 1800_000); // 00:15 next day Asia/Manila
+      const s = new Date(Date.UTC(2026, 11, 1 + (i % 28), 15, 45, 0)); 
+      const e = new Date(s.getTime() + 1800_000); 
       return {
         segmentId: `mid-${i}`,
         source: 'desktop',

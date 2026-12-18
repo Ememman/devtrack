@@ -57,7 +57,6 @@ export function HoverTooltip({
             )}
           >
             <span className="relative z-10">{label}</span>
-            {/* Diamond pointer matching Image 1 */}
             <span
               aria-hidden="true"
               className={cn(

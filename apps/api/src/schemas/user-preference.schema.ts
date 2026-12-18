@@ -31,22 +31,18 @@ export class UserPreference {
   @Prop({ required: true, default: true })
   includeNeutralInProductivity!: boolean;
 
-  /** 0 = Sunday, 1 = Monday (default) */
   @Prop({ type: Number, enum: [0, 1], default: 1 })
   weekStartsOn!: 0 | 1;
 
-  /** Raw activity segment retention in days (0 = forever; 90, 180, 365) */
   @Prop({ type: Number, enum: [0, 90, 180, 365], default: 180 })
   rawSegmentRetentionDays!: 0 | 90 | 180 | 365;
 
-  /** Explicit user tracking consent metadata */
   @Prop({ type: String, default: null })
   trackingConsentVersion!: string | null;
 
   @Prop({ type: Date, default: null })
   trackingConsentAcceptedAt!: Date | null;
 
-  /** Per-feature privacy opt-ins */
   @Prop({ type: Boolean, default: true })
   optInGitHubSync!: boolean;
 

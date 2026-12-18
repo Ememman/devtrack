@@ -152,7 +152,6 @@ export function DatePicker({
             transition={{ type: 'spring', stiffness: 420, damping: 28 }}
             className="absolute left-0 z-50 mt-2 w-72 rounded-2xl border border-border bg-card p-3.5 shadow-2xl"
           >
-            {/* Header */}
             <div className="mb-3 flex items-center justify-between">
               <button
                 type="button"
@@ -175,14 +174,12 @@ export function DatePicker({
               </button>
             </div>
 
-            {/* Weekdays */}
             <div className="mb-1.5 grid grid-cols-7 text-center text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
               {WEEKDAYS.map((w) => (
                 <span key={w}>{w}</span>
               ))}
             </div>
 
-            {/* Days grid */}
             <div className="grid grid-cols-7 gap-1">
               {calendarDays.map((cell) => {
                 const isSelected = cell.key === value;
@@ -215,7 +212,6 @@ export function DatePicker({
               })}
             </div>
 
-            {/* Footer presets */}
             <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5 text-[11px]">
               <div className="flex gap-1.5">
                 <button

@@ -53,7 +53,6 @@ export default function AchievementsPage() {
         description="Unlocked strictly from verified GitHub contributions, completed projects, and journal consistency."
       />
 
-      {/* Overall Achievement Progress Hero */}
       <Card className="relative overflow-hidden border-primary/30 bg-gradient-to-br from-card via-card to-primary/10">
         <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3.5">
@@ -90,7 +89,6 @@ export default function AchievementsPage() {
         </CardContent>
       </Card>
 
-      {/* Filter Pills */}
       <div className="flex flex-wrap items-center gap-2">
         {(
           [

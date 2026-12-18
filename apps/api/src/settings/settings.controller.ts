@@ -374,7 +374,6 @@ export class SettingsController {
         : Promise.resolve([]),
     ]);
 
-    // Defensive strip of any secret fields from exported account payload
     const account = rawAccount ? { ...rawAccount } : null;
     if (account) {
       delete (account as Record<string, unknown>).passwordHash;
@@ -544,7 +543,6 @@ export class SettingsController {
         expiresAt: created.expiresAt ? created.expiresAt.toISOString() : null,
         createdAt: created.createdAt.toISOString(),
       },
-      /** Returned ONCE at creation time */
       secret: rawKey,
     };
   }
@@ -581,7 +579,6 @@ export class SettingsController {
     }
     const userObjId = new Types.ObjectId(user.userId);
 
-    // Cascade hard-delete across EVERY registered Mongoose model containing a userId field
     const userScopedModels = Object.values(this.connection.models).filter((model) =>
       Boolean(model.schema.path('userId')),
     );

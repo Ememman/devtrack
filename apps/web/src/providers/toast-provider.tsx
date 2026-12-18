@@ -150,7 +150,6 @@ function ToastCard({
         style.border,
       )}
     >
-      {/* Left accent stripe */}
       <span
         aria-hidden="true"
         className={cn('absolute inset-y-0 left-0 w-1', style.accentBar)}
@@ -199,7 +198,6 @@ function ToastCard({
         </button>
       </div>
 
-      {/* Auto-dismiss progress bar (pauses on hover) */}
       {item.duration > 0 ? (
         <div className="absolute inset-x-0 bottom-0 h-[2.5px] bg-border/40">
           <div

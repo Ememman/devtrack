@@ -97,7 +97,6 @@ export default function RegisterPage() {
       className="w-full max-w-lg"
     >
       <Card className="relative overflow-hidden border-border/90 bg-card/95 shadow-2xl backdrop-blur-sm">
-        {/* Top Obsidian Ember accent strip */}
         <div
           aria-hidden="true"
           className="h-1 w-full bg-gradient-to-r from-primary/40 via-primary to-primary/40"

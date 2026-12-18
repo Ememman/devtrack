@@ -4,7 +4,6 @@ import { DEFAULT_WORKING_SCHEDULE } from '@devtrack/shared-utils';
 import { HydratedDocument, Types } from 'mongoose';
 import { User } from './user.schema';
 
-// --- devices ---
 export type DeviceDocument = HydratedDocument<Device>;
 
 @Schema({ collection: 'devices', timestamps: true })
@@ -32,7 +31,6 @@ export class Device {
 }
 export const DeviceSchema = SchemaFactory.createForClass(Device);
 
-// --- applicationcategories ---
 export type ApplicationCategoryDocument = HydratedDocument<ApplicationCategory>;
 
 @Schema({ collection: 'applicationcategories', timestamps: true })
@@ -55,7 +53,6 @@ export class ApplicationCategory {
 }
 export const ApplicationCategorySchema = SchemaFactory.createForClass(ApplicationCategory);
 
-// --- applications (classification rules for desktop apps & websites) ---
 export type TrackedApplicationDocument = HydratedDocument<TrackedApplication>;
 
 @Schema({ collection: 'applications', timestamps: true })
@@ -88,7 +85,6 @@ export class TrackedApplication {
   @Prop({ default: false })
   allowBackgroundAudioNeutral!: boolean;
 
-  /** Optional per-project classification override (`null` = global user rule) */
   @Prop({ type: Types.ObjectId, required: false, default: null })
   projectId?: Types.ObjectId | null;
 }
@@ -98,7 +94,6 @@ TrackedApplicationSchema.index(
   { unique: true },
 );
 
-// --- applicationsessions ---
 export type ApplicationSessionDocument = HydratedDocument<ApplicationSession>;
 
 @Schema({ collection: 'applicationsessions', timestamps: true })
@@ -120,7 +115,6 @@ export class ApplicationSession {
 }
 export const ApplicationSessionSchema = SchemaFactory.createForClass(ApplicationSession);
 
-// --- activitysegments (mutually exclusive foreground segments + separate background audio/idle) ---
 export type ActivitySegmentDocument = HydratedDocument<ActivitySegment>;
 
 @Schema({ collection: 'activitysegments', timestamps: true })
@@ -183,7 +177,6 @@ export class ActivitySegment {
   @Prop({ default: false })
   isManual!: boolean;
 
-  /** Soft-delete timestamp set during retention compaction grace window before hard purge */
   @Prop({ type: Date, default: null })
   softDeletedAt?: Date | null;
 }
@@ -196,7 +189,6 @@ ActivitySegmentSchema.index({ userId: 1, domain: 1, startedAt: -1 });
 ActivitySegmentSchema.index({ userId: 1, projectId: 1, startedAt: -1 });
 ActivitySegmentSchema.index({ userId: 1, softDeletedAt: 1 });
 
-// --- browsersessions ---
 export type BrowserSessionDocument = HydratedDocument<BrowserSession>;
 
 @Schema({ collection: 'browsersessions', timestamps: true })
@@ -222,7 +214,6 @@ export class BrowserSession {
 export const BrowserSessionSchema = SchemaFactory.createForClass(BrowserSession);
 BrowserSessionSchema.index({ userId: 1, startedAt: -1 });
 
-// --- trackingschedules ---
 export type TrackingScheduleDocument = HydratedDocument<TrackingSchedule>;
 
 @Schema({ collection: 'trackingschedules', timestamps: true })
@@ -257,7 +248,6 @@ export class TrackingSchedule {
 }
 export const TrackingScheduleSchema = SchemaFactory.createForClass(TrackingSchedule);
 
-// --- syncbatchidempotencies (server-side X-Idempotency-Key enforcement, 30d TTL) ---
 export type SyncBatchIdempotencyDocument = HydratedDocument<SyncBatchIdempotency>;
 
 @Schema({ collection: 'syncbatchidempotencies', timestamps: true })

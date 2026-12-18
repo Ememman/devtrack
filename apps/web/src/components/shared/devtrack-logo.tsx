@@ -26,14 +26,12 @@ export const DevTrackLogo = ({
       {...props}
     >
       <defs>
-        {/* Ambient ember radial glow */}
         <radialGradient id={id('glow')} cx="50%" cy="48%" r="48%">
           <stop offset="0%" stopColor="#FF7133" stopOpacity="0.34" />
           <stop offset="60%" stopColor="#7C2D12" stopOpacity="0.14" />
           <stop offset="100%" stopColor="#111318" stopOpacity="0" />
         </radialGradient>
 
-        {/* Top 3D obsidian-ember glossy face */}
         <linearGradient
           id={id('top-face')}
           x1="14"
@@ -49,7 +47,6 @@ export const DevTrackLogo = ({
           <stop offset="100%" stopColor="#7C2D12" />
         </linearGradient>
 
-        {/* Upper specular glass sheen */}
         <linearGradient
           id={id('top-sheen')}
           x1="50"
@@ -63,7 +60,6 @@ export const DevTrackLogo = ({
           <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
         </linearGradient>
 
-        {/* Left 3D isometric obsidian face */}
         <linearGradient
           id={id('left-face')}
           x1="14"
@@ -77,7 +73,6 @@ export const DevTrackLogo = ({
           <stop offset="100%" stopColor="#111318" />
         </linearGradient>
 
-        {/* Right 3D isometric obsidian-ember shaded face */}
         <linearGradient
           id={id('right-face')}
           x1="50"
@@ -91,7 +86,6 @@ export const DevTrackLogo = ({
           <stop offset="100%" stopColor="#0C0E12" />
         </linearGradient>
 
-        {/* 3D Front bevel rim (ember accent) */}
         <linearGradient
           id={id('bevel-ember')}
           x1="14"
@@ -105,7 +99,6 @@ export const DevTrackLogo = ({
           <stop offset="100%" stopColor="#9A3412" />
         </linearGradient>
 
-        {/* Glowing terminal chevron & pulse bar */}
         <linearGradient
           id={id('glyph')}
           x1="24"
@@ -120,14 +113,12 @@ export const DevTrackLogo = ({
           <stop offset="100%" stopColor="#FF7133" />
         </linearGradient>
 
-        {/* Floating orb highlight */}
         <radialGradient id={id('orb')} cx="35%" cy="30%" r="70%">
           <stop offset="0%" stopColor="#FFFFFF" />
           <stop offset="50%" stopColor="#FFD2BC" />
           <stop offset="100%" stopColor="#FF7133" />
         </radialGradient>
 
-        {/* Drop shadows */}
         <filter id={id('shadow')} x="-25%" y="-25%" width="150%" height="155%">
           <feDropShadow
             dx="0"
@@ -176,7 +167,6 @@ export const DevTrackLogo = ({
           <circle cx="50" cy="50" r="46" fill={`url(#${id('glow')})`} />
         ))}
 
-      {/* 3D Sculpted Isometric Obsidian & Ember Monolith */}
       <motion.g
         initial={animated ? { opacity: 0, y: 5, scale: 0.92 } : false}
         animate={animated ? { opacity: 1, y: 0, scale: 1 } : undefined}
@@ -191,25 +181,21 @@ export const DevTrackLogo = ({
           style={{ transformOrigin: '50px 50px' }}
         >
           <g filter={`url(#${id('shadow')})`}>
-            {/* Left obsidian cube wall */}
             <path
               d="M 14 34 L 50 54 L 50 86 L 14 66 Z"
               fill={`url(#${id('left-face')})`}
             />
-            {/* Right obsidian cube wall */}
             <path
               d="M 50 54 L 86 34 L 86 66 L 50 86 Z"
               fill={`url(#${id('right-face')})`}
             />
 
-            {/* Subtle top cast shadow under ember bevel */}
             <path
               d="M 14 38 L 50 58 L 86 38 L 86 43 L 50 63 L 14 43 Z"
               fill="#000000"
               fillOpacity="0.32"
             />
 
-            {/* 3D Ember Extrusion Rim */}
             <path
               d="M 14 34 L 50 54 L 50 58.5 L 14 38.5 Z"
               fill={`url(#${id('bevel-ember')})`}
@@ -219,19 +205,16 @@ export const DevTrackLogo = ({
               fill="#7C2D12"
             />
 
-            {/* Top Glossy Ember Diamond */}
             <path
               d="M 50 14 L 86 34 L 50 54 L 14 34 Z"
               fill={`url(#${id('top-face')})`}
             />
 
-            {/* Upper Glass Sheen */}
             <path
               d="M 50 14 L 86 34 L 50 40 L 14 34 Z"
               fill={`url(#${id('top-sheen')})`}
             />
 
-            {/* Periodic specular light reflection sweep */}
             {animated && (
               <g clipPath={`url(#${id('top-clip')})`}>
                 <motion.rect
@@ -253,7 +236,6 @@ export const DevTrackLogo = ({
               </g>
             )}
 
-            {/* Crisp 3D Top Specular Edge */}
             <path
               d="M 17 33.8 L 50 15.6 L 83 33.8"
               stroke="#FFFFFF"
@@ -263,7 +245,6 @@ export const DevTrackLogo = ({
               strokeOpacity="0.82"
             />
 
-            {/* Bottom obsidian edge highlight */}
             <path
               d="M 15.5 65.5 L 50 84.8 L 84.5 65.5"
               stroke="#FF8957"
@@ -274,9 +255,7 @@ export const DevTrackLogo = ({
             />
           </g>
 
-          {/* 3D Terminal Chevron (Left Face) & Activity Pulse (Right Face) */}
           <g filter={`url(#${id('glyph-shadow')})`}>
-            {/* Terminal '>' on left isometric wall */}
             <path
               d="M 24 52 L 36 62 L 24 66"
               stroke={`url(#${id('glyph')})`}
@@ -284,7 +263,6 @@ export const DevTrackLogo = ({
               strokeLinecap="round"
               strokeLinejoin="round"
             />
-            {/* Terminal '_' underscore on left wall */}
             <path
               d="M 35 71 L 44 76"
               stroke="#FF8957"
@@ -292,7 +270,6 @@ export const DevTrackLogo = ({
               strokeLinecap="round"
             />
 
-            {/* Rising developer pulse sparkline on right isometric wall */}
             <path
               d="M 57 72 L 64 63 L 70 66 L 78 52"
               stroke="#35C98A"
@@ -300,7 +277,6 @@ export const DevTrackLogo = ({
               strokeLinecap="round"
               strokeLinejoin="round"
             />
-            {/* Glowing ember node on top face */}
             <ellipse
               cx="50"
               cy="34"
