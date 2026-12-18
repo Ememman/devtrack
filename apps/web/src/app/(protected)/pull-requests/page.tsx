@@ -41,7 +41,15 @@ export default function PullRequestsPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
+        kicker="GitHub Analytics"
         title="Pull Requests"
+        badge={
+          data ? (
+            <Badge variant="outline" className="font-mono text-[11px]">
+              {data.total} total
+            </Badge>
+          ) : null
+        }
         description="Track opened, reviewed, merged, and closed pull requests across all repositories."
       />
 
@@ -115,7 +123,7 @@ export default function PullRequestsPage() {
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card/70 p-3">
         <div className="relative min-w-56 flex-1 sm:max-w-xs">
           <Magnifier className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -140,7 +148,7 @@ export default function PullRequestsPage() {
               className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium capitalize transition-colors ${
                 status === s
                   ? 'border-primary bg-primary/14 text-primary'
-                  : 'border-border bg-card text-muted-foreground hover:text-foreground'
+                  : 'border-border bg-elevated/50 text-muted-foreground hover:text-foreground'
               }`}
             >
               {s || 'All'}

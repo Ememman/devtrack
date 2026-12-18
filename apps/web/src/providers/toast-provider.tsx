@@ -39,6 +39,7 @@ interface ToastItem extends Required<Pick<ToastInput, 'title' | 'variant' | 'dur
   description?: string;
   action?: ToastInput['action'];
   createdAt: number;
+  count: number;
 }
 
 interface ToastContextValue {
@@ -63,35 +64,52 @@ const VARIANT_STYLES: Record<
     iconWrap: string;
     progressBar: string;
     border: string;
+    ambientGlow: string;
+    actionBtn: string;
   }
 > = {
   success: {
     icon: CheckCircle2,
-    accentBar: 'bg-[color:var(--success)]',
-    iconWrap: 'bg-[color:var(--success)]/15 text-[color:var(--success)]',
-    progressBar: 'bg-[color:var(--success)]',
-    border: 'border-[color:var(--success)]/30',
+    accentBar: 'bg-gradient-to-b from-[color:var(--success)] to-[color:var(--success)]/50',
+    iconWrap:
+      'bg-[color:var(--success)]/15 text-[color:var(--success)] ring-1 ring-[color:var(--success)]/25',
+    progressBar: 'bg-gradient-to-r from-[color:var(--success)]/70 to-[color:var(--success)]',
+    border: 'border-[color:var(--success)]/35',
+    ambientGlow: 'from-[color:var(--success)]/12 via-transparent to-transparent',
+    actionBtn:
+      'border-[color:var(--success)]/35 bg-[color:var(--success)]/12 text-[color:var(--success)] hover:bg-[color:var(--success)]/20',
   },
   error: {
     icon: XCircle,
-    accentBar: 'bg-[color:var(--danger)]',
-    iconWrap: 'bg-[color:var(--danger)]/15 text-[color:var(--danger)]',
-    progressBar: 'bg-[color:var(--danger)]',
-    border: 'border-[color:var(--danger)]/35',
+    accentBar: 'bg-gradient-to-b from-[color:var(--danger)] to-[color:var(--danger)]/50',
+    iconWrap:
+      'bg-[color:var(--danger)]/15 text-[color:var(--danger)] ring-1 ring-[color:var(--danger)]/25',
+    progressBar: 'bg-gradient-to-r from-[color:var(--danger)]/70 to-[color:var(--danger)]',
+    border: 'border-[color:var(--danger)]/40',
+    ambientGlow: 'from-[color:var(--danger)]/14 via-transparent to-transparent',
+    actionBtn:
+      'border-[color:var(--danger)]/35 bg-[color:var(--danger)]/12 text-[color:var(--danger)] hover:bg-[color:var(--danger)]/20',
   },
   warning: {
     icon: AlertTriangle,
-    accentBar: 'bg-[color:var(--warning)]',
-    iconWrap: 'bg-[color:var(--warning)]/15 text-[color:var(--warning)]',
-    progressBar: 'bg-[color:var(--warning)]',
-    border: 'border-[color:var(--warning)]/35',
+    accentBar: 'bg-gradient-to-b from-[color:var(--warning)] to-[color:var(--warning)]/50',
+    iconWrap:
+      'bg-[color:var(--warning)]/15 text-[color:var(--warning)] ring-1 ring-[color:var(--warning)]/25',
+    progressBar: 'bg-gradient-to-r from-[color:var(--warning)]/70 to-[color:var(--warning)]',
+    border: 'border-[color:var(--warning)]/40',
+    ambientGlow: 'from-[color:var(--warning)]/14 via-transparent to-transparent',
+    actionBtn:
+      'border-[color:var(--warning)]/35 bg-[color:var(--warning)]/12 text-[color:var(--warning)] hover:bg-[color:var(--warning)]/20',
   },
   info: {
     icon: Info,
-    accentBar: 'bg-primary',
-    iconWrap: 'bg-primary/15 text-primary',
-    progressBar: 'bg-primary',
-    border: 'border-primary/30',
+    accentBar: 'bg-gradient-to-b from-primary to-primary/50',
+    iconWrap: 'bg-primary/15 text-primary ring-1 ring-primary/25',
+    progressBar: 'bg-gradient-to-r from-primary/70 to-primary',
+    border: 'border-primary/35',
+    ambientGlow: 'from-primary/14 via-transparent to-transparent',
+    actionBtn:
+      'border-primary/35 bg-primary/12 text-primary hover:bg-primary/20',
   },
 };
 
@@ -105,6 +123,11 @@ function ToastCard({
   const [paused, setPaused] = useState(false);
   const [remaining, setRemaining] = useState(item.duration);
   const lastTickRef = useRef<number>(Date.now());
+
+  // Reset countdown if coalesced duplicate bumped count
+  useEffect(() => {
+    setRemaining(item.duration);
+  }, [item.count, item.duration]);
 
   useEffect(() => {
     if (item.duration <= 0) return;
@@ -138,53 +161,92 @@ function ToastCard({
   return (
     <motion.div
       layout
-      initial={{ opacity: 0, y: -16, scale: 0.94 }}
+      drag="x"
+      dragConstraints={{ left: 0, right: 0 }}
+      dragElastic={{ left: 0.08, right: 0.55 }}
+      onDragEnd={(_e, info) => {
+        if (info.offset.x > 75 || info.velocity.x > 300) {
+          onDismiss(item.id);
+        }
+      }}
+      initial={{ opacity: 0, y: -14, scale: 0.94 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, x: 36, scale: 0.94 }}
-      transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+      exit={{ opacity: 0, x: 48, scale: 0.94 }}
+      transition={{ type: 'spring', stiffness: 440, damping: 30 }}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
       role={item.variant === 'error' ? 'alert' : 'status'}
       className={cn(
-        'pointer-events-auto relative flex w-full overflow-hidden rounded-xl border bg-card/95 p-3.5 shadow-2xl backdrop-blur-md sm:w-[360px]',
+        'pointer-events-auto relative flex w-full cursor-grab overflow-hidden rounded-2xl border bg-card/95 p-3.5 shadow-[0_14px_38px_-10px_rgba(0,0,0,0.45)] backdrop-blur-xl active:cursor-grabbing sm:w-[376px]',
         style.border,
       )}
     >
+      {/* Subtle ambient radial tint */}
+      <div
+        aria-hidden="true"
+        className={cn(
+          'pointer-events-none absolute inset-0 bg-gradient-to-br opacity-80',
+          style.ambientGlow,
+        )}
+      />
+
+      {/* Left vertical status accent */}
       <span
         aria-hidden="true"
         className={cn('absolute inset-y-0 left-0 w-1', style.accentBar)}
       />
 
-      <div className="flex w-full items-start gap-3 pl-1.5">
+      <div className="relative z-10 flex w-full items-start gap-3 pl-1.5">
         <div
           className={cn(
-            'mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
+            'mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl',
             style.iconWrap,
           )}
         >
           <Icon className="h-4 w-4" />
         </div>
 
-        <div className="min-w-0 flex-1 space-y-0.5">
-          <p className="text-xs font-semibold leading-snug text-foreground">
-            {item.title}
-          </p>
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex items-center gap-2">
+            <p className="truncate text-xs font-semibold leading-snug text-foreground">
+              {item.title}
+            </p>
+            {item.count > 1 ? (
+              <span className="shrink-0 rounded-full border border-border bg-elevated px-1.5 py-0.5 font-mono text-[10px] font-semibold text-muted-foreground">
+                ×{item.count}
+              </span>
+            ) : null}
+            {paused && item.duration > 0 ? (
+              <span className="shrink-0 rounded-full bg-elevated/90 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-muted-foreground">
+                Paused
+              </span>
+            ) : null}
+          </div>
+
           {item.description ? (
             <p className="text-[11px] leading-relaxed text-muted-foreground">
               {item.description}
             </p>
           ) : null}
+
           {item.action ? (
-            <button
-              type="button"
-              onClick={() => {
-                item.action?.onClick();
-                onDismiss(item.id);
-              }}
-              className="mt-1.5 inline-flex cursor-pointer items-center text-[11px] font-semibold text-primary hover:underline"
-            >
-              {item.action.label}
-            </button>
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  item.action?.onClick();
+                  onDismiss(item.id);
+                }}
+                className={cn(
+                  'inline-flex cursor-pointer items-center rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                  style.actionBtn,
+                )}
+              >
+                {item.action.label}
+              </button>
+            </div>
           ) : null}
         </div>
 
@@ -192,16 +254,19 @@ function ToastCard({
           type="button"
           onClick={() => onDismiss(item.id)}
           aria-label="Dismiss notification"
-          className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
+          className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           <X className="h-3.5 w-3.5" />
         </button>
       </div>
 
       {item.duration > 0 ? (
-        <div className="absolute inset-x-0 bottom-0 h-[2.5px] bg-border/40">
+        <div className="absolute inset-x-0 bottom-0 h-[3px] bg-border/35">
           <div
-            className={cn('h-full transition-[width] duration-75 ease-linear', style.progressBar)}
+            className={cn(
+              'h-full transition-[width] duration-75 ease-linear',
+              style.progressBar,
+            )}
             style={{ width: `${progress}%` }}
           />
         </div>
@@ -232,17 +297,43 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         ? crypto.randomUUID()
         : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
-    const next: ToastItem = {
-      id,
-      title: input.title,
-      description: input.description,
-      variant: input.variant ?? 'info',
-      duration: input.duration ?? 4200,
-      action: input.action,
-      createdAt: Date.now(),
-    };
+    const variant = input.variant ?? 'info';
+    const duration = input.duration ?? 4500;
 
-    setToasts((prev) => [next, ...prev].slice(0, MAX_TOASTS));
+    setToasts((prev) => {
+      // Coalesce identical active toast so repeated clicks bump ×2 instead of spamming
+      const existingIdx = prev.findIndex(
+        (t) =>
+          t.title === input.title &&
+          t.description === input.description &&
+          t.variant === variant,
+      );
+      if (existingIdx >= 0) {
+        const existing = prev[existingIdx];
+        const updated: ToastItem = {
+          ...existing,
+          count: existing.count + 1,
+          duration,
+          action: input.action ?? existing.action,
+          createdAt: Date.now(),
+        };
+        const rest = prev.filter((_, idx) => idx !== existingIdx);
+        return [updated, ...rest].slice(0, MAX_TOASTS);
+      }
+
+      const next: ToastItem = {
+        id,
+        title: input.title,
+        description: input.description,
+        variant,
+        duration,
+        action: input.action,
+        createdAt: Date.now(),
+        count: 1,
+      };
+      return [next, ...prev].slice(0, MAX_TOASTS);
+    });
+
     return id;
   }, []);
 
@@ -252,7 +343,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       success: (title, description, duration) =>
         pushToast({ title, description, variant: 'success', duration }),
       error: (title, description, duration) =>
-        pushToast({ title, description, variant: 'error', duration: duration ?? 5500 }),
+        pushToast({ title, description, variant: 'error', duration: duration ?? 6000 }),
       warning: (title, description, duration) =>
         pushToast({ title, description, variant: 'warning', duration }),
       info: (title, description, duration) =>
@@ -273,6 +364,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               aria-label="Toast notifications"
               className="pointer-events-none fixed inset-x-3 top-3 z-[100] flex flex-col items-end gap-2.5 sm:inset-x-auto sm:top-4 sm:right-4"
             >
+              {toasts.length >= 2 ? (
+                <button
+                  type="button"
+                  onClick={dismissAll}
+                  className="pointer-events-auto cursor-pointer rounded-full border border-border bg-card/90 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground shadow-md backdrop-blur-md transition-colors hover:border-primary/40 hover:text-foreground"
+                >
+                  Clear all ({toasts.length})
+                </button>
+              ) : null}
               <AnimatePresence mode="popLayout">
                 {toasts.map((item) => (
                   <ToastCard key={item.id} item={item} onDismiss={dismiss} />
