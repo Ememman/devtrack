@@ -194,6 +194,10 @@ export class GitHubController {
     @Body() payload: Record<string, unknown>,
   ) {
     const secret = this.configService.get<string>('GITHUB_WEBHOOK_SECRET');
+    const isProd = this.configService.get<string>('NODE_ENV') === 'production';
+    if (!secret && isProd) {
+      throw new UnauthorizedException('GitHub webhook secret is not configured');
+    }
     if (secret) {
       const rawPayload = req.rawBody
         ? req.rawBody.toString('utf8')

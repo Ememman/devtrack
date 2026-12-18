@@ -21,6 +21,7 @@ import {
   RotateCcw,
   Share2,
   Terminal,
+  Trash2,
   TrendingDown,
   TrendingUp,
   Zap,
@@ -176,6 +177,25 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
   const [progress, setProgress] = useState(0);
   const [maskPrivateRepos, setMaskPrivateRepos] = useState(true);
   const [sharing, setSharing] = useState(false);
+  const [shareLinks, setShareLinks] = useState<
+    Array<{
+      shareId: string;
+      reportId: string;
+      periodType: 'monthly' | 'yearly';
+      maskPrivateRepos: boolean;
+      expiresAt: string;
+      viewsCount: number;
+      createdAt: string;
+    }>
+  >([]);
+
+  useEffect(() => {
+    if (readOnly) return;
+    devtrackService
+      .listWrappedShareLinks()
+      .then((list) => setShareLinks(list.filter((l) => l.reportId === report.id)))
+      .catch(() => {});
+  }, [readOnly, report.id]);
 
   const handleCreateShareLink = async () => {
     if (!report.id || sharing) return;
@@ -189,6 +209,18 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
       });
       const url = `${window.location.origin}/share/wrapped/${res.token}`;
       await navigator.clipboard.writeText(url);
+      setShareLinks((prev) => [
+        {
+          shareId: res.shareId,
+          reportId: res.reportId,
+          periodType: res.periodType,
+          maskPrivateRepos: res.maskPrivateRepos,
+          expiresAt: res.expiresAt,
+          viewsCount: 0,
+          createdAt: new Date().toISOString(),
+        },
+        ...prev,
+      ]);
       toast.success(
         'Share link copied',
         'Public read-only Wrapped URL copied (expires in 14 days).',
@@ -200,6 +232,16 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
       );
     } finally {
       setSharing(false);
+    }
+  };
+
+  const handleRevokeShareLink = async (shareId: string) => {
+    try {
+      await devtrackService.revokeWrappedShareLink(shareId);
+      setShareLinks((prev) => prev.filter((l) => l.shareId !== shareId));
+      toast.info('Share link revoked', 'That public Wrapped link is no longer accessible.');
+    } catch {
+      toast.error('Revoke failed', 'Could not revoke share link right now.');
     }
   };
 
@@ -995,6 +1037,54 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
                 </li>
               ))}
             </ol>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {/* Active Public Share Links Manager */}
+      {!readOnly && shareLinks.length > 0 ? (
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Share2 className="h-4 w-4 text-primary" />
+              Active Public Share Links ({shareLinks.length})
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="divide-y divide-border text-xs">
+            {shareLinks.map((link) => (
+              <div
+                key={link.shareId}
+                className="flex flex-wrap items-center justify-between gap-2 py-2.5"
+              >
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline" className="text-[10px] uppercase">
+                      {link.periodType}
+                    </Badge>
+                    <Badge variant={link.maskPrivateRepos ? 'productive' : 'neutral'}>
+                      {link.maskPrivateRepos ? 'Private repos masked' : 'Full visibility'}
+                    </Badge>
+                    <span className="font-mono text-muted-foreground">
+                      {link.viewsCount} view{link.viewsCount === 1 ? '' : 's'}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">
+                    Created {new Date(link.createdAt).toLocaleDateString()} · Expires{' '}
+                    {new Date(link.expiresAt).toLocaleDateString()}
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="h-8 text-[color:var(--danger)] hover:bg-[color:var(--danger)]/10 hover:text-[color:var(--danger)]"
+                  onClick={() => void handleRevokeShareLink(link.shareId)}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Revoke
+                </Button>
+              </div>
+            ))}
           </CardContent>
         </Card>
       ) : null}
