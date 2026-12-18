@@ -35,6 +35,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { TimePicker } from '@/components/ui/time-picker';
 import { useAuth } from '@/hooks/use-auth';
 import { useGitHubSync } from '@/hooks/use-github-sync';
 import { generateMultiavatarDataUri, resolveUserAvatar } from '@/lib/avatar';
@@ -974,26 +975,26 @@ export default function SettingsPage() {
 
                   {w.enabled ? (
                     <div className="flex w-full items-center gap-2 sm:w-auto">
-                      <Input
-                        type="time"
+                      <TimePicker
                         value={w.startTime ?? '09:00'}
-                        onChange={(e) => {
+                        ariaLabel={`${w.day} start time`}
+                        onChange={(val) => {
                           const next = [...editableWindows];
-                          next[idx] = { ...w, startTime: e.target.value };
+                          next[idx] = { ...w, startTime: val };
                           setEditableWindows(next);
                         }}
-                        className="h-8 flex-1 font-mono text-xs sm:w-28 sm:flex-none"
+                        className="flex-1 sm:w-28 sm:flex-none"
                       />
                       <span className="shrink-0 text-muted-foreground">to</span>
-                      <Input
-                        type="time"
+                      <TimePicker
                         value={w.endTime ?? '18:00'}
-                        onChange={(e) => {
+                        ariaLabel={`${w.day} end time`}
+                        onChange={(val) => {
                           const next = [...editableWindows];
-                          next[idx] = { ...w, endTime: e.target.value };
+                          next[idx] = { ...w, endTime: val };
                           setEditableWindows(next);
                         }}
-                        className="h-8 flex-1 font-mono text-xs sm:w-28 sm:flex-none"
+                        className="flex-1 sm:w-28 sm:flex-none"
                       />
                     </div>
                   ) : (
