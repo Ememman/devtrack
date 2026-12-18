@@ -138,6 +138,14 @@ export interface AchievementRecord {
   unlocked: boolean;
   unlockedAt?: string | null;
   progressText?: string;
+  /** Uncapped real total achieved for this metric (e.g., 342 commits, 18 merged PRs) */
+  currentValue?: number;
+  /** Threshold required to unlock (e.g., 1, 100, 500) */
+  targetValue?: number;
+  /** Human-readable unit label (e.g., "commits", "repositories", "merged PRs") */
+  unitLabel?: string;
+  /** How many times the threshold has been reached (Math.floor(currentValue / targetValue)) */
+  timesEarned?: number;
 }
 
 export interface InsightItem {

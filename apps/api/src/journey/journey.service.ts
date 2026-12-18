@@ -395,15 +395,25 @@ export class JourneyService {
 
   async evaluateAndListAchievements(userId: string): Promise<AchievementRecord[]> {
     const userObjId = new Types.ObjectId(userId);
-    const [repos, commits, mergedPrs, completedProjects, journals, unlockedDocs] =
-      await Promise.all([
-        this.repoModel.countDocuments({ userId: userObjId }),
-        this.commitModel.countDocuments({ userId: userObjId }),
-        this.prModel.countDocuments({ userId: userObjId, status: 'merged' }),
-        this.projectModel.countDocuments({ userId: userObjId, status: 'completed' }),
-        this.journalModel.countDocuments({ userId: userObjId }),
-        this.achievementModel.find({ userId: userObjId }).lean().exec(),
-      ]);
+    const [
+      repos,
+      commits,
+      mergedPrs,
+      completedProjects,
+      journals,
+      technologies,
+      completedGoals,
+      unlockedDocs,
+    ] = await Promise.all([
+      this.repoModel.countDocuments({ userId: userObjId }),
+      this.commitModel.countDocuments({ userId: userObjId }),
+      this.prModel.countDocuments({ userId: userObjId, status: 'merged' }),
+      this.projectModel.countDocuments({ userId: userObjId, status: 'completed' }),
+      this.journalModel.countDocuments({ userId: userObjId }),
+      this.techModel.countDocuments({ userId: userObjId }),
+      this.goalModel.countDocuments({ userId: userObjId, status: 'completed' }),
+      this.achievementModel.find({ userId: userObjId }).lean().exec(),
+    ]);
 
     const unlockedMap = new Map(unlockedDocs.map((a) => [a.code, a]));
 
@@ -412,74 +422,128 @@ export class JourneyService {
       title: string;
       description: string;
       category: 'github' | 'productivity' | 'journey';
-      satisfied: boolean;
-      progressText: string;
+      currentValue: number;
+      targetValue: number;
+      unitLabel: string;
     }> = [
       {
         code: 'first_repo',
         title: 'First Repository',
         description: 'Synchronize at least 1 GitHub repository.',
         category: 'github',
-        satisfied: repos >= 1,
-        progressText: `${Math.min(repos, 1)} / 1 repository`,
+        currentValue: repos,
+        targetValue: 1,
+        unitLabel: repos === 1 ? 'repository' : 'repositories',
+      },
+      {
+        code: 'repo_collector',
+        title: 'Repository Builder',
+        description: 'Build and synchronize 10 GitHub repositories.',
+        category: 'github',
+        currentValue: repos,
+        targetValue: 10,
+        unitLabel: 'repositories',
       },
       {
         code: 'first_commit',
         title: 'First Commit',
         description: 'Record your first tracked GitHub commit.',
         category: 'github',
-        satisfied: commits >= 1,
-        progressText: `${Math.min(commits, 1)} / 1 commit`,
-      },
-      {
-        code: 'first_merged_pr',
-        title: 'First Merged Pull Request',
-        description: 'Merge your first pull request on GitHub.',
-        category: 'github',
-        satisfied: mergedPrs >= 1,
-        progressText: `${Math.min(mergedPrs, 1)} / 1 merged PR`,
+        currentValue: commits,
+        targetValue: 1,
+        unitLabel: commits === 1 ? 'commit' : 'commits',
       },
       {
         code: 'hundred_commits',
         title: '100 Commits',
         description: 'Reach 100 tracked commits across your repositories.',
         category: 'github',
-        satisfied: commits >= 100,
-        progressText: `${Math.min(commits, 100)} / 100 commits`,
+        currentValue: commits,
+        targetValue: 100,
+        unitLabel: 'commits',
       },
       {
         code: 'five_hundred_commits',
         title: '500 Commits',
         description: 'Reach 500 tracked commits across your repositories.',
         category: 'github',
-        satisfied: commits >= 500,
-        progressText: `${Math.min(commits, 500)} / 500 commits`,
+        currentValue: commits,
+        targetValue: 500,
+        unitLabel: 'commits',
+      },
+      {
+        code: 'thousand_commits',
+        title: '1,000 Commits',
+        description: 'Reach 1,000 tracked commits across your repositories.',
+        category: 'github',
+        currentValue: commits,
+        targetValue: 1000,
+        unitLabel: 'commits',
+      },
+      {
+        code: 'first_merged_pr',
+        title: 'First Merged Pull Request',
+        description: 'Merge your first pull request on GitHub.',
+        category: 'github',
+        currentValue: mergedPrs,
+        targetValue: 1,
+        unitLabel: mergedPrs === 1 ? 'merged PR' : 'merged PRs',
+      },
+      {
+        code: 'pr_shipper',
+        title: 'PR Shipper',
+        description: 'Merge 10 pull requests across your repositories.',
+        category: 'github',
+        currentValue: mergedPrs,
+        targetValue: 10,
+        unitLabel: 'merged PRs',
       },
       {
         code: 'first_completed_project',
         title: 'First Completed Project',
         description: 'Mark your first DevTrack project as Completed.',
         category: 'journey',
-        satisfied: completedProjects >= 1,
-        progressText: `${Math.min(completedProjects, 1)} / 1 project`,
+        currentValue: completedProjects,
+        targetValue: 1,
+        unitLabel: completedProjects === 1 ? 'project' : 'projects',
       },
       {
         code: 'reflective_developer',
         title: 'Reflective Developer',
         description: 'Write 5 Developer Journal entries.',
         category: 'journey',
-        satisfied: journals >= 5,
-        progressText: `${Math.min(journals, 5)} / 5 entries`,
+        currentValue: journals,
+        targetValue: 5,
+        unitLabel: 'journal entries',
+      },
+      {
+        code: 'polyglot_dev',
+        title: 'Polyglot Stack',
+        description: 'Track at least 5 languages or frameworks in your stack.',
+        category: 'journey',
+        currentValue: technologies,
+        targetValue: 5,
+        unitLabel: 'technologies',
+      },
+      {
+        code: 'goal_crusher',
+        title: 'Goal Crusher',
+        description: 'Complete at least 1 developer goal.',
+        category: 'journey',
+        currentValue: completedGoals,
+        targetValue: 1,
+        unitLabel: completedGoals === 1 ? 'goal' : 'goals',
       },
     ];
 
     const results: AchievementRecord[] = [];
     for (const item of catalog) {
+      const satisfied = item.currentValue >= item.targetValue;
       const existing = unlockedMap.get(item.code);
       let unlockedId: string | null = existing ? existing._id.toString() : null;
       let unlockedAt: string | null = existing ? existing.unlockedAt.toISOString() : null;
 
-      if (item.satisfied && !existing) {
+      if (satisfied && !existing) {
         const created = await this.achievementModel.create({
           userId: userObjId,
           code: item.code,
@@ -491,15 +555,24 @@ export class JourneyService {
         unlockedId = created._id.toString();
         unlockedAt = created.unlockedAt.toISOString();
       }
+
+      const unlocked = Boolean(unlockedId);
+      const timesEarned =
+        item.targetValue > 0 ? Math.floor(item.currentValue / item.targetValue) : 0;
+
       results.push({
         id: unlockedId ?? item.code,
         code: item.code,
         title: item.title,
         description: item.description,
         category: item.category,
-        unlocked: Boolean(unlockedId),
+        unlocked,
         unlockedAt,
-        progressText: item.progressText,
+        currentValue: item.currentValue,
+        targetValue: item.targetValue,
+        unitLabel: item.unitLabel,
+        timesEarned: unlocked ? Math.max(1, timesEarned) : 0,
+        progressText: `${item.currentValue.toLocaleString()} / ${item.targetValue.toLocaleString()} ${item.unitLabel}`,
       });
     }
 
