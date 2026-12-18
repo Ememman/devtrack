@@ -44,6 +44,7 @@ export const NAVIGATION_GROUPS: NavGroup[] = [
       { label: 'Projects', href: '/projects', icon: 'Kanban', phase: 7, available: true },
       { label: 'Developer Journal', href: '/journal', icon: 'BookOpen', phase: 7, available: true },
       { label: 'Focus Sessions', href: '/focus-sessions', icon: 'Timer', phase: 6, available: true },
+      { label: 'Standup & Digest', href: '/standup', icon: 'ClipboardList', phase: 8, available: true },
       { label: 'Goals', href: '/goals', icon: 'Target', phase: 7, available: true },
       { label: 'Achievements', href: '/achievements', icon: 'Award', phase: 7, available: true },
     ],

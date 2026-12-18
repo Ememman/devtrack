@@ -38,11 +38,19 @@ export default function RepositoriesPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
+        kicker="GitHub Analytics"
         title="Repositories"
+        badge={
+          data ? (
+            <Badge variant="outline" className="font-mono text-[11px]">
+              {data.total} total
+            </Badge>
+          ) : null
+        }
         description="All synchronized public and private GitHub repositories with language metadata."
       />
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card/70 p-3">
         <div className="relative min-w-56 flex-1 sm:max-w-xs">
           <Magnifier className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -55,23 +63,25 @@ export default function RepositoriesPage() {
             className="pl-9"
           />
         </div>
-        {['', 'public', 'private'].map((v) => (
-          <button
-            key={v || 'all'}
-            type="button"
-            onClick={() => {
-              setVisibility(v);
-              setPage(1);
-            }}
-            className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium capitalize transition-colors ${
-              visibility === v
-                ? 'border-primary bg-primary/14 text-primary'
-                : 'border-border bg-card text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            {v || 'All'}
-          </button>
-        ))}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {['', 'public', 'private'].map((v) => (
+            <button
+              key={v || 'all'}
+              type="button"
+              onClick={() => {
+                setVisibility(v);
+                setPage(1);
+              }}
+              className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium capitalize transition-colors ${
+                visibility === v
+                  ? 'border-primary bg-primary/14 text-primary'
+                  : 'border-border bg-elevated/50 text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              {v || 'All'}
+            </button>
+          ))}
+        </div>
       </div>
 
       {isLoading ? (
@@ -92,9 +102,12 @@ export default function RepositoriesPage() {
         </Card>
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {data.items.map((repo) => (
-              <Card key={repo.id} className="transition-colors hover:border-primary/50">
+              <Card
+                key={repo.id}
+                className="transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-lg"
+              >
                 <CardHeader className="space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <Link

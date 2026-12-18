@@ -75,7 +75,16 @@ export function useGitHubSync() {
       void queryClient.invalidateQueries();
     },
     onError: (err: Error) => {
-      toast.error('Sync failed', err.message || 'Could not sync GitHub data right now.');
+      toast.toast({
+        variant: 'error',
+        title: 'Sync failed',
+        description: err.message || 'Could not sync GitHub data right now.',
+        duration: 7000,
+        action: {
+          label: 'Retry sync',
+          onClick: () => mutation.mutate(),
+        },
+      });
     },
     onSettled: () => {
       queryClient.setQueryData(INFLIGHT_KEY, false);
