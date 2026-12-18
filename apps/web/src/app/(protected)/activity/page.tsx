@@ -69,8 +69,9 @@ export default function ActivityPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        title="Daily Activity Timeline"
-        description="Complete chronological stream combining all GitHub events, desktop activity, browser domains, journal entries, and focus sessions."
+        kicker="Overview"
+        title="Activity Timeline"
+        description="GitHub, desktop, browser & focus stream."
         actions={
           <Button
             type="button"
@@ -91,7 +92,7 @@ export default function ActivityPage() {
         }
       />
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card/70 p-3">
         <div className="w-full sm:min-w-56 sm:max-w-xs sm:flex-1">
           <DissolveClearInput
             placeholder="Search activity, repo, or app..."

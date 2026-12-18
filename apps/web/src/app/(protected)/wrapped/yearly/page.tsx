@@ -37,8 +37,9 @@ export default function YearlyWrappedPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
+        kicker="Wrapped"
         title="Yearly Wrapped"
-        description="Interactive annual developer story — GitHub highlights, top repositories, desktop productivity, timeline, and persona."
+        description="Annual engineering recap & highlights."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button

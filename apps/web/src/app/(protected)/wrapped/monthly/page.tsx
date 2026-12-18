@@ -67,8 +67,9 @@ export default function MonthlyWrappedPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
+        kicker="Wrapped"
         title="Monthly Wrapped"
-        description="Interactive monthly developer story combining GitHub contributions, desktop productivity, and engineering milestones."
+        description="Monthly GitHub & productivity recap."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button

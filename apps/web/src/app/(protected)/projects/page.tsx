@@ -127,8 +127,9 @@ export default function ProjectsPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
+        kicker="Journey"
         title="Projects & Milestones"
-        description="Track personal projects, link repositories, and measure completion via interactive milestones."
+        description="Projects, linked repos & milestone progress."
       />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

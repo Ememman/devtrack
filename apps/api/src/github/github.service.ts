@@ -423,35 +423,71 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
         ? new Date(account.lastSyncedAt.getTime() - 5 * 60_000).toISOString()
         : null;
 
-      const rawRepos: GitHubApiRepo[] = [];
-      for (let page = 1; page <= 10; page++) {
-        const batch = await this.githubFetch<GitHubApiRepo[]>(
-          `/user/repos?per_page=100&page=${page}&sort=updated&affiliation=owner,collaborator`,
+      const [rawRepos, userOrgs] = await Promise.all([
+        (async () => {
+          const collected: GitHubApiRepo[] = [];
+          for (let page = 1; page <= 10; page++) {
+            const batch = await this.githubFetch<GitHubApiRepo[]>(
+              `/user/repos?per_page=100&page=${page}&sort=updated&affiliation=owner,collaborator`,
+              accessToken,
+              budget,
+            );
+            collected.push(...batch);
+            if (batch.length < 100) break;
+          }
+          return collected;
+        })(),
+        this.githubFetch<Array<{ login: string }>>(
+          '/user/orgs?per_page=100',
           accessToken,
           budget,
-        );
-        rawRepos.push(...batch);
-        if (batch.length < 100) break;
-      }
+        ).catch(() => [] as Array<{ login: string }>),
+      ]);
 
-      // Exclude Organization repositories (keep ONLY personal owned repos & personal collaborator repos)
-      const repos = rawRepos.filter(
-        (repo) => repo.owner?.type !== 'Organization',
+      const orgLogins = new Set(
+        userOrgs.map((o) => o.login.trim().toLowerCase()).filter(Boolean),
       );
 
-      // Prune previously synced organization repos & their issues so stale org items disappear
-      if (repos.length > 0) {
-        const allowedRepoIds = repos.map((r) => String(r.id));
-        const allowedRepoNames = repos.map((r) => r.full_name);
-        await Promise.all([
-          this.repoModel
-            .deleteMany({ userId: userObjId, githubRepoId: { $nin: allowedRepoIds } })
-            .exec(),
-          this.issueModel
-            .deleteMany({ userId: userObjId, repositoryName: { $nin: allowedRepoNames } })
-            .exec(),
-        ]);
-      }
+      // Strictly exclude ALL organization repositories:
+      // keep ONLY personal owned repos AND personal collaborator repos owned by individual Users
+      const repos = rawRepos.filter((repo) => {
+        const ownerType = repo.owner?.type?.toLowerCase();
+        if (ownerType === 'organization') return false;
+        const ownerLogin = (
+          repo.owner?.login ??
+          repo.full_name.split('/')[0] ??
+          ''
+        )
+          .trim()
+          .toLowerCase();
+        if (ownerLogin && orgLogins.has(ownerLogin)) return false;
+        return true;
+      });
+
+      // Prune ANY previously synced organization repos, issues, PRs, commits, and activities
+      const allowedRepoIds = repos.map((r) => String(r.id));
+      const allowedRepoNames = repos.map((r) => r.full_name);
+      await Promise.all([
+        this.repoModel
+          .deleteMany({ userId: userObjId, githubRepoId: { $nin: allowedRepoIds } })
+          .exec(),
+        this.issueModel
+          .deleteMany({ userId: userObjId, repositoryName: { $nin: allowedRepoNames } })
+          .exec(),
+        this.prModel
+          .deleteMany({ userId: userObjId, repositoryName: { $nin: allowedRepoNames } })
+          .exec(),
+        this.commitModel
+          .deleteMany({ userId: userObjId, repositoryName: { $nin: allowedRepoNames } })
+          .exec(),
+        this.activityModel
+          .deleteMany({
+            userId: userObjId,
+            source: 'github',
+            repositoryName: { $exists: true, $nin: allowedRepoNames },
+          })
+          .exec(),
+      ]);
 
       const levelToNum = (lvl?: string): number => {
         switch (lvl) {

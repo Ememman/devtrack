@@ -94,14 +94,14 @@ export default function GoalsPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        kicker="Developer Journey"
+        kicker="Journey"
         title="Developer Goals"
         badge={
           <Badge variant="outline" className="font-mono text-[11px]">
             {summary.completed} / {summary.total} completed
           </Badge>
         }
-        description="Set automatic GitHub-backed milestones or manual learning goals with live progress tracking."
+        description="GitHub-backed & manual engineering milestones."
       />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
