@@ -107,6 +107,20 @@ export class Notification {
 
   @Prop({ default: false })
   read!: boolean;
+
+  @Prop({
+    type: {
+      branch: { type: String },
+      commitTitle: { type: String },
+      repository: { type: String },
+    },
+    _id: false,
+  })
+  meta?: {
+    branch?: string;
+    commitTitle?: string;
+    repository?: string;
+  };
 }
 export const NotificationSchema = SchemaFactory.createForClass(Notification);
 

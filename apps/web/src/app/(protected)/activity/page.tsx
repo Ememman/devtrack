@@ -2,7 +2,7 @@
 
 import { formatDurationSeconds } from '@devtrack/shared-utils';
 import { ArrowsRotateRight, ArrowUpRightFromSquare, Magnifier } from '@gravity-ui/icons';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { DatePicker } from '@/components/shared/date-picker';
 import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
@@ -16,12 +16,13 @@ import {
   DissolveClearInput,
   TextStateSwap,
 } from '@/components/ui/craft-transitions';
+import { useGitHubSync } from '@/hooks/use-github-sync';
 import { devtrackService } from '@/services/devtrack.service';
 
 const SOURCES = ['', 'github', 'desktop', 'browser', 'journal', 'focus'] as const;
 
 export default function ActivityPage() {
-  const queryClient = useQueryClient();
+  const { isSyncing, requestSync } = useGitHubSync();
   const [date, setDate] = useState('');
   const [source, setSource] = useState<string>('');
   const [search, setSearch] = useState('');
@@ -66,13 +67,6 @@ export default function ActivityPage() {
       }),
   });
 
-  const syncMutation = useMutation({
-    mutationFn: () => devtrackService.syncGitHub(),
-    onSuccess: () => {
-      void queryClient.invalidateQueries();
-    },
-  });
-
   return (
     <div className="w-full space-y-6">
       <PageHeader
@@ -83,14 +77,16 @@ export default function ActivityPage() {
             type="button"
             size="sm"
             variant="outline"
-            onClick={() => syncMutation.mutate()}
-            disabled={syncMutation.isPending}
+            onClick={requestSync}
+            aria-disabled={isSyncing}
+            title={isSyncing ? 'Syncing in progress' : 'Sync GitHub'}
+            className={isSyncing ? 'cursor-not-allowed opacity-60' : undefined}
           >
             <ArrowsRotateRight
-              className={`h-3.5 w-3.5 ${syncMutation.isPending ? 'animate-spin' : ''}`}
+              className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin' : ''}`}
             />
-            <TextStateSwap stateKey={syncMutation.isPending ? 'syncing' : 'idle'}>
-              {syncMutation.isPending ? 'Syncing GitHub...' : 'Sync GitHub'}
+            <TextStateSwap stateKey={isSyncing ? 'syncing' : 'idle'}>
+              {isSyncing ? 'Syncing GitHub...' : 'Sync GitHub'}
             </TextStateSwap>
           </Button>
         }

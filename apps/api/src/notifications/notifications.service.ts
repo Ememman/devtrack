@@ -15,6 +15,7 @@ export class NotificationsService {
     title: string,
     message: string,
     level: 'info' | 'success' | 'warning' | 'error' = 'info',
+    meta?: { branch?: string; commitTitle?: string; repository?: string },
   ) {
     const userObjId =
       typeof userId === 'string' ? new Types.ObjectId(userId) : userId;
@@ -35,6 +36,7 @@ export class NotificationsService {
       message,
       level,
       read: false,
+      ...(meta ? { meta } : {}),
     });
   }
 
@@ -80,6 +82,9 @@ export class NotificationsService {
         message: n.message,
         level: n.level,
         read: n.read,
+        branch: n.meta?.branch,
+        commitTitle: n.meta?.commitTitle,
+        repository: n.meta?.repository,
         createdAt:
           (n as unknown as { createdAt?: Date }).createdAt?.toISOString() ??
           new Date().toISOString(),
@@ -104,5 +109,24 @@ export class NotificationsService {
       { $set: { read: true } },
     );
     return { readAll: true };
+  }
+
+  async deleteOne(userId: string, id: string) {
+    if (!Types.ObjectId.isValid(id)) {
+      return { deleted: false };
+    }
+    const res = await this.notificationModel.deleteOne({
+      _id: new Types.ObjectId(id),
+      userId: new Types.ObjectId(userId),
+    });
+    return { deleted: (res.deletedCount ?? 0) > 0 };
+  }
+
+  async clearRead(userId: string) {
+    const res = await this.notificationModel.deleteMany({
+      userId: new Types.ObjectId(userId),
+      read: true,
+    });
+    return { cleared: res.deletedCount ?? 0 };
   }
 }

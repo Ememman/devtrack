@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Patch, Post } from '@nestjs/common';
+import { Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { NotificationsService } from './notifications.service';
@@ -20,5 +20,15 @@ export class NotificationsController {
   @Post('read-all')
   markAllRead(@CurrentUser() user: AuthenticatedUser) {
     return this.notificationsService.markAllRead(user.userId);
+  }
+
+  @Delete('clear-read')
+  clearRead(@CurrentUser() user: AuthenticatedUser) {
+    return this.notificationsService.clearRead(user.userId);
+  }
+
+  @Delete(':id')
+  deleteOne(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
+    return this.notificationsService.deleteOne(user.userId, id);
   }
 }
