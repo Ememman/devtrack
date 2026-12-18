@@ -24,7 +24,7 @@ import {
   TargetDart,
   Xmark,
 } from '@gravity-ui/icons';
-import { Calendar, Flame } from 'lucide-react';
+import { Calendar, ClipboardList, Flame } from 'lucide-react';
 import { useGitHubSync } from '@/hooks/use-github-sync';
 import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
@@ -53,6 +53,7 @@ const ICON_MAP: Record<string, IconComponent> = {
   Kanban: Folder,
   BookOpen,
   Timer: Stopwatch,
+  ClipboardList,
   Target: TargetDart,
   Award: Star,
   Flame,
