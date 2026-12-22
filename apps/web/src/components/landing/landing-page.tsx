@@ -760,10 +760,9 @@ export function LandingPage() {
                 href="https://github.com/Ememman"
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 font-semibold text-primary transition-colors hover:underline"
+                className="inline-flex items-center gap-1 font-semibold text-primary underline decoration-primary/40 underline-offset-4 transition-colors hover:decoration-primary"
               >
-                <Github className="h-3.5 w-3.5" />
-                https://github.com/Ememman
+                James Emmanel Mendoza
               </a>
             </span>
           </div>

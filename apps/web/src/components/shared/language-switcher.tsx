@@ -2,8 +2,8 @@
 
 import { Check, ChevronDown } from '@gravity-ui/icons';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Globe } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { LocaleFlag } from '@/components/shared/locale-flag';
 import { LOCALE_METADATA, SUPPORTED_LOCALES, type Locale } from '@/i18n/config';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/providers/i18n-provider';
@@ -51,11 +51,11 @@ export function LanguageSwitcher({ className }: { className?: string }) {
         aria-label={t('language.switcherAria')}
         aria-expanded={open}
         className={cn(
-          'flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-elevated/60 px-2.5 text-xs font-medium text-foreground transition-all hover:border-primary/50 hover:bg-elevated',
+          'flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-border bg-elevated/60 px-2.5 text-xs font-medium text-foreground transition-all hover:border-primary/50 hover:bg-elevated',
           open && 'border-primary/70 ring-2 ring-primary/15',
         )}
       >
-        <Globe className="h-3.5 w-3.5 text-primary" />
+        <LocaleFlag locale={locale} />
         <span className="hidden sm:inline">{currentMeta.shortLabel}</span>
         <motion.span
           animate={{ rotate: open ? 180 : 0 }}
@@ -73,7 +73,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.96 }}
             transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-            className="absolute right-0 z-50 mt-2 w-48 rounded-xl border border-border bg-card p-1 shadow-xl"
+            className="absolute right-0 z-50 mt-2 w-52 rounded-xl border border-border bg-card p-1.5 shadow-xl"
           >
             {SUPPORTED_LOCALES.map((code) => {
               const meta = LOCALE_METADATA[code];
@@ -84,19 +84,22 @@ export function LanguageSwitcher({ className }: { className?: string }) {
                   type="button"
                   onClick={() => handleSelect(code)}
                   className={cn(
-                    'flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium transition-colors',
+                    'flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors',
                     active
                       ? 'bg-primary/14 text-primary'
                       : 'text-foreground hover:bg-elevated',
                   )}
                 >
-                  <span className="flex flex-col text-left">
-                    <span>{meta.nativeName}</span>
-                    {meta.nativeName !== meta.name ? (
-                      <span className="text-[10px] font-normal text-muted-foreground">
-                        {meta.name}
-                      </span>
-                    ) : null}
+                  <span className="flex items-center gap-2.5">
+                    <LocaleFlag locale={code} />
+                    <span className="flex flex-col text-left">
+                      <span>{meta.nativeName}</span>
+                      {meta.nativeName !== meta.name ? (
+                        <span className="text-[10px] font-normal text-muted-foreground">
+                          {meta.name}
+                        </span>
+                      ) : null}
+                    </span>
                   </span>
                   {active ? <Check className="h-3.5 w-3.5 shrink-0 text-primary" /> : null}
                 </button>
