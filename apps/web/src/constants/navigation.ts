@@ -50,6 +50,15 @@ export const NAVIGATION_GROUPS: NavGroup[] = [
     ],
   },
   {
+    id: 'devtools',
+    title: 'Dev Tools',
+    icon: 'Wrench',
+    items: [
+      { label: 'Snippets Vault', href: '/snippets', icon: 'Code2', phase: 8, available: true },
+      { label: 'Dev Toolbox', href: '/toolbox', icon: 'Wrench', phase: 8, available: true },
+    ],
+  },
+  {
     id: 'wrapped',
     title: 'Wrapped & System',
     icon: 'Flame',
