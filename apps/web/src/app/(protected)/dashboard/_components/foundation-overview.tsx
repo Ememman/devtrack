@@ -5,10 +5,8 @@ import {
   ArrowsRotateRight,
   Bulb,
   CodeCommitHorizontal,
-  Database,
   Folder,
   FolderCode,
-  Pulse,
   Stopwatch,
   TargetDart,
 } from '@gravity-ui/icons';
@@ -44,7 +42,6 @@ import { LOCALE_METADATA } from '@/i18n/config';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/providers/i18n-provider';
 import { devtrackService } from '@/services/devtrack.service';
-import { useDashboardSystemOverview } from '../_common/use-dashboard';
 
 const DashboardDonutChart = dynamic(
   () => import('@/components/shared/charts-lazy').then((m) => m.DashboardDonutChart),
@@ -90,7 +87,6 @@ export function FoundationOverview() {
     [locale],
   );
 
-  const { data: sysHealth } = useDashboardSystemOverview();
   const { data: ghSummary, isLoading: ghLoading } = useQuery({
     queryKey: ['activities', 'summary'],
     queryFn: () => devtrackService.getActivitiesSummary(),
@@ -214,7 +210,6 @@ export function FoundationOverview() {
     );
   }
 
-  const dbConnected = sysHealth?.health.database.status === 'connected';
   const scheduledTargetSeconds = (prodSummary?.scheduledHours ?? 9) * 3600;
   const targetPct = Math.min(
     100,
@@ -238,24 +233,13 @@ export function FoundationOverview() {
         />
 
         <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <TextReveal className="space-y-2">
-            <p className="inline-flex items-center gap-2 font-mono text-xs font-medium text-primary">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
+          <TextReveal className="space-y-1.5">
+            <p className="font-mono text-xs font-medium text-primary">
               {getGreeting()}, {user?.name ?? 'Developer'}
             </p>
             <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
               {todayDisplay}
             </h1>
-            <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[11px] text-muted-foreground">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-emerald-400">
-                <Pulse className="h-3 w-3" />
-                API Online
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background/70 px-2.5 py-0.5 font-mono">
-                <Database className="h-3 w-3 text-sky-400" />
-                MongoDB {dbConnected ? 'Connected' : 'Connecting'}
-              </span>
-            </div>
           </TextReveal>
 
           <div className="flex flex-wrap items-center gap-2">
