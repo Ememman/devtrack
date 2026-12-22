@@ -3,7 +3,6 @@
 import {
   AnimatePresence,
   motion,
-  useMotionValueEvent,
   useScroll,
   useSpring,
   useTransform,
@@ -45,18 +44,60 @@ import {
 } from '@/components/ui/craft-transitions';
 import { cn } from '@/lib/utils';
 import {
+  BarsMosaicArt,
+  BracketsMosaicArt,
   FocusMatrixArt,
   PrivacyBarsArt,
+  PulseGridArt,
+  QueueBlocksArt,
+  ShieldMosaicArt,
+  VaultGridArt,
   VelocityMosaicArt,
 } from './landing-art';
 
 /* ============================================================================
- * 1. STICKY SCROLL-PINNED PILLARS STAGE (ONE UNIFIED SCROLL CONTENT)
+ * 0. BI-DIRECTIONAL SCROLL REVEAL / CLOSE WRAPPER (DOWN & UP)
  * ========================================================================== */
 
-interface PillarStage {
+export function ScrollReveal({
+  children,
+  className,
+  delay = 0,
+  y = 26,
+}: {
+  children: ReactNode;
+  className?: string;
+  delay?: number;
+  y?: number;
+}) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y, scale: 0.975 }}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
+      viewport={{ once: false, amount: 0.18 }}
+      transition={{ duration: 0.48, delay, ease: [0.22, 1, 0.36, 1] }}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/* ============================================================================
+ * 1. NATIVE SMOOTH STICKY-SCROLL PILLARS (ZERO LAG, NO SCROLL INDICATOR)
+ * ========================================================================== */
+
+interface PillarFeatureItem {
   id: string;
-  step: string;
+  title: string;
+  description: string;
+  ctaLabel: string;
+  ctaHref: string;
+  art: ReactNode;
+}
+
+interface PillarBand {
+  id: string;
   bgClass: string;
   title: string;
   titleColor: string;
@@ -66,18 +107,13 @@ interface PillarStage {
   badgeClass: string;
   badgeIcon: typeof GitCommitHorizontal;
   cardBgClass: string;
-  cardTitle: string;
-  cardBody: string;
-  ctaLabel: string;
-  ctaHref: string;
   ctaColor: string;
-  art: ReactNode;
+  features: PillarFeatureItem[];
 }
 
-const PILLAR_STAGES: PillarStage[] = [
+const PILLAR_BANDS: PillarBand[] = [
   {
     id: 'discipline',
-    step: '01',
     bgClass: 'from-[#2A0A08] via-[#1B0605] to-[#0D0506]',
     title: 'Build with Discipline',
     titleColor: 'text-amber-300',
@@ -88,18 +124,40 @@ const PILLAR_STAGES: PillarStage[] = [
     badgeClass:
       'border-amber-400/40 bg-gradient-to-r from-amber-500/80 to-orange-700/80 text-white shadow-md',
     badgeIcon: GitCommitHorizontal,
-    cardBgClass: 'border-orange-500/25 bg-black/45',
-    cardTitle: 'Incremental GitHub Sync',
-    cardBody:
-      'Rate-limit aware REST & GraphQL syncing with distributed MongoDB locks, webhook deduplication, and PR cycle-time metrics — strictly scoped to your personal and collaborator repos.',
-    ctaLabel: 'Connect GitHub',
-    ctaHref: '/register',
+    cardBgClass: 'border-orange-500/20 bg-black/45',
     ctaColor: 'text-amber-300',
-    art: <VelocityMosaicArt />,
+    features: [
+      {
+        id: 'gh-sync',
+        title: 'Incremental GitHub Sync',
+        description:
+          'Rate-limit aware REST & GraphQL syncing with MongoDB TTL SyncLocks and webhook deduplication — automatically updating on every push.',
+        ctaLabel: 'Connect GitHub',
+        ctaHref: '/register',
+        art: <VelocityMosaicArt />,
+      },
+      {
+        id: 'gh-personal',
+        title: 'Personal & Collab Repos Only',
+        description:
+          'See changes as they happen across your personal and collaborator repositories while automatically filtering out noisy organization clutter.',
+        ctaLabel: 'Explore Repositories',
+        ctaHref: '/register',
+        art: <BracketsMosaicArt />,
+      },
+      {
+        id: 'gh-metrics',
+        title: 'PR Velocity & Daily Rollups',
+        description:
+          'Measure PR cycle time, review turnaround, commit velocity, and multi-year contribution heatmaps without lifting a finger.',
+        ctaLabel: 'View Engineering Metrics',
+        ctaHref: '/register',
+        art: <BarsMosaicArt />,
+      },
+    ],
   },
   {
     id: 'clarity',
-    step: '02',
     bgClass: 'from-[#071535] via-[#061028] to-[#070B14]',
     title: 'Focus with Clarity',
     titleColor: 'text-sky-400',
@@ -110,18 +168,40 @@ const PILLAR_STAGES: PillarStage[] = [
     badgeClass:
       'border-sky-400/40 bg-sky-600/80 text-white shadow-md shadow-sky-500/25',
     badgeIcon: Cpu,
-    cardBgClass: 'border-sky-400/25 bg-[#0B1D46]/80',
-    cardTitle: 'Persistent Focus & Queue Sync',
-    cardBody:
-      'Disk-backed offline queue with idempotent batch retries, DST-safe daily rollups, manual segment split/merge/undo, and floating timers that stay visible across tabs and apps.',
-    ctaLabel: 'Explore Focus Timer',
-    ctaHref: '/register',
+    cardBgClass: 'border-sky-400/20 bg-[#0B1D46]/80',
     ctaColor: 'text-sky-300',
-    art: <FocusMatrixArt />,
+    features: [
+      {
+        id: 'focus-companion',
+        title: 'Windows Companion & MV3 Bridge',
+        description:
+          'Lightweight Win32 foreground tracking paired with an allow-listed Chrome/Edge extension over a DPAPI-secured loopback bridge.',
+        ctaLabel: 'Pair Companion',
+        ctaHref: '/register',
+        art: <FocusMatrixArt />,
+      },
+      {
+        id: 'focus-timer',
+        title: 'Floating Focus Timer Overlays',
+        description:
+          'Deep-work Pomodoro sessions with synchronized in-app, Picture-in-Picture, and always-on-top Electron overlays that follow you everywhere.',
+        ctaLabel: 'Start Focus Session',
+        ctaHref: '/register',
+        art: <PulseGridArt />,
+      },
+      {
+        id: 'focus-queue',
+        title: 'Offline Queue & Segment Undo',
+        description:
+          'Disk-backed offline queue with idempotent retries, DST-safe daily rollups, and manual split, merge, and undo controls.',
+        ctaLabel: 'Explore Productivity',
+        ctaHref: '/register',
+        art: <QueueBlocksArt />,
+      },
+    ],
   },
   {
     id: 'privacy',
-    step: '03',
     bgClass: 'from-[#230B3F] via-[#170829] to-[#0A0812]',
     title: 'Own Your Telemetry',
     titleColor: 'text-violet-300',
@@ -131,293 +211,195 @@ const PILLAR_STAGES: PillarStage[] = [
     badgeText: 'PRIVACY BY DESIGN',
     badgeClass: 'border-violet-400/40 bg-violet-950/85 text-violet-100',
     badgeIcon: ShieldCheck,
-    cardBgClass: 'border-violet-400/25 bg-[#2E0F54]/80',
-    cardTitle: 'Zero-Surveillance Privacy Center',
-    cardBody:
-      'No source code, keystrokes, or screenshots ever recorded. Includes scrypt + TOTP 2FA, HttpOnly rotating refresh sessions, configurable raw-data retention, JSON/CSV export, and full cascade account deletion.',
-    ctaLabel: 'Read Privacy Policy',
-    ctaHref: '/privacy-policy',
+    cardBgClass: 'border-violet-400/20 bg-[#2E0F54]/80',
     ctaColor: 'text-violet-300',
-    art: <PrivacyBarsArt />,
+    features: [
+      {
+        id: 'priv-redact',
+        title: 'Local-First Title Redaction',
+        description:
+          'Password managers, banking windows, and sensitive titles are stripped locally inside Electron before any event ever touches the network.',
+        ctaLabel: 'Read Privacy Policy',
+        ctaHref: '/privacy-policy',
+        art: <PrivacyBarsArt />,
+      },
+      {
+        id: 'priv-crypto',
+        title: 'AES-256-GCM Keyring & 2FA',
+        description:
+          'Versioned encryption keys, scrypt password hashing, TOTP two-factor authentication, and HttpOnly rotating refresh sessions.',
+        ctaLabel: 'Review Security',
+        ctaHref: '/privacy-policy',
+        art: <ShieldMosaicArt />,
+      },
+      {
+        id: 'priv-export',
+        title: 'Retention Compaction & Cascade Delete',
+        description:
+          'Configure raw segment retention, preview compaction dry-runs, download JSON/CSV archives, or erase every record permanently anytime.',
+        ctaLabel: 'Explore Privacy Center',
+        ctaHref: '/privacy-policy',
+        art: <VaultGridArt />,
+      },
+    ],
   },
 ];
 
-function PillarLayer({
-  stage,
-  index,
-  progress,
-  isActive,
-}: {
-  stage: PillarStage;
-  index: number;
-  progress: ReturnType<typeof useSpring>;
-  isActive: boolean;
-}) {
-  const BadgeIcon = stage.badgeIcon;
+function StickyScrollBand({ band }: { band: PillarBand }) {
+  const [activeIdx, setActiveIdx] = useState(0);
+  const itemRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const BadgeIcon = band.badgeIcon;
 
-  // Continuous, overlapping GPU-only opacity & translateY curves across [0..1]
-  const opacity = useTransform(
-    progress,
-    index === 0
-      ? [0, 0.24, 0.36]
-      : index === 1
-        ? [0.24, 0.36, 0.62, 0.74]
-        : [0.62, 0.74, 1],
-    index === 0 ? [1, 1, 0] : index === 1 ? [0, 1, 1, 0] : [0, 1, 1],
-  );
+  useEffect(() => {
+    const observers: IntersectionObserver[] = [];
 
-  const y = useTransform(
-    progress,
-    index === 0
-      ? [0, 0.24, 0.38]
-      : index === 1
-        ? [0.22, 0.36, 0.62, 0.76]
-        : [0.6, 0.74, 1],
-    index === 0 ? [0, 0, -44] : index === 1 ? [44, 0, 0, -44] : [44, 0, 0],
-  );
-
-  const scale = useTransform(
-    progress,
-    index === 0
-      ? [0, 0.24, 0.38]
-      : index === 1
-        ? [0.22, 0.36, 0.62, 0.76]
-        : [0.6, 0.74, 1],
-    index === 0 ? [1, 1, 0.97] : index === 1 ? [0.97, 1, 1, 0.97] : [0.97, 1, 1],
-  );
-
-  return (
-    <motion.div
-      style={{ opacity, y, scale }}
-      aria-hidden={!isActive}
-      className={cn(
-        'col-start-1 row-start-1 w-full space-y-5 will-change-transform sm:space-y-10',
-        isActive ? 'pointer-events-auto z-20' : 'pointer-events-none z-10',
-      )}
-    >
-      <div className="space-y-2.5 sm:space-y-3.5">
-        <div className="flex items-center gap-3 font-mono text-[11px] text-white/60 sm:text-xs">
-          <span>
-            {stage.step} / 0{PILLAR_STAGES.length}
-          </span>
-          <span className="h-px w-8 bg-white/25 sm:w-10" />
-          <span className="uppercase tracking-[0.18em]">Scroll to explore</span>
-        </div>
-        <h2
-          className={cn(
-            'font-mono text-2xl font-bold tracking-tight sm:text-5xl',
-            stage.titleColor,
-          )}
-        >
-          {stage.title}
-        </h2>
-        <p
-          className={cn(
-            'max-w-2xl font-mono text-xs leading-relaxed sm:text-base',
-            stage.subtitleColor,
-          )}
-        >
-          {stage.subtitle}
-        </p>
-        <div className="pt-0.5 sm:pt-1">
-          <span
-            className={cn(
-              'inline-flex items-center gap-2 rounded-md border px-3 py-1.5 font-mono text-[10px] font-bold tracking-widest uppercase sm:px-4 sm:py-2 sm:text-[11px]',
-              stage.badgeClass,
-            )}
-          >
-            <BadgeIcon className="h-3.5 w-3.5" />
-            {stage.badgeText}
-          </span>
-        </div>
-      </div>
-
-      <div
-        className={cn(
-          'grid grid-cols-1 items-center gap-5 rounded-2xl border p-4 shadow-2xl md:grid-cols-2 sm:gap-8 sm:p-10',
-          stage.cardBgClass,
-        )}
-      >
-        <div className="space-y-3 sm:space-y-4">
-          <h3 className="font-mono text-base font-bold text-white sm:text-xl">
-            {stage.cardTitle}
-          </h3>
-          <p className="font-mono text-xs leading-relaxed text-white/80 sm:text-sm">
-            {stage.cardBody}
-          </p>
-          <Link href={stage.ctaHref} className="inline-block pt-0.5 sm:pt-1">
-            <LearnMoreHover className={stage.ctaColor}>
-              {stage.ctaLabel}
-            </LearnMoreHover>
-          </Link>
-        </div>
-        <div className="flex justify-center md:justify-end">
-          <Tilt3DCard maxTilt={5}>{stage.art}</Tilt3DCard>
-        </div>
-      </div>
-    </motion.div>
-  );
-}
-
-export function StickyPillarsShowcase() {
-  const runwayRef = useRef<HTMLDivElement | null>(null);
-  const [activeIndex, setActiveIndex] = useState(0);
-
-  const { scrollYProgress } = useScroll({
-    target: runwayRef,
-    offset: ['start start', 'end end'],
-  });
-
-  // Spring-damped scroll progress for silky-smooth momentum interpolation
-  const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 160,
-    damping: 26,
-    mass: 0.4,
-    restDelta: 0.0005,
-  });
-
-  // Continuous GPU background atmosphere cross-fades
-  const bg1Opacity = useTransform(smoothProgress, [0.22, 0.38, 0.62, 0.76], [0, 1, 1, 0]);
-  const bg2Opacity = useTransform(smoothProgress, [0.6, 0.76, 1], [0, 1, 1]);
-
-  useMotionValueEvent(scrollYProgress, 'change', (latest) => {
-    const idx = latest < 0.33 ? 0 : latest < 0.68 ? 1 : 2;
-    setActiveIndex((prev) => (prev === idx ? prev : idx));
-  });
-
-  const jumpToStage = (idx: number) => {
-    const el = runwayRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const docTop = window.scrollY + rect.top;
-    const scrollable = Math.max(1, el.offsetHeight - window.innerHeight);
-    const targetProgress = idx === 0 ? 0.02 : idx === 1 ? 0.5 : 0.96;
-    window.scrollTo({
-      top: docTop + scrollable * targetProgress,
-      behavior: 'smooth',
+    itemRefs.current.forEach((node, idx) => {
+      if (!node) return;
+      const obs = new IntersectionObserver(
+        ([entry]) => {
+          if (entry?.isIntersecting) {
+            setActiveIdx(idx);
+          }
+        },
+        {
+          rootMargin: '-38% 0px -38% 0px',
+          threshold: 0.1,
+        },
+      );
+      obs.observe(node);
+      observers.push(obs);
     });
-  };
+
+    return () => {
+      observers.forEach((o) => o.disconnect());
+    };
+  }, []);
+
+  const activeFeature = band.features[activeIdx] ?? band.features[0];
 
   return (
     <section
-      id="features"
-      ref={runwayRef}
-      className="relative h-[240vh] w-full border-b border-border/50 sm:h-[280vh]"
+      id={band.id === 'privacy' ? 'privacy' : undefined}
+      className={cn(
+        'relative border-b border-border/50 bg-gradient-to-b px-4 py-20 text-white sm:px-6 sm:py-28',
+        band.bgClass,
+      )}
     >
-      {/* Anchor target for #privacy smooth nav link */}
-      <div id="privacy" className="pointer-events-none absolute top-[68%] h-1 w-1" />
+      <div
+        aria-hidden="true"
+        className="devtrack-dot-matrix pointer-events-none absolute inset-0 opacity-22"
+      />
 
-      {/* Pinned single-screen viewport stage — GPU-only transforms, zero mount/unmount jank */}
-      <div className="sticky top-0 flex min-h-dvh w-full items-center overflow-hidden text-white">
-        {/* Base Layer 0 (Ember) + GPU opacity-blended Layers 1 (Cobalt) & 2 (Violet) */}
-        <div
-          aria-hidden="true"
-          className={cn(
-            'pointer-events-none absolute inset-0 bg-gradient-to-b',
-            PILLAR_STAGES[0].bgClass,
-          )}
-        />
-        <motion.div
-          aria-hidden="true"
-          style={{ opacity: bg1Opacity }}
-          className={cn(
-            'pointer-events-none absolute inset-0 bg-gradient-to-b will-change-[opacity]',
-            PILLAR_STAGES[1].bgClass,
-          )}
-        />
-        <motion.div
-          aria-hidden="true"
-          style={{ opacity: bg2Opacity }}
-          className={cn(
-            'pointer-events-none absolute inset-0 bg-gradient-to-b will-change-[opacity]',
-            PILLAR_STAGES[2].bgClass,
-          )}
-        />
-        <div
-          aria-hidden="true"
-          className="devtrack-dot-matrix pointer-events-none absolute inset-0 opacity-22"
-        />
+      <div className="relative z-10 mx-auto max-w-5xl space-y-10 sm:space-y-12">
+        {/* Band Header with bi-directional ScrollReveal */}
+        <ScrollReveal className="space-y-3.5">
+          <h2
+            className={cn(
+              'font-mono text-3xl font-bold tracking-tight sm:text-5xl',
+              band.titleColor,
+            )}
+          >
+            {band.title}
+          </h2>
+          <p
+            className={cn(
+              'max-w-2xl font-mono text-xs leading-relaxed sm:text-base',
+              band.subtitleColor,
+            )}
+          >
+            {band.subtitle}
+          </p>
+          <div className="pt-1">
+            <span
+              className={cn(
+                'inline-flex items-center gap-2 rounded-md border px-3.5 py-1.5 font-mono text-[10px] font-bold tracking-widest uppercase sm:px-4 sm:py-2 sm:text-[11px]',
+                band.badgeClass,
+              )}
+            >
+              <BadgeIcon className="h-3.5 w-3.5" />
+              {band.badgeText}
+            </span>
+          </div>
+        </ScrollReveal>
 
-        <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-18 sm:flex-row sm:items-center sm:gap-6 sm:px-6 sm:py-12 lg:px-8">
-          {/* Mobile horizontal stage switcher pills */}
-          <div className="flex items-center justify-center gap-2 sm:hidden">
-            {PILLAR_STAGES.map((stage, idx) => {
-              const active = activeIndex === idx;
+        {/* Native Smooth Sticky-Scroll Card (Left scrolls naturally, Right art sticks & transitions) */}
+        <div
+          className={cn(
+            'grid grid-cols-1 items-start gap-8 rounded-2xl border p-6 shadow-2xl md:grid-cols-12 sm:p-10',
+            band.cardBgClass,
+          )}
+        >
+          {/* Left: Naturally scrolling feature descriptions */}
+          <div className="space-y-12 py-2 md:col-span-6 md:space-y-24 md:py-10">
+            {band.features.map((feat, idx) => {
+              const isActive = idx === activeIdx;
               return (
-                <button
-                  key={stage.id}
-                  type="button"
-                  onClick={() => jumpToStage(idx)}
-                  aria-label={`Jump to ${stage.title}`}
-                  className={cn(
-                    'flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[10px] font-semibold transition-all',
-                    active
-                      ? 'border-primary/70 bg-primary/20 text-white'
-                      : 'border-white/15 bg-white/5 text-white/55',
-                  )}
+                <motion.div
+                  key={feat.id}
+                  ref={(el) => {
+                    itemRefs.current[idx] = el;
+                  }}
+                  onClick={() => setActiveIdx(idx)}
+                  animate={{
+                    opacity: isActive ? 1 : 0.3,
+                    y: isActive ? 0 : 6,
+                  }}
+                  transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+                  className="cursor-pointer space-y-3"
                 >
-                  <span
-                    className={cn(
-                      'h-1.5 w-1.5 rounded-full',
-                      active ? 'bg-primary' : 'bg-white/35',
-                    )}
-                  />
-                  {stage.step}
-                </button>
+                  <h3 className="font-mono text-lg font-bold text-white sm:text-xl">
+                    {feat.title}
+                  </h3>
+                  <p className="font-mono text-xs leading-relaxed text-white/80 sm:text-sm">
+                    {feat.description}
+                  </p>
+                  <div className="pt-1">
+                    <Link href={feat.ctaHref} className="inline-block">
+                      <LearnMoreHover className={band.ctaColor}>
+                        {feat.ctaLabel}
+                      </LearnMoreHover>
+                    </Link>
+                  </div>
+                  {/* Mobile inline artwork preview per feature */}
+                  <div className="flex justify-center pt-3 md:hidden">
+                    {feat.art}
+                  </div>
+                </motion.div>
               );
             })}
           </div>
 
-          {/* All 3 pillar layers stacked in a single CSS grid cell and driven by GPU spring progress */}
-          <div className="grid w-full flex-1 grid-cols-1">
-            {PILLAR_STAGES.map((stage, idx) => (
-              <PillarLayer
-                key={stage.id}
-                stage={stage}
-                index={idx}
-                progress={smoothProgress}
-                isActive={activeIndex === idx}
-              />
-            ))}
-          </div>
-
-          {/* Right-side vertical stage rail + continuous smooth progress bar */}
-          <div className="hidden flex-col items-center gap-3 sm:flex">
-            <div className="relative mb-1 h-16 w-1 overflow-hidden rounded-full bg-white/15">
-              <motion.div
-                style={{ scaleY: smoothProgress, transformOrigin: 'top center' }}
-                className="h-full w-full rounded-full bg-gradient-to-b from-amber-400 via-sky-400 to-violet-400"
-              />
-            </div>
-            {PILLAR_STAGES.map((stage, idx) => {
-              const active = activeIndex === idx;
-              return (
-                <button
-                  key={stage.id}
-                  type="button"
-                  onClick={() => jumpToStage(idx)}
-                  aria-label={`Jump to ${stage.title}`}
-                  className={cn(
-                    'group flex cursor-pointer items-center gap-2 py-1 text-right font-mono text-[11px] transition-all',
-                    active ? 'text-white' : 'text-white/40 hover:text-white/75',
-                  )}
-                >
-                  <span className="hidden md:inline">{stage.step}</span>
-                  <span
-                    className={cn(
-                      'block w-1.5 rounded-full transition-all duration-300',
-                      active
-                        ? 'h-9 bg-primary shadow-[0_0_12px_rgba(255,113,51,0.8)]'
-                        : 'h-3 bg-white/30 group-hover:bg-white/60',
-                    )}
-                  />
-                </button>
-              );
-            })}
+          {/* Right: Sticky geometric mosaic artwork that smoothly changes with scroll */}
+          <div className="hidden md:sticky md:top-32 md:col-span-6 md:flex md:items-center md:justify-center md:py-10">
+            <Tilt3DCard maxTilt={5}>
+              <div className="relative flex min-h-[220px] items-center justify-center">
+                <AnimatePresence mode="popLayout">
+                  <motion.div
+                    key={activeFeature.id}
+                    initial={{ opacity: 0, scale: 0.92, y: 14 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.94, y: -14 }}
+                    transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                  >
+                    {activeFeature.art}
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+            </Tilt3DCard>
           </div>
         </div>
       </div>
     </section>
+  );
+}
+
+export function StickyPillarsShowcase() {
+  return (
+    <div id="features" className="w-full">
+      {PILLAR_BANDS.map((band) => (
+        <StickyScrollBand key={band.id} band={band} />
+      ))}
+    </div>
   );
 }
 
@@ -442,9 +424,9 @@ export function CrosshairFlipCard({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 22 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.25 }}
+      initial={{ opacity: 0, y: 26, scale: 0.96 }}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
+      viewport={{ once: false, amount: 0.2 }}
       transition={{ duration: 0.48, delay, ease: [0.22, 1, 0.36, 1] }}
       style={{ perspective: 1200 }}
       className="h-[250px] w-full sm:h-[300px]"
