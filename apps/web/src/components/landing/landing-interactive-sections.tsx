@@ -533,6 +533,7 @@ const TUTORIAL_CONFIG: Record<
   ShowcaseTab,
   {
     label: string;
+    route: string;
     headline: string;
     cardTitle: string;
     steps: TutorialStep[];
@@ -540,6 +541,7 @@ const TUTORIAL_CONFIG: Record<
 > = {
   github: {
     label: 'GitHub',
+    route: 'devtrack.app/repositories',
     headline: '24/7 GitHub velocity, zero noise',
     cardTitle: 'Walkthrough: Automated Personal Repo Sync',
     steps: [
@@ -559,6 +561,7 @@ const TUTORIAL_CONFIG: Record<
   },
   desktop: {
     label: 'Focus',
+    route: 'devtrack.app/focus-sessions',
     headline: 'Offline-first desktop companion',
     cardTitle: 'Walkthrough: Deep-Work & Local Redaction',
     steps: [
@@ -578,6 +581,7 @@ const TUTORIAL_CONFIG: Record<
   },
   wrapped: {
     label: 'Wrapped',
+    route: 'devtrack.app/wrapped/monthly',
     headline: 'Your engineering year in motion',
     cardTitle: 'Walkthrough: Monthly & Yearly Wrapped',
     steps: [
@@ -598,9 +602,16 @@ const TUTORIAL_CONFIG: Record<
 };
 
 const DEMO_REPOS = [
-  { name: 'devtrack-monorepo', status: '24/7 synced' },
-  { name: 'obsidian-ember-ui', status: 'Personal' },
-  { name: 'next-edge-starter', status: 'Collaborator' },
+  { name: 'devtrack-monorepo', status: '24/7 synced', isOrg: false },
+  { name: 'obsidian-ember-ui', status: 'Personal', isOrg: false },
+  { name: 'next-edge-starter', status: 'Collaborator', isOrg: false },
+  { name: 'corp-org/internal-portal', status: 'Organization', isOrg: true },
+];
+
+const HEATMAP_CELLS = [
+  0, 1, 2, 1, 3, 2, 4, 3, 1, 2, 4, 3, 2, 1,
+  1, 3, 4, 2, 1, 3, 4, 4, 2, 3, 4, 3, 1, 2,
+  2, 4, 3, 3, 2, 4, 3, 2, 4, 4, 3, 2, 3, 4,
 ];
 
 export function InteractiveWorkflowDemo({
@@ -624,16 +635,25 @@ export function InteractiveWorkflowDemo({
   const [excludeOrgs, setExcludeOrgs] = useState(true);
   const [localRedaction, setLocalRedaction] = useState(true);
   const [maskPrivateRepos, setMaskPrivateRepos] = useState(true);
+  const [timerSeconds, setTimerSeconds] = useState(25 * 60 - 18);
 
   const currentConfig = TUTORIAL_CONFIG[activeTab];
   const currentStep = currentConfig.steps[stepIndex];
 
-  // Reset tutorial step when switching tab
   useEffect(() => {
     setStepIndex(0);
   }, [activeTab]);
 
-  // Auto-advance guided tutorial every 3.4s when autoPlay is active
+  // Live 1s ticking countdown when viewing Focus -> Step 2 (Timer)
+  useEffect(() => {
+    if (activeTab !== 'desktop' || stepIndex !== 1) return;
+    const interval = window.setInterval(() => {
+      setTimerSeconds((s) => (s > 60 ? s - 1 : 25 * 60));
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, [activeTab, stepIndex]);
+
+  // Auto-advance guided tutorial every 4.2s when autoPlay is active
   useEffect(() => {
     if (!autoPlay || simulatingSync) return;
     const prefersReduced =
@@ -643,15 +663,18 @@ export function InteractiveWorkflowDemo({
 
     const timer = window.setInterval(() => {
       setStepIndex((prev) => (prev + 1) % 3);
-    }, 3400);
+    }, 4200);
     return () => window.clearInterval(timer);
   }, [autoPlay, simulatingSync, activeTab]);
 
   const filteredDemoRepos = useMemo(() => {
     const q = repoFilter.trim().toLowerCase();
-    if (!q) return DEMO_REPOS;
-    return DEMO_REPOS.filter((r) => r.name.toLowerCase().includes(q));
-  }, [repoFilter]);
+    return DEMO_REPOS.filter((r) => {
+      if (excludeOrgs && r.isOrg) return false;
+      if (!q) return true;
+      return r.name.toLowerCase().includes(q);
+    });
+  }, [repoFilter, excludeOrgs]);
 
   useEffect(() => {
     if (repoFilter.trim().length > 0 && filteredDemoRepos.length === 0) {
@@ -670,8 +693,12 @@ export function InteractiveWorkflowDemo({
     }, 700);
   };
 
+  const formattedTimer = `${String(Math.floor(timerSeconds / 60)).padStart(2, '0')}:${String(
+    timerSeconds % 60,
+  ).padStart(2, '0')}`;
+
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-4xl">
       {/* Top Tab Controls + Play/Pause & Live Sync */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1.5 rounded-xl border border-border bg-card/75 p-1">
@@ -746,8 +773,8 @@ export function InteractiveWorkflowDemo({
       </div>
 
       {/* Framed 3D Tilt Interactive Tutorial Container */}
-      <Tilt3DCard maxTilt={2.5}>
-        <div className="overflow-hidden rounded-3xl border border-primary/35 bg-gradient-to-b from-card via-card to-primary/25 p-6 shadow-2xl sm:p-8">
+      <Tilt3DCard maxTilt={2}>
+        <div className="overflow-hidden rounded-3xl border border-primary/35 bg-gradient-to-b from-card via-card to-primary/25 p-5 shadow-2xl sm:p-8">
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}
@@ -761,13 +788,13 @@ export function InteractiveWorkflowDemo({
                 <h3 className="font-mono text-lg font-bold tracking-tight text-foreground sm:text-2xl">
                   {currentConfig.headline}
                 </h3>
-                <span className="rounded-full border border-primary/40 bg-primary/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-primary">
+                <span className="rounded-full border border-primary/40 bg-primary/15 px-3 py-0.5 font-mono text-[10px] font-semibold text-primary">
                   Step {stepIndex + 1} / 3
                 </span>
               </div>
 
               {/* Guided 3-Step Tutorial Stepper */}
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                 {currentConfig.steps.map((step, idx) => {
                   const isCurrent = idx === stepIndex;
                   return (
@@ -779,10 +806,10 @@ export function InteractiveWorkflowDemo({
                         setAutoPlay(false);
                       }}
                       className={cn(
-                        'relative cursor-pointer overflow-hidden rounded-xl border p-3 text-left transition-all',
+                        'relative cursor-pointer overflow-hidden rounded-xl border p-3.5 text-left transition-all',
                         isCurrent
-                          ? 'border-primary/70 bg-primary/12 shadow-sm'
-                          : 'border-border/70 bg-background/60 opacity-75 hover:opacity-100',
+                          ? 'border-primary/75 bg-primary/12 shadow-sm'
+                          : 'border-border/70 bg-background/60 opacity-70 hover:opacity-100',
                       )}
                     >
                       <p
@@ -801,7 +828,7 @@ export function InteractiveWorkflowDemo({
                           key={`bar-${activeTab}-${stepIndex}`}
                           initial={{ scaleX: 0 }}
                           animate={{ scaleX: 1 }}
-                          transition={{ duration: 3.3, ease: 'linear' }}
+                          transition={{ duration: 4.1, ease: 'linear' }}
                           className="absolute right-0 bottom-0 left-0 h-[2px] origin-left bg-primary"
                         />
                       ) : null}
@@ -810,235 +837,476 @@ export function InteractiveWorkflowDemo({
                 })}
               </div>
 
-              {/* Live Animated Walkthrough Screen */}
-              <div className="rounded-2xl border border-border bg-background/95 p-5 shadow-xl sm:p-6">
-                <div className="mb-4 flex items-center justify-between gap-2">
-                  <div>
-                    <p className="font-mono text-xs font-bold text-foreground sm:text-sm">
-                      {currentConfig.cardTitle}
-                    </p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {currentStep.caption}
-                    </p>
+              {/* Realistic App Window Simulator */}
+              <div className="overflow-hidden rounded-2xl border border-border bg-background/95 shadow-2xl">
+                {/* Window Chrome Header */}
+                <div className="flex items-center justify-between border-b border-border bg-card/85 px-4 py-2.5">
+                  <div className="flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-rose-500/80" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-emerald-500/80" />
                   </div>
-                  <span className="hidden rounded-md border border-border bg-elevated px-2 py-1 font-mono text-[10px] text-primary sm:inline-block">
-                    LIVE DEMO
+                  <div className="rounded-md border border-border/80 bg-background/80 px-3 py-0.5 font-mono text-[10px] text-muted-foreground">
+                    {currentConfig.route}
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold text-primary">
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
+                    LIVE
                   </span>
                 </div>
 
-                <SkeletonReveal
-                  loading={simulatingSync}
-                  skeleton={
-                    <div className="space-y-2.5 rounded-xl border border-border bg-card p-3.5">
-                      <OrganicShimmer className="h-9 w-full" />
-                      <OrganicShimmer className="h-9 w-5/6" />
-                      <OrganicShimmer className="h-9 w-4/6" />
+                {/* Live Step-Animated Stage Body */}
+                <div className="p-5 sm:p-6">
+                  <div className="mb-4 flex items-center justify-between gap-2">
+                    <div>
+                      <p className="font-mono text-xs font-bold text-foreground sm:text-sm">
+                        {currentStep.title}
+                      </p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {currentStep.caption}
+                      </p>
                     </div>
-                  }
-                >
-                  <div className="rounded-xl border border-border bg-card p-3.5 font-mono text-xs">
-                    {activeTab === 'github' ? (
-                      <div className="space-y-2.5">
-                        <motion.div
-                          animate={{
-                            boxShadow:
-                              stepIndex === 0
-                                ? '0 0 0 1.5px rgba(255,113,51,0.7)'
-                                : '0 0 0 0px rgba(255,113,51,0)',
-                          }}
-                          className="rounded-lg transition-shadow"
-                        >
-                          <ErrorShake shakeKey={filterShakeKey}>
-                            <DissolveClearInput
-                              value={repoFilter}
-                              onChange={setRepoFilter}
-                              placeholder="Filter synced repos..."
-                              leadingIcon={<Search className="h-3.5 w-3.5" />}
-                            />
-                          </ErrorShake>
-                        </motion.div>
-
-                        {filteredDemoRepos.length === 0 ? (
-                          <p className="py-2 text-center text-[11px] text-muted-foreground">
-                            No matching personal repo — org repos stay excluded.
-                          </p>
-                        ) : (
-                          filteredDemoRepos.map((repo, rIdx) => (
-                            <motion.div
-                              key={repo.name}
-                              animate={{
-                                scale: stepIndex === 2 && rIdx === 0 ? 1.015 : 1,
-                                borderColor:
-                                  stepIndex === 2 && rIdx === 0
-                                    ? 'rgba(255,113,51,0.65)'
-                                    : 'rgba(148,163,184,0.12)',
-                              }}
-                              className="flex items-center justify-between rounded-lg border bg-elevated/80 px-3 py-2 text-foreground"
-                            >
-                              <span className="flex items-center gap-2">
-                                <SuccessCheck size={15} />
-                                <span>{repo.name}</span>
-                              </span>
-                              <span className="flex items-center gap-1.5 text-[11px] text-primary">
-                                <Github className="h-3 w-3" />
-                                {repo.status}
-                              </span>
-                            </motion.div>
-                          ))
-                        )}
-
-                        <motion.div
-                          animate={{
-                            backgroundColor:
-                              stepIndex === 1
-                                ? 'rgba(255,113,51,0.12)'
-                                : 'rgba(0,0,0,0)',
-                          }}
-                          className="rounded-lg px-2 py-1.5 transition-colors"
-                        >
-                          <CraftCheckbox
-                            checked={excludeOrgs}
-                            onChange={setExcludeOrgs}
-                            label="Exclude organization repos automatically"
-                          />
-                        </motion.div>
-                      </div>
-                    ) : activeTab === 'desktop' ? (
-                      <div className="space-y-2.5">
-                        <motion.div
-                          animate={{
-                            borderColor:
-                              stepIndex === 0
-                                ? 'rgba(56,189,248,0.7)'
-                                : 'rgba(148,163,184,0.16)',
-                          }}
-                          className="flex items-center justify-between rounded-lg border bg-elevated/50 px-3 py-2 text-muted-foreground"
-                        >
-                          <span className="flex items-center gap-2 text-foreground">
-                            <Monitor className="h-3.5 w-3.5 text-sky-400" />
-                            Electron Bridge · 127.0.0.1:47891
-                          </span>
-                          <SuccessCheck size={15} />
-                        </motion.div>
-
-                        <motion.div
-                          animate={{
-                            scale: stepIndex === 1 ? 1.015 : 1,
-                            borderColor:
-                              stepIndex === 1
-                                ? 'rgba(255,113,51,0.75)'
-                                : 'rgba(148,163,184,0.16)',
-                          }}
-                          className="flex items-center justify-between rounded-lg border bg-elevated px-3 py-2.5"
-                        >
-                          <span className="flex items-center gap-2 text-foreground">
-                            <Timer className="h-3.5 w-3.5 text-primary" />
-                            Deep Work ·{' '}
-                            <NumberPopIn value={25 + syncRuns - stepIndex} />:
-                            {stepIndex === 1 ? '42' : '00'}
-                          </span>
-                          <span className="rounded bg-primary/20 px-2 py-0.5 text-[10px] font-semibold text-primary">
-                            PiP OVERLAY ACTIVE
-                          </span>
-                        </motion.div>
-
-                        <motion.div
-                          animate={{
-                            backgroundColor:
-                              stepIndex === 2
-                                ? 'rgba(255,113,51,0.12)'
-                                : 'rgba(0,0,0,0)',
-                          }}
-                          className="rounded-lg px-2 py-1.5"
-                        >
-                          <CraftCheckbox
-                            checked={localRedaction}
-                            onChange={setLocalRedaction}
-                            label="Redact password managers & banking titles locally"
-                          />
-                        </motion.div>
-                      </div>
-                    ) : (
-                      <div className="space-y-3">
-                        <motion.div
-                          animate={{
-                            scale: stepIndex === 0 ? 1.015 : 1,
-                          }}
-                          className="flex items-center justify-between rounded-lg bg-primary/15 px-3 py-2"
-                        >
-                          <span className="flex items-center gap-2 text-foreground">
-                            <Flame className="h-3.5 w-3.5 text-primary" />
-                            Focus Score ·{' '}
-                            <NumberPopIn
-                              value={Math.min(100, 90 + syncRuns + stepIndex * 2)}
-                            />{' '}
-                            / 100
-                          </span>
-                          <span className="text-[11px] text-primary">+14% MoM</span>
-                        </motion.div>
-
-                        <motion.div
-                          animate={{
-                            scale: stepIndex === 1 ? 1.015 : 1,
-                          }}
-                          className="grid grid-cols-3 gap-2 text-center"
-                        >
-                          <div className="rounded-lg border border-border/70 bg-elevated/60 p-2">
-                            <p className="text-sm font-bold text-foreground">
-                              <NumberPopIn value={412 + syncRuns * 3 + stepIndex} />
-                            </p>
-                            <p className="text-[10px] text-muted-foreground">
-                              Commits
-                            </p>
-                          </div>
-                          <div className="rounded-lg border border-border/70 bg-elevated/60 p-2">
-                            <p className="text-sm font-bold text-foreground">
-                              <NumberPopIn value={`${28 + syncRuns}d`} />
-                            </p>
-                            <p className="text-[10px] text-muted-foreground">
-                              Streak
-                            </p>
-                          </div>
-                          <div className="rounded-lg border border-border/70 bg-elevated/60 p-2">
-                            <p className="text-sm font-bold text-foreground">
-                              1080p
-                            </p>
-                            <p className="text-[10px] text-muted-foreground">
-                              PNG Card
-                            </p>
-                          </div>
-                        </motion.div>
-
-                        <motion.div
-                          animate={{
-                            backgroundColor:
-                              stepIndex === 2
-                                ? 'rgba(255,113,51,0.12)'
-                                : 'rgba(0,0,0,0)',
-                          }}
-                          className="rounded-lg px-2 py-1.5"
-                        >
-                          <CraftCheckbox
-                            checked={maskPrivateRepos}
-                            onChange={setMaskPrivateRepos}
-                            label="Mask private repo names on public share links"
-                          />
-                        </motion.div>
-                      </div>
-                    )}
                   </div>
-                </SkeletonReveal>
 
-                <div className="mt-5 flex items-center justify-between">
-                  <Link href={isAuthenticated ? '/dashboard' : '/login'}>
-                    <LearnMoreHover>Try it live</LearnMoreHover>
-                  </Link>
-                  <Link
-                    href={isAuthenticated ? '/dashboard' : '/register'}
-                    className="rounded-full bg-foreground px-4 py-1.5 text-xs font-semibold text-background transition-opacity hover:opacity-90"
+                  <SkeletonReveal
+                    loading={simulatingSync}
+                    skeleton={
+                      <div className="space-y-2.5 rounded-xl border border-border bg-card p-4">
+                        <OrganicShimmer className="h-10 w-full" />
+                        <OrganicShimmer className="h-10 w-5/6" />
+                        <OrganicShimmer className="h-10 w-4/6" />
+                      </div>
+                    }
                   >
-                    {isAuthenticated ? dashboardLabel : signUpLabel}
-                  </Link>
+                    <div className="min-h-[215px] rounded-xl border border-border bg-card p-4 font-mono text-xs">
+                      <AnimatePresence mode="wait">
+                        {/* ==================== GITHUB STEPS ==================== */}
+                        {activeTab === 'github' && stepIndex === 0 ? (
+                          <motion.div
+                            key="gh-0"
+                            initial={{ opacity: 0, x: 16 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            exit={{ opacity: 0, x: -16 }}
+                            transition={{ duration: 0.28 }}
+                            className="space-y-3"
+                          >
+                            <div className="flex items-center justify-between rounded-xl border border-primary/40 bg-primary/10 px-4 py-3">
+                              <div className="flex items-center gap-3">
+                                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/20 text-primary">
+                                  <Github className="h-5 w-5" />
+                                </div>
+                                <div>
+                                  <p className="font-semibold text-foreground">
+                                    GitHub OAuth / PAT Handshake
+                                  </p>
+                                  <p className="text-[11px] text-muted-foreground">
+                                    Scopes: read:user · repo (AES-256-GCM keyring)
+                                  </p>
+                                </div>
+                              </div>
+                              <SuccessCheck size={18} />
+                            </div>
+
+                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                              <div className="rounded-lg border border-border/80 bg-elevated/60 p-3">
+                                <p className="text-[10px] text-muted-foreground uppercase">
+                                  Encrypted Ciphertext
+                                </p>
+                                <p className="mt-1 truncate text-[11px] text-primary">
+                                  kid:v2:9f8a4c•••e71b
+                                </p>
+                              </div>
+                              <div className="rounded-lg border border-border/80 bg-elevated/60 p-3">
+                                <p className="text-[10px] text-muted-foreground uppercase">
+                                  Sync Lock Status
+                                </p>
+                                <p className="mt-1 text-[11px] text-emerald-400">
+                                  MongoDB TTL Lease Ready
+                                </p>
+                              </div>
+                            </div>
+                          </motion.div>
+                        ) : activeTab === 'github' && stepIndex === 1 ? (
+                          <motion.div
+                            key="gh-1"
+                            initial={{ opacity: 0, x: 16 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            exit={{ opacity: 0, x: -16 }}
+                            transition={{ duration: 0.28 }}
+                            className="space-y-2.5"
+                          >
+                            <ErrorShake shakeKey={filterShakeKey}>
+                              <DissolveClearInput
+                                value={repoFilter}
+                                onChange={setRepoFilter}
+                                placeholder="Try filtering personal repos..."
+                                leadingIcon={<Search className="h-3.5 w-3.5" />}
+                              />
+                            </ErrorShake>
+
+                            <div className="space-y-1.5">
+                              {filteredDemoRepos.map((repo) => (
+                                <motion.div
+                                  layout
+                                  key={repo.name}
+                                  className={cn(
+                                    'flex items-center justify-between rounded-lg border px-3 py-2',
+                                    repo.isOrg
+                                      ? 'border-rose-500/35 bg-rose-500/10 text-rose-300'
+                                      : 'border-border/60 bg-elevated/75 text-foreground',
+                                  )}
+                                >
+                                  <span className="flex items-center gap-2">
+                                    {repo.isOrg ? (
+                                      <Lock className="h-3.5 w-3.5 text-rose-400" />
+                                    ) : (
+                                      <SuccessCheck size={14} />
+                                    )}
+                                    <span>{repo.name}</span>
+                                  </span>
+                                  <span className="text-[10px] text-primary">
+                                    {repo.status}
+                                  </span>
+                                </motion.div>
+                              ))}
+                            </div>
+
+                            <CraftCheckbox
+                              checked={excludeOrgs}
+                              onChange={setExcludeOrgs}
+                              label="Exclude organization repos automatically"
+                            />
+                          </motion.div>
+                        ) : activeTab === 'github' && stepIndex === 2 ? (
+                          <motion.div
+                            key="gh-2"
+                            initial={{ opacity: 0, x: 16 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            exit={{ opacity: 0, x: -16 }}
+                            transition={{ duration: 0.28 }}
+                            className="space-y-3"
+                          >
+                            <div className="flex items-center justify-between text-[11px]">
+                              <span className="text-foreground">
+                                Contribution Velocity Heatmap
+                              </span>
+                              <span className="text-primary">
+                                Avg PR Cycle: 2.4h
+                              </span>
+                            </div>
+                            <div className="grid grid-cols-14 gap-1.5 rounded-lg border border-border/70 bg-elevated/40 p-3">
+                              {HEATMAP_CELLS.map((level, i) => (
+                                <motion.span
+                                  key={i}
+                                  initial={{ scale: 0.4, opacity: 0 }}
+                                  animate={{ scale: 1, opacity: 1 }}
+                                  transition={{
+                                    duration: 0.25,
+                                    delay: i * 0.012,
+                                  }}
+                                  className={cn(
+                                    'aspect-square rounded-[3px]',
+                                    level === 0 && 'bg-border/60',
+                                    level === 1 && 'bg-primary/25',
+                                    level === 2 && 'bg-primary/45',
+                                    level === 3 && 'bg-primary/75',
+                                    level === 4 && 'bg-primary shadow-[0_0_8px_rgba(255,113,51,0.55)]',
+                                  )}
+                                />
+                              ))}
+                            </div>
+                            <div className="grid grid-cols-3 gap-2 text-center">
+                              <div className="rounded-lg border border-border/70 bg-elevated/60 p-2">
+                                <p className="text-sm font-bold text-foreground">
+                                  <NumberPopIn value={412 + syncRuns * 3} />
+                                </p>
+                                <p className="text-[10px] text-muted-foreground">
+                                  Commits
+                                </p>
+                              </div>
+                              <div className="rounded-lg border border-border/70 bg-elevated/60 p-2">
+                                <p className="text-sm font-bold text-emerald-400">
+                                  96%
+                                </p>
+                                <p className="text-[10px] text-muted-foreground">
+                                  Merge Rate
+                                </p>
+                              </div>
+                              <div className="rounded-lg border border-border/70 bg-elevated/60 p-2">
+                                <p className="text-sm font-bold text-primary">
+                                  <NumberPopIn value={`${28 + syncRuns}d`} />
+                                </p>
+                                <p className="text-[10px] text-muted-foreground">
+                                  Streak
+                                </p>
+                              </div>
+                            </div>
+                          </motion.div>
+                        ) : /* ==================== FOCUS STEPS ==================== */
+                        activeTab === 'desktop' && stepIndex === 0 ? (
+                          <motion.div
+                            key="dt-0"
+                            initial={{ opacity: 0, x: 16 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            exit={{ opacity: 0, x: -16 }}
+                            transition={{ duration: 0.28 }}
+                            className="space-y-3"
+                          >
+                            <div className="grid grid-cols-1 items-center gap-3 sm:grid-cols-3">
+                              <div className="rounded-xl border border-sky-400/35 bg-sky-500/10 p-3 text-center">
+                                <Monitor className="mx-auto h-6 w-6 text-sky-400" />
+                                <p className="mt-1.5 text-[11px] font-semibold text-foreground">
+                                  Electron Companion
+                                </p>
+                                <p className="text-[10px] text-muted-foreground">
+                                  Win32 Active Window
+                                </p>
+                              </div>
+                              <div className="flex flex-col items-center justify-center gap-1">
+                                <motion.div
+                                  animate={{ x: [-6, 6, -6] }}
+                                  transition={{ duration: 1.6, repeat: Infinity }}
+                                  className="rounded-full border border-primary/40 bg-primary/15 px-2.5 py-0.5 text-[10px] font-semibold text-primary"
+                                >
+                                  127.0.0.1:47891
+                                </motion.div>
+                                <span className="text-[10px] text-muted-foreground">
+                                  DPAPI Bridge Secret
+                                </span>
+                              </div>
+                              <div className="rounded-xl border border-emerald-400/35 bg-emerald-500/10 p-3 text-center">
+                                <ShieldCheck className="mx-auto h-6 w-6 text-emerald-400" />
+                                <p className="mt-1.5 text-[11px] font-semibold text-foreground">
+                                  Chrome / Edge MV3
+                                </p>
+                                <p className="text-[10px] text-muted-foreground">
+                                  Allow-listed Hosts Only
+                                </p>
+                              </div>
+                            </div>
+                            <div className="flex items-center justify-between rounded-lg border border-border/70 bg-elevated/60 px-3 py-2 text-[11px]">
+                              <span className="text-muted-foreground">
+                                Offline SQLite/Disk Queue
+                              </span>
+                              <span className="text-emerald-400">
+                                Connected · 0 pending batches
+                              </span>
+                            </div>
+                          </motion.div>
+                        ) : activeTab === 'desktop' && stepIndex === 1 ? (
+                          <motion.div
+                            key="dt-1"
+                            initial={{ opacity: 0, x: 16 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            exit={{ opacity: 0, x: -16 }}
+                            transition={{ duration: 0.28 }}
+                            className="flex flex-col items-center justify-between gap-4 sm:flex-row"
+                          >
+                            <div className="flex items-center gap-4">
+                              <div className="relative flex h-24 w-24 items-center justify-center">
+                                <svg
+                                  viewBox="0 0 100 100"
+                                  className="h-full w-full -rotate-90"
+                                >
+                                  <circle
+                                    cx="50"
+                                    cy="50"
+                                    r="42"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="6"
+                                    className="text-border"
+                                  />
+                                  <motion.circle
+                                    cx="50"
+                                    cy="50"
+                                    r="42"
+                                    fill="none"
+                                    stroke="#FF7133"
+                                    strokeWidth="6"
+                                    strokeLinecap="round"
+                                    strokeDasharray="264"
+                                    initial={{ strokeDashoffset: 110 }}
+                                    animate={{ strokeDashoffset: 48 }}
+                                    transition={{ duration: 1.4, ease: 'easeOut' }}
+                                  />
+                                </svg>
+                                <span className="absolute font-mono text-base font-bold text-foreground">
+                                  {formattedTimer}
+                                </span>
+                              </div>
+
+                              <div className="space-y-1">
+                                <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/15 px-2.5 py-0.5 text-[10px] font-semibold text-primary">
+                                  <Timer className="h-3 w-3" />
+                                  DEEP WORK ACTIVE
+                                </span>
+                                <p className="text-sm font-bold text-foreground">
+                                  Floating PiP + Desktop Overlay
+                                </p>
+                                <p className="text-[11px] text-muted-foreground">
+                                  Stays visible across browser tabs and VS Code.
+                                </p>
+                              </div>
+                            </div>
+
+                            <motion.div
+                              animate={{ y: [0, -5, 0] }}
+                              transition={{ duration: 2.4, repeat: Infinity }}
+                              className="w-full rounded-xl border border-primary/50 bg-background/90 p-3 shadow-lg shadow-primary/15 sm:w-44"
+                            >
+                              <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+                                <span>PiP Widget</span>
+                                <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+                              </div>
+                              <p className="mt-1 font-mono text-lg font-bold text-primary">
+                                {formattedTimer}
+                              </p>
+                              <p className="text-[10px] text-muted-foreground">
+                                Refactoring API auth
+                              </p>
+                            </motion.div>
+                          </motion.div>
+                        ) : activeTab === 'desktop' && stepIndex === 2 ? (
+                          <motion.div
+                            key="dt-2"
+                            initial={{ opacity: 0, x: 16 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            exit={{ opacity: 0, x: -16 }}
+                            transition={{ duration: 0.28 }}
+                            className="space-y-2.5"
+                          >
+                            <div className="flex items-center justify-between rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2">
+                              <span className="text-foreground">
+                                VS Code — devtrack-monorepo
+                              </span>
+                              <span className="text-[10px] text-emerald-400">
+                                Productive · +42m
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2">
+                              <span className="flex items-center gap-2 text-foreground">
+                                <Lock className="h-3.5 w-3.5 text-amber-400" />
+                                {localRedaction
+                                  ? '████████████ [DROPPED LOCALLY]'
+                                  : '1Password — Personal Vault'}
+                              </span>
+                              <span className="text-[10px] text-amber-300">
+                                {localRedaction ? 'Never Synced' : 'Visible'}
+                              </span>
+                            </div>
+                            <CraftCheckbox
+                              checked={localRedaction}
+                              onChange={setLocalRedaction}
+                              label="Redact password managers & banking windows locally"
+                            />
+                          </motion.div>
+                        ) : /* ==================== WRAPPED STEPS ==================== */
+                        activeTab === 'wrapped' && stepIndex === 0 ? (
+                          <motion.div
+                            key="wr-0"
+                            initial={{ opacity: 0, x: 16 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            exit={{ opacity: 0, x: -16 }}
+                            transition={{ duration: 0.28 }}
+                            className="space-y-3"
+                          >
+                            {[
+                              { label: 'Focus Score', val: `${Math.min(100, 92 + syncRuns)} / 100`, pct: 92 },
+                              { label: 'Deep Work Time', val: '68h 20m', pct: 84 },
+                              { label: 'Commit Consistency', val: '28-day streak', pct: 78 },
+                            ].map((row, idx) => (
+                              <div key={row.label} className="space-y-1">
+                                <div className="flex justify-between text-[11px]">
+                                  <span className="text-muted-foreground">
+                                    {row.label}
+                                  </span>
+                                  <span className="font-bold text-foreground">
+                                    {row.val}
+                                  </span>
+                                </div>
+                                <div className="h-2 overflow-hidden rounded-full bg-elevated">
+                                  <motion.div
+                                    initial={{ width: 0 }}
+                                    animate={{ width: `${row.pct}%` }}
+                                    transition={{ duration: 0.7, delay: idx * 0.12 }}
+                                    className="h-full rounded-full bg-gradient-to-r from-primary to-amber-400"
+                                  />
+                                </div>
+                              </div>
+                            ))}
+                          </motion.div>
+                        ) : activeTab === 'wrapped' && stepIndex === 1 ? (
+                          <motion.div
+                            key="wr-1"
+                            initial={{ opacity: 0, x: 16 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            exit={{ opacity: 0, x: -16 }}
+                            transition={{ duration: 0.28 }}
+                            className="flex flex-col items-center justify-between gap-4 rounded-xl border border-primary/40 bg-gradient-to-br from-primary/20 via-card to-background p-4 sm:flex-row"
+                          >
+                            <div className="space-y-2">
+                              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-2.5 py-0.5 text-[10px] font-bold text-primary-foreground">
+                                <Flame className="h-3 w-3" />
+                                DECEMBER WRAPPED
+                              </span>
+                              <p className="text-base font-bold text-foreground">
+                                412 Commits · Top Stack TypeScript
+                              </p>
+                              <div className="flex gap-2 text-[10px] text-muted-foreground">
+                                <span>TS 64%</span>
+                                <span>·</span>
+                                <span>Python 22%</span>
+                                <span>·</span>
+                                <span>Go 14%</span>
+                              </div>
+                            </div>
+                            <span className="rounded-lg border border-primary/50 bg-background/80 px-3 py-1.5 text-[11px] font-semibold text-primary">
+                              Export 1080×1920 PNG
+                            </span>
+                          </motion.div>
+                        ) : (
+                          <motion.div
+                            key="wr-2"
+                            initial={{ opacity: 0, x: 16 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            exit={{ opacity: 0, x: -16 }}
+                            transition={{ duration: 0.28 }}
+                            className="space-y-3"
+                          >
+                            <div className="flex items-center justify-between rounded-lg border border-border/80 bg-elevated/70 px-3 py-2.5">
+                              <span className="flex items-center gap-2 text-foreground">
+                                <Lock className="h-3.5 w-3.5 text-primary" />
+                                {maskPrivateRepos
+                                  ? 'Private Repo #1 (Masked)'
+                                  : 'client-secret-api'}
+                              </span>
+                              <span className="text-[10px] text-emerald-400">
+                                14-day expiring link
+                              </span>
+                            </div>
+                            <CraftCheckbox
+                              checked={maskPrivateRepos}
+                              onChange={setMaskPrivateRepos}
+                              label="Mask private repo names on public share links"
+                            />
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  </SkeletonReveal>
+
+                  <div className="mt-5 flex items-center justify-between">
+                    <Link href={isAuthenticated ? '/dashboard' : '/login'}>
+                      <LearnMoreHover>Try it live</LearnMoreHover>
+                    </Link>
+                    <Link
+                      href={isAuthenticated ? '/dashboard' : '/register'}
+                      className="rounded-full bg-foreground px-4 py-1.5 text-xs font-semibold text-background transition-opacity hover:opacity-90"
+                    >
+                      {isAuthenticated ? dashboardLabel : signUpLabel}
+                    </Link>
+                  </div>
                 </div>
               </div>
             </motion.div>
