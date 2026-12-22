@@ -40,6 +40,7 @@ import { useToast } from '@/providers/toast-provider';
 import {
   CrosshairFlipCard,
   InteractiveWorkflowDemo,
+  ScrollReveal,
   SpotlightFinale,
   StickyPillarsShowcase,
 } from './landing-interactive-sections';
@@ -402,30 +403,26 @@ export function LandingPage() {
         id="workflow"
         className="mx-auto w-full max-w-5xl px-3.5 py-12 sm:px-6 sm:py-24"
       >
-        <div className="mb-8 text-center sm:mb-10">
-          <TypewriterHeading
-            phrases={typewriterPhrases}
-            className="text-2xl sm:text-4xl"
-          />
-        </div>
+        <ScrollReveal>
+          <div className="mb-8 text-center sm:mb-10">
+            <TypewriterHeading
+              phrases={typewriterPhrases}
+              className="text-2xl sm:text-4xl"
+            />
+          </div>
 
-        <InteractiveWorkflowDemo
-          isAuthenticated={isAuthenticated}
-          signUpLabel={t('landing.signUp')}
-          dashboardLabel={t('landing.openDashboard')}
-          onSyncComplete={handleDemoSyncComplete}
-        />
+          <InteractiveWorkflowDemo
+            isAuthenticated={isAuthenticated}
+            signUpLabel={t('landing.signUp')}
+            dashboardLabel={t('landing.openDashboard')}
+            onSyncComplete={handleDemoSyncComplete}
+          />
+        </ScrollReveal>
       </section>
 
       {/* SECTION 3 — Centered Narrative Statement */}
       <section className="mx-auto flex max-w-4xl flex-col items-center px-4 py-16 text-center sm:px-6 sm:py-24">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.35 }}
-          transition={{ duration: 0.55 }}
-          className="space-y-3 sm:space-y-4"
-        >
+        <ScrollReveal className="space-y-3 sm:space-y-4">
           <p className="text-2xl font-bold tracking-tight text-muted-foreground/60 sm:text-5xl">
             {t('landing.narrativeTop')}
           </p>
@@ -444,41 +441,35 @@ export function LandingPage() {
               <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" />
             </Link>
           </div>
-        </motion.div>
+        </ScrollReveal>
       </section>
 
       {/* SECTION 4 — Infinite Tech Stack Marquee with Bigger Brand SVG Icons */}
-      <section className="border-y border-border/60 py-14 sm:py-18">
-        <div className="mx-auto max-w-5xl px-4 text-center">
-          <motion.h2
-            initial={{ opacity: 0, y: 12 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.4 }}
-            transition={{ duration: 0.45 }}
-            className="bg-gradient-to-r from-primary via-amber-400 to-sky-400 bg-clip-text font-mono text-xl font-bold tracking-tight text-transparent sm:text-3xl"
-          >
+      <section className="border-y border-border/60 py-16 sm:py-20">
+        <ScrollReveal className="mx-auto max-w-5xl px-4 text-center">
+          <h2 className="bg-gradient-to-r from-primary via-amber-400 to-sky-400 bg-clip-text font-mono text-2xl font-bold tracking-tight text-transparent sm:text-4xl">
             {t('landing.stackHeading')}
-          </motion.h2>
-        </div>
+          </h2>
+        </ScrollReveal>
 
-        <div className="relative mt-8 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)] sm:mt-12 sm:[mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
-          <div className="devtrack-marquee-track gap-3 sm:gap-5">
+        <ScrollReveal delay={0.08} className="relative mt-10 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)] sm:mt-14 sm:[mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
+          <div className="devtrack-marquee-track gap-4 sm:gap-6">
             {[...TECH_STACK_ITEMS, ...TECH_STACK_ITEMS].map((tech, idx) => (
               <div
                 key={`${tech.id}-${idx}`}
-                className="group flex items-center gap-2.5 rounded-2xl border border-border/80 bg-card/80 px-4 py-3 font-mono text-xs font-semibold text-muted-foreground transition-all duration-200 hover:-translate-y-1 hover:border-primary/55 hover:bg-card hover:text-foreground hover:shadow-lg sm:gap-3.5 sm:px-6 sm:py-4 sm:text-sm"
+                className="group flex items-center gap-3.5 rounded-2xl border border-border/80 bg-card/85 px-5 py-3.5 font-mono text-sm font-semibold text-muted-foreground transition-all duration-200 hover:-translate-y-1 hover:border-primary/55 hover:bg-card hover:text-foreground hover:shadow-lg sm:gap-4 sm:px-7 sm:py-5 sm:text-base"
               >
-                <span className="shrink-0 transition-transform duration-200 group-hover:scale-115">
+                <span className="shrink-0 transition-transform duration-200 group-hover:scale-110">
                   {tech.icon}
                 </span>
                 <span>{tech.name}</span>
               </div>
             ))}
           </div>
-        </div>
+        </ScrollReveal>
       </section>
 
-      {/* SECTION 5 — ONE Unified Sticky Scroll-Pinned Pillars Showcase */}
+      {/* SECTION 5 — Native Smooth Sticky-Scroll Pillars Showcase */}
       <StickyPillarsShowcase />
 
       {/* SECTION 6 — Enhanced Architecture Highlight Card (No Hardcoded Heart Count) */}
@@ -486,13 +477,7 @@ export function LandingPage() {
         id="ecosystem"
         className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24"
       >
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.25 }}
-          transition={{ duration: 0.5 }}
-          className="relative mx-auto max-w-lg overflow-hidden rounded-3xl border border-primary/25 bg-gradient-to-b from-card via-card to-primary/[0.06] p-5 shadow-2xl sm:p-7"
-        >
+        <ScrollReveal className="relative mx-auto max-w-lg overflow-hidden rounded-3xl border border-primary/25 bg-gradient-to-b from-card via-card to-primary/[0.06] p-5 shadow-2xl sm:p-7">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -top-20 right-0 h-44 w-44 rounded-full bg-primary/15 blur-3xl"
@@ -595,22 +580,24 @@ export function LandingPage() {
               Hover stack to inspect layers
             </span>
           </div>
-        </motion.div>
+        </ScrollReveal>
 
-        <p className="mt-12 text-center font-mono text-xs text-muted-foreground sm:mt-14">
-          Built on a modern, verifiable full-stack architecture
-        </p>
+        <ScrollReveal delay={0.08}>
+          <p className="mt-12 text-center font-mono text-xs text-muted-foreground sm:mt-14">
+            Built on a modern, verifiable full-stack architecture
+          </p>
 
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 sm:gap-x-10 sm:gap-y-4">
-          {ECOSYSTEM_BADGES.map((badge) => (
-            <span
-              key={badge}
-              className="font-mono text-xs font-bold tracking-tight text-muted-foreground/80 transition-colors hover:text-foreground sm:text-sm"
-            >
-              {badge}
-            </span>
-          ))}
-        </div>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 sm:gap-x-10 sm:gap-y-4">
+            {ECOSYSTEM_BADGES.map((badge) => (
+              <span
+                key={badge}
+                className="font-mono text-xs font-bold tracking-tight text-muted-foreground/80 transition-colors hover:text-foreground sm:text-sm"
+              >
+                {badge}
+              </span>
+            ))}
+          </div>
+        </ScrollReveal>
       </section>
 
       {/* SECTION 7 — Three Click-to-Flip Crosshair Cards (Front = Icon Only, Back = Details) */}
