@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { NAVIGATION_GROUPS } from '@/constants/navigation';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/providers/i18n-provider';
 
 interface CommandPaletteProps {
   open: boolean;
@@ -14,6 +15,7 @@ interface CommandPaletteProps {
 
 export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   const router = useRouter();
+  const { t } = useI18n();
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const previousFocusRef = useRef<HTMLElement | null>(null);
@@ -30,9 +32,13 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   const allItems = useMemo(
     () =>
       NAVIGATION_GROUPS.flatMap((g) =>
-        g.items.map((item) => ({ ...item, group: g.title })),
+        g.items.map((item) => ({
+          ...item,
+          translatedLabel: t(item.labelKey),
+          translatedGroup: t(g.titleKey),
+        })),
       ),
-    [],
+    [t],
   );
 
   const filtered = useMemo(() => {
@@ -40,7 +46,9 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     if (!q) return allItems;
     return allItems.filter(
       (i) =>
-        i.label.toLowerCase().includes(q) || i.group.toLowerCase().includes(q),
+        i.translatedLabel.toLowerCase().includes(q) ||
+        i.label.toLowerCase().includes(q) ||
+        i.translatedGroup.toLowerCase().includes(q),
     );
   }, [allItems, query]);
 
@@ -91,7 +99,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
           <motion.div
             role="dialog"
             aria-modal="true"
-            aria-label="Command palette"
+            aria-label={t('commandPalette.ariaLabel')}
             initial={{ opacity: 0, y: -12, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -10, scale: 0.96 }}
@@ -111,7 +119,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                 aria-label="Search navigation pages"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Jump to any page... (Dashboard, Productivity, Wrapped, Settings)"
+                placeholder={t('commandPalette.placeholder')}
                 className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
               />
               <kbd className="rounded border border-border bg-elevated px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
@@ -127,7 +135,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
             >
               {filtered.length === 0 ? (
                 <p className="py-8 text-center text-xs text-muted-foreground">
-                  No matching pages found.
+                  {t('commandPalette.noMatches')}
                 </p>
               ) : (
                 filtered.map((item, idx) => (
@@ -149,7 +157,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                         : 'text-foreground hover:bg-elevated',
                     )}
                   >
-                    <span className="font-medium">{item.label}</span>
+                    <span className="font-medium">{item.translatedLabel}</span>
                     <span
                       className={cn(
                         'text-[10px] uppercase tracking-wider',
@@ -158,7 +166,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                           : 'text-muted-foreground',
                       )}
                     >
-                      {item.group}
+                      {item.translatedGroup}
                     </span>
                   </button>
                 ))

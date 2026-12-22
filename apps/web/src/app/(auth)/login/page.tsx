@@ -24,12 +24,14 @@ import {
 import { FloatingInput } from '@/components/ui/floating-input';
 import { useAuth } from '@/hooks/use-auth';
 import { ApiClientError } from '@/lib/api-client';
+import { useI18n } from '@/providers/i18n-provider';
 import { useToast } from '@/providers/toast-provider';
 
 function LoginFormContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { login } = useAuth();
+  const { t } = useI18n();
   const toast = useToast();
   const [serverError, setServerError] = useState<string | null>(null);
   const [needs2fa, setNeeds2fa] = useState(false);
@@ -93,10 +95,10 @@ function LoginFormContent() {
             <DevTrackLogo variant="badge" animated />
           </motion.div>
           <CardTitle className="text-2xl font-bold tracking-tight">
-            Sign in to DevTrack
+            {t('auth.loginTitle')}
           </CardTitle>
           <CardDescription className="max-w-xs text-xs sm:text-sm">
-            Access your personal developer journey, GitHub analytics, and focus workspace.
+            {t('auth.loginSubtitle')}
           </CardDescription>
         </CardHeader>
 
@@ -126,7 +128,7 @@ function LoginFormContent() {
               <FloatingInput
                 id="email"
                 type="email"
-                label="Email address"
+                label={t('auth.emailLabel')}
                 requiredMark
                 autoComplete="email"
                 leftIcon={<Mail className="h-4 w-4" />}
@@ -137,7 +139,7 @@ function LoginFormContent() {
               <FloatingInput
                 id="password"
                 type="password"
-                label="Password"
+                label={t('auth.passwordLabel')}
                 requiredMark
                 autoComplete="current-password"
                 leftIcon={<Lock className="h-4 w-4" />}
@@ -174,11 +176,11 @@ function LoginFormContent() {
                 {isSubmitting ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Signing in...
+                    {t('auth.signingIn')}
                   </>
                 ) : (
                   <>
-                    Sign in
+                    {t('auth.signIn')}
                     <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                   </>
                 )}
@@ -186,30 +188,30 @@ function LoginFormContent() {
             </motion.div>
 
             <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
-              By signing in, you agree to our{' '}
+              {t('auth.agreePrefix')}{' '}
               <Link
                 href="/terms"
                 className="font-medium text-foreground underline underline-offset-2 transition-colors hover:text-primary"
               >
-                Terms of Service
+                {t('auth.termsOfService')}
               </Link>{' '}
-              and{' '}
+              {t('auth.and')}{' '}
               <Link
                 href="/privacy-policy"
                 className="font-medium text-foreground underline underline-offset-2 transition-colors hover:text-primary"
               >
-                Privacy Policy
+                {t('auth.privacyPolicy')}
               </Link>
               .
             </p>
 
             <p className="text-center text-xs text-muted-foreground">
-              New to DevTrack?{' '}
+              {t('auth.noAccount')}{' '}
               <Link
                 href="/register"
                 className="font-semibold text-primary transition-colors hover:underline"
               >
-                Create an account
+                {t('auth.createAccount')}
               </Link>
             </p>
           </CardFooter>

@@ -26,6 +26,7 @@ import { FloatingInput } from '@/components/ui/floating-input';
 import { useAuth } from '@/hooks/use-auth';
 import { ApiClientError } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/providers/i18n-provider';
 import { useToast } from '@/providers/toast-provider';
 
 function getPasswordStrength(password: string) {
@@ -51,6 +52,7 @@ function getPasswordStrength(password: string) {
 export default function RegisterPage() {
   const router = useRouter();
   const { register: registerAccount } = useAuth();
+  const { t } = useI18n();
   const toast = useToast();
   const [serverError, setServerError] = useState<string | null>(null);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -120,12 +122,10 @@ export default function RegisterPage() {
             <DevTrackLogo variant="badge" animated />
           </motion.div>
           <CardTitle className="text-2xl font-bold tracking-tight">
-            Create your DevTrack account
+            {t('auth.registerTitle')}
           </CardTitle>
           <CardDescription className="max-w-sm text-xs sm:text-sm">
-            Default desktop schedule timezone is set to{' '}
-            <span className="font-medium text-foreground">{DEFAULT_TIMEZONE}</span>{' '}
-            (customizable anytime in Settings).
+            {t('auth.registerSubtitle')}
           </CardDescription>
         </CardHeader>
 
@@ -153,7 +153,7 @@ export default function RegisterPage() {
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <FloatingInput
                   id="name"
-                  label="Full Name"
+                  label={t('auth.fullNameLabel')}
                   requiredMark
                   autoComplete="name"
                   leftIcon={<User className="h-4 w-4" />}
@@ -163,7 +163,7 @@ export default function RegisterPage() {
 
                 <FloatingInput
                   id="username"
-                  label="Username"
+                  label={t('auth.usernameLabel')}
                   requiredMark
                   autoComplete="username"
                   leftIcon={<AtSign className="h-4 w-4" />}
@@ -175,7 +175,7 @@ export default function RegisterPage() {
               <FloatingInput
                 id="email"
                 type="email"
-                label="Email address"
+                label={t('auth.emailLabel')}
                 requiredMark
                 autoComplete="email"
                 leftIcon={<Mail className="h-4 w-4" />}
@@ -291,23 +291,23 @@ export default function RegisterPage() {
                     }}
                   />
                   <p className="text-xs leading-relaxed text-muted-foreground">
-                    I agree to the{' '}
+                    {t('auth.agreePrefix')}{' '}
                     <Link
                       href="/terms"
                       target="_blank"
                       rel="noreferrer"
                       className="font-semibold text-foreground underline underline-offset-2 transition-colors hover:text-primary"
                     >
-                      Terms of Service
+                      {t('auth.termsOfService')}
                     </Link>{' '}
-                    and{' '}
+                    {t('auth.and')}{' '}
                     <Link
                       href="/privacy-policy"
                       target="_blank"
                       rel="noreferrer"
                       className="font-semibold text-foreground underline underline-offset-2 transition-colors hover:text-primary"
                     >
-                      Privacy Policy
+                      {t('auth.privacyPolicy')}
                     </Link>
                     .
                   </p>
@@ -335,11 +335,11 @@ export default function RegisterPage() {
                 {isSubmitting ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Creating account...
+                    {t('auth.creatingAccount')}
                   </>
                 ) : (
                   <>
-                    Create account
+                    {t('auth.createAccountBtn')}
                     <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                   </>
                 )}
@@ -347,12 +347,12 @@ export default function RegisterPage() {
             </motion.div>
 
             <p className="text-center text-xs text-muted-foreground">
-              Already have an account?{' '}
+              {t('auth.haveAccount')}{' '}
               <Link
                 href="/login"
                 className="font-semibold text-primary transition-colors hover:underline"
               >
-                Sign in
+                {t('auth.signInLink')}
               </Link>
             </p>
           </CardFooter>

@@ -8,9 +8,11 @@ import { PageHeader } from '@/components/shared/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useI18n } from '@/providers/i18n-provider';
 import { devtrackService } from '@/services/devtrack.service';
 
 export default function RepositoryDetailPage() {
+  const { t } = useI18n();
   const params = useParams<{ id: string }>();
   const { data, isLoading } = useQuery({
     queryKey: ['repository', params.id],
@@ -28,14 +30,14 @@ export default function RepositoryDetailPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        kicker="Repository"
+        kicker={t('pages.repositoryDetail.kicker')}
         title={repository.fullName}
-        description={repository.description || 'Repository overview and activity history.'}
-        backLink={{ href: '/repositories', label: 'Back to Repositories' }}
+        description={repository.description || t('pages.repositoryDetail.description')}
+        backLink={{ href: '/repositories', label: t('pages.repositoryDetail.backLabel') }}
         actions={
           <Button asChild variant="outline" size="sm">
             <a href={repository.url} target="_blank" rel="noreferrer">
-              Open on GitHub <ArrowUpRightFromSquare className="h-3.5 w-3.5" />
+              {t('pages.repositoryDetail.openOnGithub')} <ArrowUpRightFromSquare className="h-3.5 w-3.5" />
             </a>
           </Button>
         }

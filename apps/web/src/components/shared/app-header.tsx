@@ -2,12 +2,14 @@
 
 import { Bars, Magnifier } from '@gravity-ui/icons';
 import { useQuery } from '@tanstack/react-query';
+import { LanguageSwitcher } from '@/components/shared/language-switcher';
 import { NotificationsDropdown } from '@/components/shared/notifications-dropdown';
 import { ThemeToggle } from '@/components/shared/theme-toggle';
 import { TrackingStatusIndicator } from '@/components/shared/tracking-status-indicator';
 import { UserMenuDropdown } from '@/components/shared/user-menu-dropdown';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/use-auth';
+import { useI18n } from '@/providers/i18n-provider';
 import { devtrackService } from '@/services/devtrack.service';
 
 interface AppHeaderProps {
@@ -20,6 +22,7 @@ export function AppHeader({
   onOpenCommandPalette,
 }: AppHeaderProps) {
   const { user } = useAuth();
+  const { t } = useI18n();
 
   const { data: desktopStatus } = useQuery({
     queryKey: ['desktop', 'status'],
@@ -38,7 +41,7 @@ export function AppHeader({
             size="icon"
             className="shrink-0 lg:hidden"
             onClick={onOpenMobileMenu}
-            aria-label="Open navigation"
+            aria-label={t('header.openNavigation')}
           >
             <Bars className="h-4 w-4" />
           </Button>
@@ -56,7 +59,7 @@ export function AppHeader({
             <button
               type="button"
               onClick={onOpenCommandPalette}
-              aria-label="Quick jump"
+              aria-label={t('header.quickJump')}
               className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-border bg-elevated/60 text-muted-foreground transition-all hover:border-primary/50 hover:bg-elevated hover:text-foreground md:hidden"
             >
               <Magnifier className="h-4 w-4" />
@@ -67,7 +70,7 @@ export function AppHeader({
               className="hidden h-9 cursor-pointer items-center gap-2 rounded-lg border border-border bg-elevated/60 px-3 text-xs text-muted-foreground transition-all hover:border-primary/50 hover:bg-elevated hover:text-foreground md:flex"
             >
               <Magnifier className="h-3.5 w-3.5" />
-              <span>Quick jump...</span>
+              <span>{t('header.quickJump')}</span>
               <kbd className="ml-2 rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[10px]">
                 Ctrl K
               </kbd>
@@ -75,6 +78,7 @@ export function AppHeader({
           </>
         ) : null}
         <NotificationsDropdown />
+        <LanguageSwitcher />
         <ThemeToggle />
         <UserMenuDropdown />
       </div>

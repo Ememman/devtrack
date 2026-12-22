@@ -38,6 +38,7 @@ import { Input } from '@/components/ui/input';
 import { TimePicker } from '@/components/ui/time-picker';
 import { useAuth } from '@/hooks/use-auth';
 import { useGitHubSync } from '@/hooks/use-github-sync';
+import { LOCALE_METADATA, SUPPORTED_LOCALES, type Locale } from '@/i18n/config';
 import { generateMultiavatarDataUri, resolveUserAvatar } from '@/lib/avatar';
 import {
   getSavedBridgeSecret,
@@ -46,6 +47,7 @@ import {
   type BridgePairingStatus,
 } from '@/lib/bridge-client';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/providers/i18n-provider';
 import { useTheme, type ThemePreference } from '@/providers/theme-provider';
 import { useToast } from '@/providers/toast-provider';
 import { devtrackService } from '@/services/devtrack.service';
@@ -101,15 +103,15 @@ type SettingsTabId = 'account' | 'integrations' | 'security' | 'tracking' | 'pri
 
 const SETTINGS_TABS: Array<{
   id: SettingsTabId;
-  label: string;
-  hint: string;
+  labelKey: string;
+  hintKey: string;
   icon: ComponentType<{ className?: string }>;
 }> = [
-  { id: 'account', label: 'Account & Theme', hint: 'Profile, avatar, mode', icon: Person },
-  { id: 'integrations', label: 'Integrations & Devices', hint: 'GitHub, desktop, bridge', icon: LogoGithub },
-  { id: 'security', label: 'Security & Access', hint: '2FA, sessions, keys', icon: ShieldCheck },
-  { id: 'tracking', label: 'Schedule & Rules', hint: 'Hours, apps, domains', icon: CalendarClock },
-  { id: 'privacy', label: 'Data, Privacy & Legal', hint: 'Retention, exports, terms', icon: Display },
+  { id: 'account', labelKey: 'pages.settings.tabs.account', hintKey: 'pages.settings.tabs.accountHint', icon: Person },
+  { id: 'integrations', labelKey: 'pages.settings.tabs.integrations', hintKey: 'pages.settings.tabs.integrationsHint', icon: LogoGithub },
+  { id: 'security', labelKey: 'pages.settings.tabs.security', hintKey: 'pages.settings.tabs.securityHint', icon: ShieldCheck },
+  { id: 'tracking', labelKey: 'pages.settings.tabs.tracking', hintKey: 'pages.settings.tabs.trackingHint', icon: CalendarClock },
+  { id: 'privacy', labelKey: 'pages.settings.tabs.privacy', hintKey: 'pages.settings.tabs.privacyHint', icon: Display },
 ];
 
 const HASH_TO_TAB: Record<string, SettingsTabId> = {
@@ -129,6 +131,7 @@ const IDLE_PRESETS = [3, 5, 10, 15];
 export default function SettingsPage() {
   const queryClient = useQueryClient();
   const { user, refreshUser } = useAuth();
+  const { locale, setLocale, t } = useI18n();
   const [activeTab, setActiveTab] = useState<SettingsTabId>('account');
 
   useEffect(() => {
@@ -469,9 +472,9 @@ export default function SettingsPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        kicker="System"
-        title="Settings"
-        description="Manage your account, integrations, security, tracking & privacy."
+        kicker={t('pages.settings.kicker')}
+        title={t('pages.settings.title')}
+        description={t('pages.settings.description')}
       />
 
       {/* Obsidian Ember Sliding Pill Navbar */}
@@ -502,7 +505,7 @@ export default function SettingsPage() {
                 />
               ) : null}
               <Icon className="relative z-10 h-3.5 w-3.5 shrink-0" />
-              <span className="relative z-10">{tab.label}</span>
+              <span className="relative z-10">{t(tab.labelKey)}</span>
             </button>
           );
         })}
@@ -528,10 +531,10 @@ export default function SettingsPage() {
               <div className="lg:col-span-3">
                 <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
                   <Person className="h-4 w-4 text-primary" />
-                  Profile
+                  {t('pages.settings.account.profileTitle')}
                 </h2>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Account identity &amp; avatar
+                  {t('pages.settings.account.profileSubtitle')}
                 </p>
               </div>
 
@@ -543,13 +546,13 @@ export default function SettingsPage() {
                         htmlFor="settings-display-name"
                         className="text-xs font-medium text-muted-foreground"
                       >
-                        Display Name
+                        {t('pages.settings.account.displayName')}
                       </label>
                       <Input
                         id="settings-display-name"
                         value={displayName}
                         onChange={(e) => setDisplayName(e.target.value)}
-                        placeholder="Your name"
+                        placeholder={t('pages.settings.account.displayName')}
                       />
                     </div>
                     <div className="space-y-1.5">
@@ -557,7 +560,7 @@ export default function SettingsPage() {
                         htmlFor="settings-username"
                         className="text-xs font-medium text-muted-foreground"
                       >
-                        Username
+                        {t('pages.settings.account.username')}
                       </label>
                       <Input
                         id="settings-username"
@@ -572,7 +575,7 @@ export default function SettingsPage() {
                       htmlFor="settings-email"
                       className="text-xs font-medium text-muted-foreground"
                     >
-                      Email
+                      {t('pages.settings.account.email')}
                     </label>
                     <Input id="settings-email" value={user?.email ?? ''} disabled />
                   </div>
@@ -584,7 +587,7 @@ export default function SettingsPage() {
                       onClick={() => saveProfile.mutate()}
                       disabled={saveProfile.isPending}
                     >
-                      {saveProfile.isPending ? 'Saving...' : 'Save Profile'}
+                      {saveProfile.isPending ? t('common.saving') : t('pages.settings.account.saveProfile')}
                     </Button>
                   </div>
                 </div>
@@ -615,7 +618,7 @@ export default function SettingsPage() {
                       onClick={() => fileInputRef.current?.click()}
                       className="cursor-pointer rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
                     >
-                      Edit photo
+                      {t('pages.settings.account.editPhoto')}
                     </button>
                     <button
                       type="button"
@@ -639,24 +642,26 @@ export default function SettingsPage() {
               <div className="lg:col-span-3">
                 <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
                   <Display className="h-4 w-4 text-primary" />
-                  Timezone &amp; preferences
+                  {t('pages.settings.account.appearanceTitle')}
                 </h2>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Theme, timezone &amp; week start
+                  {t('pages.settings.account.appearanceSubtitle')}
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:col-span-9">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 lg:col-span-9">
                 <div className="space-y-1.5">
-                  <p className="text-xs font-medium text-muted-foreground">Theme</p>
+                  <p className="text-xs font-medium text-muted-foreground">
+                    {t('pages.settings.account.themeMode')}
+                  </p>
                   <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-border bg-elevated/40 p-1">
                     {(
                       [
-                        { value: 'system', label: 'Auto', icon: Display },
-                        { value: 'dark', label: 'Dark', icon: Moon },
-                        { value: 'light', label: 'Light', icon: Sun },
+                        { value: 'system', labelKey: 'theme.system', icon: Display },
+                        { value: 'dark', labelKey: 'theme.dark', icon: Moon },
+                        { value: 'light', labelKey: 'theme.light', icon: Sun },
                       ] as const
-                    ).map(({ value, label, icon: Icon }) => {
+                    ).map(({ value, labelKey, icon: Icon }) => {
                       const active = theme === value;
                       return (
                         <button
@@ -671,11 +676,38 @@ export default function SettingsPage() {
                           )}
                         >
                           <Icon className="h-3.5 w-3.5" />
-                          {label}
+                          {t(labelKey)}
                         </button>
                       );
                     })}
                   </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    {t('pages.settings.account.languageLabel')}
+                  </p>
+                  <AnimatedSelect
+                    value={locale}
+                    onChange={(next) => {
+                      const nextLocale = next as Locale;
+                      setLocale(nextLocale);
+                      toast.info(
+                        t('language.toastTitle', {
+                          language: LOCALE_METADATA[nextLocale].nativeName,
+                        }),
+                        t('language.toastDesc'),
+                        2200,
+                      );
+                    }}
+                    options={SUPPORTED_LOCALES.map((code) => ({
+                      value: code,
+                      label:
+                        LOCALE_METADATA[code].nativeName === LOCALE_METADATA[code].name
+                          ? LOCALE_METADATA[code].nativeName
+                          : `${LOCALE_METADATA[code].nativeName} (${LOCALE_METADATA[code].name})`,
+                    }))}
+                  />
                 </div>
 
                 <div className="space-y-1.5">

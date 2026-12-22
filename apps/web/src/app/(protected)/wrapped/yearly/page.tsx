@@ -9,10 +9,12 @@ import { PageHeader } from '@/components/shared/page-header';
 import { WrappedStoryView } from '@/components/shared/wrapped-story-view';
 import { AnimatedSelect } from '@/components/ui/animated-select';
 import { Button } from '@/components/ui/button';
+import { useI18n } from '@/providers/i18n-provider';
 import { useToast } from '@/providers/toast-provider';
 import { devtrackService } from '@/services/devtrack.service';
 
 export default function YearlyWrappedPage() {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const toast = useToast();
   const currentYear = new Date().getUTCFullYear();
@@ -37,9 +39,9 @@ export default function YearlyWrappedPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        kicker="Wrapped"
-        title="Yearly Wrapped"
-        description="Annual engineering recap & highlights."
+        kicker={t('pages.yearlyWrapped.kicker')}
+        title={t('pages.yearlyWrapped.title')}
+        description={t('pages.yearlyWrapped.description')}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button

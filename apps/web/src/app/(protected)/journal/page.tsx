@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/providers/i18n-provider';
 import { useToast } from '@/providers/toast-provider';
 import { devtrackService } from '@/services/devtrack.service';
 
@@ -27,6 +28,7 @@ const CATEGORIES = [
 ];
 
 export default function JournalPage() {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const toast = useToast();
   const [search, setSearch] = useState('');
@@ -115,9 +117,9 @@ export default function JournalPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        kicker="Journey"
-        title="Developer Journal"
-        description="Daily engineering notes, wins & next steps."
+        kicker={t('pages.journal.kicker')}
+        title={t('pages.journal.title')}
+        description={t('pages.journal.description')}
       />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

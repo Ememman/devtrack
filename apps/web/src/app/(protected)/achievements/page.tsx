@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { devtrackService } from '@/services/devtrack.service';
+import { useI18n } from '@/providers/i18n-provider';
 
 function getProgressPercent(a: AchievementRecord): number {
   if (a.unlocked) return 100;
@@ -32,6 +33,7 @@ function getProgressPercent(a: AchievementRecord): number {
 }
 
 export default function AchievementsPage() {
+  const { t } = useI18n();
   const [statusFilter, setStatusFilter] = useState<'all' | 'unlocked' | 'locked'>('all');
   const [categoryFilter, setCategoryFilter] = useState<'all' | 'github' | 'journey'>('all');
 
@@ -71,14 +73,14 @@ export default function AchievementsPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        kicker="Journey"
-        title="Achievements"
+        kicker={t('pages.achievements.kicker')}
+        title={t('pages.achievements.title')}
         badge={
           <Badge variant="outline" className="font-mono text-[11px]">
-            {stats.unlocked} / {stats.total} unlocked
+            {t('common.unlockedCount', { unlocked: stats.unlocked, total: stats.total })}
           </Badge>
         }
-        description="Verified milestones & uncapped totals."
+        description={t('pages.achievements.description')}
       />
 
       {/* Hero Progress Banner */}

@@ -1,0 +1,284 @@
+{
+  "common": {
+    "loading": "불러오는 중...",
+    "save": "저장",
+    "saving": "저장 중...",
+    "cancel": "취소",
+    "delete": "삭제",
+    "edit": "편집",
+    "close": "닫기",
+    "search": "검색...",
+    "refresh": "새로고침",
+    "sync": "동기화",
+    "syncNow": "지금 동기화",
+    "syncing": "동기화 중...",
+    "back": "뒤로",
+    "next": "다음",
+    "previous": "이전",
+    "clearAll": "모두 지우기",
+    "viewAll": "모두 보기",
+    "open": "열기",
+    "create": "생성",
+    "update": "업데이트",
+    "copy": "복사",
+    "copied": "복사됨",
+    "enabled": "활성화됨",
+    "disabled": "비활성화됨",
+    "active": "활성",
+    "total": "총 {count}개",
+    "savedCount": "{count}개 저장됨",
+    "trackedCount": "{count}개 추적 중",
+    "unlockedCount": "{unlocked} / {total} 달성",
+    "completedCount": "{completed} / {total} 완료"
+  },
+  "theme": {
+    "label": "테마",
+    "system": "시스템",
+    "dark": "다크",
+    "light": "라이트",
+    "switcherAria": "테마 전환",
+    "toastTitle": "테마가 {theme}(으)로 설정되었습니다",
+    "toastDesc": "이 브라우저에 설정이 저장되었습니다."
+  },
+  "language": {
+    "label": "언어",
+    "description": "DevTrack 전체에서 사용할 표시 언어를 선택하세요.",
+    "switcherAria": "언어 전환",
+    "toastTitle": "언어가 {language}(으)로 변경되었습니다",
+    "toastDesc": "앱 전체의 표시 언어가 업데이트되었습니다."
+  },
+  "nav": {
+    "groups": {
+      "overview": "개요",
+      "github": "GitHub",
+      "journey": "개발 여정",
+      "devtools": "개발 도구",
+      "wrapped": "Wrapped 및 시스템"
+    },
+    "items": {
+      "dashboard": "대시보드",
+      "activity": "활동",
+      "productivity": "생산성 분석",
+      "repositories": "저장소",
+      "commits": "커밋",
+      "pullRequests": "풀 리퀘스트",
+      "issues": "이슈",
+      "technologies": "기술 스택",
+      "projects": "프로젝트",
+      "journal": "개발 저널",
+      "focusSessions": "집중 세션",
+      "standup": "스탠드업 요약",
+      "goals": "목표",
+      "achievements": "업적",
+      "snippets": "스니펫 보관함",
+      "toolbox": "개발 도구함",
+      "monthlyWrapped": "월간 Wrapped",
+      "yearlyWrapped": "연간 Wrapped",
+      "settings": "설정"
+    },
+    "mobile": {
+      "home": "홈",
+      "activity": "활동",
+      "focus": "집중",
+      "stats": "통계",
+      "settings": "설정"
+    },
+    "sidebar": {
+      "developerSuite": "개발자 스위트",
+      "quickActions": "빠른 작업",
+      "focus": "집중",
+      "syncGh": "GH 동기화",
+      "syncing": "동기화 중...",
+      "collapse": "사이드바 접기",
+      "expand": "사이드바 펼치기"
+    }
+  },
+  "header": {
+    "quickJump": "빠른 이동...",
+    "openNavigation": "내비게이션 열기",
+    "monthlyWrapped": "월간 Wrapped",
+    "settingsIntegrations": "설정 및 연동",
+    "signOut": "로그아웃"
+  },
+  "commandPalette": {
+    "ariaLabel": "명령 팔레트",
+    "placeholder": "원하는 페이지로 이동...",
+    "noMatches": "일치하는 페이지가 없습니다.",
+    "navigate": "이동",
+    "open": "열기",
+    "close": "닫기"
+  },
+  "auth": {
+    "loginTitle": "다시 오신 것을 환영합니다",
+    "loginSubtitle": "DevTrack 워크스페이스에 로그인하세요.",
+    "emailLabel": "이메일 주소",
+    "passwordLabel": "비밀번호",
+    "signIn": "로그인",
+    "signingIn": "로그인 중...",
+    "noAccount": "계정이 없으신가요?",
+    "createAccount": "계정 만들기",
+    "orContinueWith": "또는 다음으로 계속",
+    "registerTitle": "계정 만들기",
+    "registerSubtitle": "개발 여정 기록을 시작해 보세요.",
+    "fullNameLabel": "이름",
+    "usernameLabel": "사용자 이름",
+    "createAccountBtn": "계정 만들기",
+    "creatingAccount": "계정 생성 중...",
+    "haveAccount": "이미 계정이 있으신가요?",
+    "signInLink": "로그인",
+    "agreePrefix": "다음에 동의합니다:",
+    "termsOfService": "이용약관",
+    "and": "및",
+    "privacyPolicy": "개인정보 처리방침"
+  },
+  "pages": {
+    "dashboard": {
+      "kicker": "개요",
+      "title": "대시보드",
+      "description": "GitHub 속도, 집중 시간 및 일일 모멘텀."
+    },
+    "activity": {
+      "kicker": "개요",
+      "title": "활동 타임라인",
+      "description": "GitHub, 데스크톱, 브라우저 및 집중 스트림."
+    },
+    "productivity": {
+      "kicker": "개요",
+      "title": "생산성 분석",
+      "description": "활성 작업 시간, 집중 점수 및 방해 요소 분석."
+    },
+    "repositories": {
+      "kicker": "GitHub",
+      "title": "저장소",
+      "description": "개인 및 협업 저장소 목록."
+    },
+    "repositoryDetail": {
+      "kicker": "저장소",
+      "description": "저장소 개요 및 활동 기록.",
+      "backLabel": "저장소로 돌아가기",
+      "openOnGithub": "GitHub에서 열기"
+    },
+    "commits": {
+      "kicker": "GitHub",
+      "title": "커밋",
+      "description": "저장소 전체 커밋 스트림."
+    },
+    "pullRequests": {
+      "kicker": "GitHub",
+      "title": "풀 리퀘스트",
+      "description": "PR 속도, 리뷰 응답 및 사이클 타임."
+    },
+    "issues": {
+      "kicker": "GitHub",
+      "title": "이슈",
+      "description": "저장소의 열린 이슈 및 닫힌 이슈."
+    },
+    "technologies": {
+      "kicker": "GitHub",
+      "title": "기술 스택",
+      "description": "프로그래밍 언어 비중 및 스택 분포."
+    },
+    "projects": {
+      "kicker": "개발 여정",
+      "title": "프로젝트 및 마일스톤",
+      "description": "프로젝트, 연결된 저장소 및 마일스톤 진행률."
+    },
+    "journal": {
+      "kicker": "개발 여정",
+      "title": "개발 저널",
+      "description": "일일 엔지니어링 메모, 성과 및 다음 단계."
+    },
+    "focusSessions": {
+      "kicker": "개발 여정",
+      "title": "집중 세션",
+      "description": "플로팅 오버레이가 있는 딥워크 타이머."
+    },
+    "standup": {
+      "kicker": "개발 여정",
+      "title": "스탠드업 요약",
+      "description": "커밋, PR 및 집중 기록 기반 자동 스탠드업 생성."
+    },
+    "goals": {
+      "kicker": "개발 여정",
+      "title": "개발 목표",
+      "description": "GitHub 연동 및 수동 엔지니어링 마일스톤."
+    },
+    "achievements": {
+      "kicker": "개발 여정",
+      "title": "업적",
+      "description": "검증된 마일스톤 및 누적 달성 횟수."
+    },
+    "snippets": {
+      "kicker": "개발 도구",
+      "title": "스니펫 보관함",
+      "description": "로컬 우선 코드 및 CLI 명령어 라이브러리."
+    },
+    "toolbox": {
+      "kicker": "개발 도구",
+      "title": "개발 도구함",
+      "badge": "100% 로컬 · 오프라인",
+      "description": "JSON, JWT, Base64, Unix 시간 및 암호화 유틸리티 — 네트워크 호출 없음."
+    },
+    "monthlyWrapped": {
+      "kicker": "Wrapped",
+      "title": "월간 Wrapped",
+      "description": "월간 GitHub 및 생산성 요약."
+    },
+    "yearlyWrapped": {
+      "kicker": "Wrapped",
+      "title": "연간 Wrapped",
+      "description": "연간 엔지니어링 회고 및 하이라이트."
+    },
+    "settings": {
+      "kicker": "시스템",
+      "title": "설정",
+      "description": "계정, 연동, 보안, 추적 및 개인정보를 관리합니다.",
+      "tabs": {
+        "account": "계정 및 테마",
+        "accountHint": "프로필, 아바타, 언어",
+        "integrations": "연동 및 기기",
+        "integrationsHint": "GitHub, 데스크톱, 브리지",
+        "security": "보안 및 액세스",
+        "securityHint": "2FA, 세션, 키",
+        "tracking": "일정 및 규칙",
+        "trackingHint": "근무시간, 앱, 도메인",
+        "privacy": "데이터, 개인정보 및 약관",
+        "privacyHint": "보관, 내보내기, 약관"
+      },
+      "account": {
+        "profileTitle": "프로필",
+        "profileSubtitle": "계정 정보를 설정합니다",
+        "displayName": "표시 이름",
+        "username": "사용자 이름",
+        "email": "이메일",
+        "saveProfile": "프로필 저장",
+        "editPhoto": "사진 변경",
+        "appearanceTitle": "테마 및 언어",
+        "appearanceSubtitle": "테마 모드와 표시 언어를 선택하세요",
+        "themeMode": "테마 모드",
+        "languageLabel": "표시 언어",
+        "calibrationTitle": "집중 및 유휴 보정",
+        "calibrationSubtitle": "유휴 시간 감지 임계값을 조정합니다",
+        "saveCalibration": "보정 저장"
+      }
+    },
+    "privacy": {
+      "kicker": "시스템",
+      "title": "개인정보 센터",
+      "description": "동의 관리, 데이터 압축 보관, 내보내기 및 계정 제어.",
+      "backLabel": "설정으로 돌아가기"
+    },
+    "privacyPolicy": {
+      "title": "개인정보 처리방침",
+      "lastUpdated": "최종 업데이트: 2026년 12월",
+      "backLabel": "설정으로 돌아가기",
+      "termsLink": "이용약관"
+    },
+    "terms": {
+      "title": "이용약관",
+      "lastUpdated": "최종 업데이트: 2026년 12월",
+      "backLabel": "설정으로 돌아가기",
+      "privacyLink": "개인정보 처리방침"
+    }
+  }
+}

@@ -1,0 +1,284 @@
+{
+  "common": {
+    "loading": "読み込み中...",
+    "save": "保存",
+    "saving": "保存中...",
+    "cancel": "キャンセル",
+    "delete": "削除",
+    "edit": "編集",
+    "close": "閉じる",
+    "search": "検索...",
+    "refresh": "更新",
+    "sync": "同期",
+    "syncNow": "今すぐ同期",
+    "syncing": "同期中...",
+    "back": "戻る",
+    "next": "次へ",
+    "previous": "前へ",
+    "clearAll": "すべてクリア",
+    "viewAll": "すべて表示",
+    "open": "開く",
+    "create": "作成",
+    "update": "更新",
+    "copy": "コピー",
+    "copied": "コピーしました",
+    "enabled": "有効",
+    "disabled": "無効",
+    "active": "アクティブ",
+    "total": "合計 {count} 件",
+    "savedCount": "{count} 件保存済み",
+    "trackedCount": "{count} 件追跡中",
+    "unlockedCount": "{unlocked} / {total} 解除済み",
+    "completedCount": "{completed} / {total} 完了"
+  },
+  "theme": {
+    "label": "外観",
+    "system": "システム",
+    "dark": "ダーク",
+    "light": "ライト",
+    "switcherAria": "テーマ切り替え",
+    "toastTitle": "テーマを{theme}に設定しました",
+    "toastDesc": "このブラウザに設定を保存しました。"
+  },
+  "language": {
+    "label": "言語",
+    "description": "DevTrack 全体で使用する表示言語を選択します。",
+    "switcherAria": "言語切り替え",
+    "toastTitle": "言語を{language}に変更しました",
+    "toastDesc": "アプリ全体の表示言語を更新しました。"
+  },
+  "nav": {
+    "groups": {
+      "overview": "概要",
+      "github": "GitHub",
+      "journey": "開発ジャーニー",
+      "devtools": "開発ツール",
+      "wrapped": "Wrapped・システム"
+    },
+    "items": {
+      "dashboard": "ダッシュボード",
+      "activity": "アクティビティ",
+      "productivity": "生産性分析",
+      "repositories": "リポジトリ",
+      "commits": "コミット",
+      "pullRequests": "プルリクエスト",
+      "issues": "イシュー",
+      "technologies": "技術スタック",
+      "projects": "プロジェクト",
+      "journal": "開発ジャーナル",
+      "focusSessions": "フォーカスセッション",
+      "standup": "スタンドアップ要約",
+      "goals": "目標",
+      "achievements": "実績",
+      "snippets": "スニペット保管庫",
+      "toolbox": "開発ツールボックス",
+      "monthlyWrapped": "月間 Wrapped",
+      "yearlyWrapped": "年間 Wrapped",
+      "settings": "設定"
+    },
+    "mobile": {
+      "home": "ホーム",
+      "activity": "活動",
+      "focus": "集中",
+      "stats": "統計",
+      "settings": "設定"
+    },
+    "sidebar": {
+      "developerSuite": "開発者スイート",
+      "quickActions": "クイック操作",
+      "focus": "集中",
+      "syncGh": "GH 同期",
+      "syncing": "同期中...",
+      "collapse": "サイドバーを折りたたむ",
+      "expand": "サイドバーを展開"
+    }
+  },
+  "header": {
+    "quickJump": "クイックジャンプ...",
+    "openNavigation": "ナビゲーションを開く",
+    "monthlyWrapped": "月間 Wrapped",
+    "settingsIntegrations": "設定と連携",
+    "signOut": "サインアウト"
+  },
+  "commandPalette": {
+    "ariaLabel": "コマンドパレット",
+    "placeholder": "任意のページへ移動...",
+    "noMatches": "一致するページが見つかりません。",
+    "navigate": "移動",
+    "open": "開く",
+    "close": "閉じる"
+  },
+  "auth": {
+    "loginTitle": "おかえりなさい",
+    "loginSubtitle": "DevTrack ワークスペースにサインインしてください。",
+    "emailLabel": "メールアドレス",
+    "passwordLabel": "パスワード",
+    "signIn": "サインイン",
+    "signingIn": "サインイン中...",
+    "noAccount": "アカウントをお持ちでないですか？",
+    "createAccount": "アカウントを作成",
+    "orContinueWith": "または次で続行",
+    "registerTitle": "アカウントを作成",
+    "registerSubtitle": "あなたの開発ジャーニーの記録を始めましょう。",
+    "fullNameLabel": "氏名",
+    "usernameLabel": "ユーザー名",
+    "createAccountBtn": "アカウントを作成",
+    "creatingAccount": "作成中...",
+    "haveAccount": "すでにアカウントをお持ちですか？",
+    "signInLink": "サインイン",
+    "agreePrefix": "以下に同意します：",
+    "termsOfService": "利用規約",
+    "and": "および",
+    "privacyPolicy": "プライバシーポリシー"
+  },
+  "pages": {
+    "dashboard": {
+      "kicker": "概要",
+      "title": "ダッシュボード",
+      "description": "GitHub の開発速度、集中時間、日々のモメンタム。"
+    },
+    "activity": {
+      "kicker": "概要",
+      "title": "アクティビティ履歴",
+      "description": "GitHub・デスクトップ・ブラウザ・集中のストリーム。"
+    },
+    "productivity": {
+      "kicker": "概要",
+      "title": "生産性アナリティクス",
+      "description": "アクティブ時間、集中スコア、気が散る要因を分析。"
+    },
+    "repositories": {
+      "kicker": "GitHub",
+      "title": "リポジトリ",
+      "description": "個人リポジトリとコラボレーターリポジトリ。"
+    },
+    "repositoryDetail": {
+      "kicker": "リポジトリ",
+      "description": "リポジトリの概要とアクティビティ履歴。",
+      "backLabel": "リポジトリ一覧へ戻る",
+      "openOnGithub": "GitHub で開く"
+    },
+    "commits": {
+      "kicker": "GitHub",
+      "title": "コミット",
+      "description": "リポジトリ横断のコミット履歴。"
+    },
+    "pullRequests": {
+      "kicker": "GitHub",
+      "title": "プルリクエスト",
+      "description": "PR 速度、レビュー時間、サイクルタイム。"
+    },
+    "issues": {
+      "kicker": "GitHub",
+      "title": "イシュー",
+      "description": "オープン・クローズ済みイシュー一覧。"
+    },
+    "technologies": {
+      "kicker": "GitHub",
+      "title": "技術スタック",
+      "description": "使用言語の割合と技術分布。"
+    },
+    "projects": {
+      "kicker": "開発ジャーニー",
+      "title": "プロジェクトとマイルストーン",
+      "description": "プロジェクト、連携リポジトリ、進捗管理。"
+    },
+    "journal": {
+      "kicker": "開発ジャーニー",
+      "title": "開発ジャーナル",
+      "description": "日々の開発メモ、成果、次のステップ。"
+    },
+    "focusSessions": {
+      "kicker": "開発ジャーニー",
+      "title": "フォーカスセッション",
+      "description": "フローティング表示対応のディープワークタイマー。"
+    },
+    "standup": {
+      "kicker": "開発ジャーニー",
+      "title": "スタンドアップ要約",
+      "description": "コミット・PR・集中履歴から自動生成された報告。"
+    },
+    "goals": {
+      "kicker": "開発ジャーニー",
+      "title": "開発目標",
+      "description": "GitHub 連携および手動のエンジニアリング目標。"
+    },
+    "achievements": {
+      "kicker": "開発ジャーニー",
+      "title": "実績",
+      "description": "検証済みマイルストーンと累計獲得数。"
+    },
+    "snippets": {
+      "kicker": "開発ツール",
+      "title": "スニペット保管庫",
+      "description": "ローカル保存のコード＆CLI コマンドライブラリ。"
+    },
+    "toolbox": {
+      "kicker": "開発ツール",
+      "title": "開発ツールボックス",
+      "badge": "100% ローカル・オフライン",
+      "description": "JSON・JWT・Base64・Unix 時刻・暗号ユーティリティ（通信なし）。"
+    },
+    "monthlyWrapped": {
+      "kicker": "Wrapped",
+      "title": "月間 Wrapped",
+      "description": "月間の GitHub と生産性の振り返り。"
+    },
+    "yearlyWrapped": {
+      "kicker": "Wrapped",
+      "title": "年間 Wrapped",
+      "description": "年間のエンジニアリング総括とハイライト。"
+    },
+    "settings": {
+      "kicker": "システム",
+      "title": "設定",
+      "description": "アカウント、連携、セキュリティ、計測、プライバシーを管理。",
+      "tabs": {
+        "account": "アカウント・テーマ",
+        "accountHint": "プロフィール・言語",
+        "integrations": "連携・デバイス",
+        "integrationsHint": "GitHub・デスクトップ",
+        "security": "セキュリティ・アクセス",
+        "securityHint": "2FA・セッション・キー",
+        "tracking": "スケジュール・ルール",
+        "trackingHint": "勤務時間・アプリ",
+        "privacy": "データ・プライバシー・規約",
+        "privacyHint": "保持期間・出力・規約"
+      },
+      "account": {
+        "profileTitle": "プロフィール",
+        "profileSubtitle": "アカウント情報を設定します",
+        "displayName": "表示名",
+        "username": "ユーザー名",
+        "email": "メールアドレス",
+        "saveProfile": "プロフィールを保存",
+        "editPhoto": "写真を変更",
+        "appearanceTitle": "外観と言語",
+        "appearanceSubtitle": "テーマモードと表示言語を選択します",
+        "themeMode": "テーマモード",
+        "languageLabel": "表示言語",
+        "calibrationTitle": "集中・アイドル調整",
+        "calibrationSubtitle": "アイドル検出のしきい値を調整します",
+        "saveCalibration": "設定を保存"
+      }
+    },
+    "privacy": {
+      "kicker": "システム",
+      "title": "プライバシーセンター",
+      "description": "同意管理、データ圧縮保持、エクスポート、アカウント制御。",
+      "backLabel": "設定へ戻る"
+    },
+    "privacyPolicy": {
+      "title": "プライバシーポリシー",
+      "lastUpdated": "最終更新：2026年12月",
+      "backLabel": "設定へ戻る",
+      "termsLink": "利用規約"
+    },
+    "terms": {
+      "title": "利用規約",
+      "lastUpdated": "最終更新：2026年12月",
+      "backLabel": "設定へ戻る",
+      "privacyLink": "プライバシーポリシー"
+    }
+  }
+}

@@ -32,9 +32,11 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { useI18n } from '@/providers/i18n-provider';
 import { devtrackService } from '@/services/devtrack.service';
 
 export default function ProductivityPage() {
+  const { t } = useI18n();
   const [period, setPeriod] = useState<'daily' | 'weekly' | 'monthly'>('daily');
 
   const { data: summary, isLoading } = useQuery({
@@ -65,9 +67,9 @@ export default function ProductivityPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        kicker="Overview"
-        title="Productivity Analytics"
-        description="Foreground active time, focus score & distractions."
+        kicker={t('pages.productivity.kicker')}
+        title={t('pages.productivity.title')}
+        description={t('pages.productivity.description')}
         actions={
           <div className="flex rounded-lg border border-border bg-card p-1">
             {(['daily', 'weekly', 'monthly'] as const).map((p) => (

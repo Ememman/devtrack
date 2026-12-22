@@ -1,0 +1,284 @@
+{
+  "common": {
+    "loading": "Naglo-load...",
+    "save": "I-save",
+    "saving": "Sini-save...",
+    "cancel": "Kanselahin",
+    "delete": "Tanggalin",
+    "edit": "I-edit",
+    "close": "Isara",
+    "search": "Maghanap...",
+    "refresh": "I-refresh",
+    "sync": "I-sync",
+    "syncNow": "I-sync Ngayon",
+    "syncing": "Nagsi-sync...",
+    "back": "Bumalik",
+    "next": "Susunod",
+    "previous": "Nakaraan",
+    "clearAll": "Burahin lahat",
+    "viewAll": "Tingnan lahat",
+    "open": "Buksan",
+    "create": "Gumawa",
+    "update": "I-update",
+    "copy": "Kopyahin",
+    "copied": "Nakopya",
+    "enabled": "Naka-enable",
+    "disabled": "Naka-disable",
+    "active": "Aktibo",
+    "total": "{count} kabuuan",
+    "savedCount": "{count} naka-save",
+    "trackedCount": "{count} sinusubaybayan",
+    "unlockedCount": "{unlocked} / {total} na-unlock",
+    "completedCount": "{completed} / {total} nakumpleto"
+  },
+  "theme": {
+    "label": "Hitsura",
+    "system": "Sistema",
+    "dark": "Madilim",
+    "light": "Maliwanag",
+    "switcherAria": "Palitan ng tema",
+    "toastTitle": "Naitakda ang tema sa {theme}",
+    "toastDesc": "Na-save ang kagustuhan sa browser na ito."
+  },
+  "language": {
+    "label": "Wika",
+    "description": "Piliin ang gusto mong wika sa buong DevTrack.",
+    "switcherAria": "Palitan ng wika",
+    "toastTitle": "Napalitan ang wika sa {language}",
+    "toastDesc": "Na-update ang wika sa buong sistema."
+  },
+  "nav": {
+    "groups": {
+      "overview": "Pangkalahatan",
+      "github": "GitHub",
+      "journey": "Paglalakbay ng Dev",
+      "devtools": "Mga Kasangkapan",
+      "wrapped": "Wrapped at Sistema"
+    },
+    "items": {
+      "dashboard": "Dashboard",
+      "activity": "Aktibidad",
+      "productivity": "Produktibidad",
+      "repositories": "Mga Repository",
+      "commits": "Mga Commit",
+      "pullRequests": "Mga Pull Request",
+      "issues": "Mga Issue",
+      "technologies": "Mga Teknolohiya",
+      "projects": "Mga Proyekto",
+      "journal": "Journal ng Dev",
+      "focusSessions": "Mga Focus Session",
+      "standup": "Standup at Digest",
+      "goals": "Mga Layunin",
+      "achievements": "Mga Tagumpay",
+      "snippets": "Snippets Vault",
+      "toolbox": "Dev Toolbox",
+      "monthlyWrapped": "Buwanang Wrapped",
+      "yearlyWrapped": "Taunang Wrapped",
+      "settings": "Mga Setting"
+    },
+    "mobile": {
+      "home": "Home",
+      "activity": "Aktibidad",
+      "focus": "Focus",
+      "stats": "Estadistika",
+      "settings": "Setting"
+    },
+    "sidebar": {
+      "developerSuite": "Developer Suite",
+      "quickActions": "Mabilisang Aksyon",
+      "focus": "Focus",
+      "syncGh": "I-sync GH",
+      "syncing": "Nagsi-sync...",
+      "collapse": "Itiklop ang sidebar",
+      "expand": "Palawakin ang sidebar"
+    }
+  },
+  "header": {
+    "quickJump": "Mabilisang punta...",
+    "openNavigation": "Buksan ang nabigasyon",
+    "monthlyWrapped": "Buwanang Wrapped",
+    "settingsIntegrations": "Mga Setting at Integrasyon",
+    "signOut": "Mag-sign out"
+  },
+  "commandPalette": {
+    "ariaLabel": "Command palette",
+    "placeholder": "Pumunta sa kahit anong pahina...",
+    "noMatches": "Walang nahanap na pahina.",
+    "navigate": "Mag-navigate",
+    "open": "Buksan",
+    "close": "Isara"
+  },
+  "auth": {
+    "loginTitle": "Maligayang pagbabalik",
+    "loginSubtitle": "Mag-sign in sa iyong DevTrack workspace.",
+    "emailLabel": "Email address",
+    "passwordLabel": "Password",
+    "signIn": "Mag-sign in",
+    "signingIn": "Nagsa-sign in...",
+    "noAccount": "Wala pang account?",
+    "createAccount": "Gumawa ng account",
+    "orContinueWith": "O magpatuloy gamit ang",
+    "registerTitle": "Gumawa ng iyong account",
+    "registerSubtitle": "Simulan ang pagsubaybay sa iyong developer journey.",
+    "fullNameLabel": "Buong pangalan",
+    "usernameLabel": "Username",
+    "createAccountBtn": "Gumawa ng account",
+    "creatingAccount": "Gumagawa ng account...",
+    "haveAccount": "May account ka na?",
+    "signInLink": "Mag-sign in",
+    "agreePrefix": "Sumasang-ayon ako sa",
+    "termsOfService": "Mga Tuntunin ng Serbisyo",
+    "and": "at",
+    "privacyPolicy": "Patakaran sa Privacy"
+  },
+  "pages": {
+    "dashboard": {
+      "kicker": "Pangkalahatan",
+      "title": "Dashboard",
+      "description": "Bilis sa GitHub, oras ng focus at araw-araw na momentum."
+    },
+    "activity": {
+      "kicker": "Pangkalahatan",
+      "title": "Timeline ng Aktibidad",
+      "description": "Daloy ng GitHub, desktop, browser at focus."
+    },
+    "productivity": {
+      "kicker": "Pangkalahatan",
+      "title": "Analitika ng Produktibidad",
+      "description": "Aktibong oras, focus score at mga abala."
+    },
+    "repositories": {
+      "kicker": "GitHub",
+      "title": "Mga Repository",
+      "description": "Mga personal at collaborator na repository."
+    },
+    "repositoryDetail": {
+      "kicker": "Repository",
+      "description": "Pangkalahatang-ideya at kasaysayan ng aktibidad ng repository.",
+      "backLabel": "Bumalik sa Mga Repository",
+      "openOnGithub": "Buksan sa GitHub"
+    },
+    "commits": {
+      "kicker": "GitHub",
+      "title": "Mga Commit",
+      "description": "Daloy ng commit sa iyong mga repository."
+    },
+    "pullRequests": {
+      "kicker": "GitHub",
+      "title": "Mga Pull Request",
+      "description": "Bilis ng PR, oras ng review at cycle time."
+    },
+    "issues": {
+      "kicker": "GitHub",
+      "title": "Mga Issue",
+      "description": "Bukas at saradong mga issue sa iyong mga repo."
+    },
+    "technologies": {
+      "kicker": "GitHub",
+      "title": "Mga Teknolohiya",
+      "description": "Distribusyon ng wika at tech stack."
+    },
+    "projects": {
+      "kicker": "Paglalakbay",
+      "title": "Mga Proyekto at Milestone",
+      "description": "Mga proyekto, naka-link na repo at progreso ng milestone."
+    },
+    "journal": {
+      "kicker": "Paglalakbay",
+      "title": "Journal ng Developer",
+      "description": "Araw-araw na tala, tagumpay at susunod na hakbang."
+    },
+    "focusSessions": {
+      "kicker": "Paglalakbay",
+      "title": "Mga Focus Session",
+      "description": "Deep-work timer na may lumulutang na overlay."
+    },
+    "standup": {
+      "kicker": "Paglalakbay",
+      "title": "Standup at Digest",
+      "description": "Awtomatikong standup mula sa commits, PRs at focus."
+    },
+    "goals": {
+      "kicker": "Paglalakbay",
+      "title": "Mga Layunin ng Developer",
+      "description": "Mga milestone mula sa GitHub at manu-manong layunin."
+    },
+    "achievements": {
+      "kicker": "Paglalakbay",
+      "title": "Mga Tagumpay",
+      "description": "Mga na-verify na milestone at kabuuang bilang."
+    },
+    "snippets": {
+      "kicker": "Mga Kasangkapan",
+      "title": "Snippets Vault",
+      "description": "Lokal na imbakan ng code at CLI command."
+    },
+    "toolbox": {
+      "kicker": "Mga Kasangkapan",
+      "title": "Dev Toolbox",
+      "badge": "100% Lokal · Offline",
+      "description": "JSON, JWT, Base64, Unix time at crypto utilities — walang network call."
+    },
+    "monthlyWrapped": {
+      "kicker": "Wrapped",
+      "title": "Buwanang Wrapped",
+      "description": "Buwanang buod ng GitHub at produktibidad."
+    },
+    "yearlyWrapped": {
+      "kicker": "Wrapped",
+      "title": "Taunang Wrapped",
+      "description": "Taunang buod at mahahalagang tagumpay."
+    },
+    "settings": {
+      "kicker": "Sistema",
+      "title": "Mga Setting",
+      "description": "Pamahalaan ang iyong account, integrasyon, seguridad, pagsubaybay at privacy.",
+      "tabs": {
+        "account": "Account at Tema",
+        "accountHint": "Profile, avatar, wika",
+        "integrations": "Integrasyon at Device",
+        "integrationsHint": "GitHub, desktop, bridge",
+        "security": "Seguridad at Access",
+        "securityHint": "2FA, sessions, keys",
+        "tracking": "Iskedyul at Panuntunan",
+        "trackingHint": "Oras, apps, domains",
+        "privacy": "Data, Privacy at Legal",
+        "privacyHint": "Retention, export, tuntunin"
+      },
+      "account": {
+        "profileTitle": "Profile",
+        "profileSubtitle": "Itakda ang detalye ng iyong account",
+        "displayName": "Pangalan sa display",
+        "username": "Username",
+        "email": "Email",
+        "saveProfile": "I-save ang profile",
+        "editPhoto": "Palitan ang larawan",
+        "appearanceTitle": "Hitsura at Wika",
+        "appearanceSubtitle": "Piliin ang tema at wika ng display",
+        "themeMode": "Mode ng tema",
+        "languageLabel": "Wika ng display",
+        "calibrationTitle": "Kalibrasyon ng Focus at Idle",
+        "calibrationSubtitle": "Ayusin ang idle timeout detection",
+        "saveCalibration": "I-save ang Kalibrasyon"
+      }
+    },
+    "privacy": {
+      "kicker": "Sistema",
+      "title": "Privacy Center",
+      "description": "Pahintulot, retention compaction, pag-export at kontrol ng account.",
+      "backLabel": "Bumalik sa Mga Setting"
+    },
+    "privacyPolicy": {
+      "title": "Patakaran sa Privacy",
+      "lastUpdated": "Huling na-update: Disyembre 2026",
+      "backLabel": "Bumalik sa Mga Setting",
+      "termsLink": "Mga Tuntunin ng Serbisyo"
+    },
+    "terms": {
+      "title": "Mga Tuntunin ng Serbisyo",
+      "lastUpdated": "Huling na-update: Disyembre 2026",
+      "backLabel": "Bumalik sa Mga Setting",
+      "privacyLink": "Patakaran sa Privacy"
+    }
+  }
+}

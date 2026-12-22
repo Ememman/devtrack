@@ -1,0 +1,284 @@
+{
+  "common": {
+    "loading": "加载中...",
+    "save": "保存",
+    "saving": "保存中...",
+    "cancel": "取消",
+    "delete": "删除",
+    "edit": "编辑",
+    "close": "关闭",
+    "search": "搜索...",
+    "refresh": "刷新",
+    "sync": "同步",
+    "syncNow": "立即同步",
+    "syncing": "同步中...",
+    "back": "返回",
+    "next": "下一页",
+    "previous": "上一页",
+    "clearAll": "全部清除",
+    "viewAll": "查看全部",
+    "open": "打开",
+    "create": "创建",
+    "update": "更新",
+    "copy": "复制",
+    "copied": "已复制",
+    "enabled": "已启用",
+    "disabled": "已禁用",
+    "active": "活跃",
+    "total": "共 {count} 项",
+    "savedCount": "已保存 {count} 项",
+    "trackedCount": "已追踪 {count} 项",
+    "unlockedCount": "已解锁 {unlocked} / {total}",
+    "completedCount": "已完成 {completed} / {total}"
+  },
+  "theme": {
+    "label": "外观",
+    "system": "跟随系统",
+    "dark": "深色",
+    "light": "浅色",
+    "switcherAria": "切换主题",
+    "toastTitle": "主题已切换为{theme}",
+    "toastDesc": "偏好已保存至当前浏览器。"
+  },
+  "language": {
+    "label": "语言",
+    "description": "选择您在 DevTrack 中偏好的显示语言。",
+    "switcherAria": "切换语言",
+    "toastTitle": "语言已切换为{language}",
+    "toastDesc": "整个应用的显示语言已更新。"
+  },
+  "nav": {
+    "groups": {
+      "overview": "总览",
+      "github": "GitHub",
+      "journey": "开发旅程",
+      "devtools": "开发工具",
+      "wrapped": "年度总结与系统"
+    },
+    "items": {
+      "dashboard": "仪表盘",
+      "activity": "活动记录",
+      "productivity": "生产力分析",
+      "repositories": "代码仓库",
+      "commits": "提交记录",
+      "pullRequests": "拉取请求",
+      "issues": "问题追踪",
+      "technologies": "技术栈",
+      "projects": "项目",
+      "journal": "开发日志",
+      "focusSessions": "专注时段",
+      "standup": "每日站会摘要",
+      "goals": "目标",
+      "achievements": "成就",
+      "snippets": "代码片段库",
+      "toolbox": "开发工具箱",
+      "monthlyWrapped": "月度总结",
+      "yearlyWrapped": "年度总结",
+      "settings": "设置"
+    },
+    "mobile": {
+      "home": "首页",
+      "activity": "活动",
+      "focus": "专注",
+      "stats": "统计",
+      "settings": "设置"
+    },
+    "sidebar": {
+      "developerSuite": "开发者套件",
+      "quickActions": "快捷操作",
+      "focus": "专注",
+      "syncGh": "同步 GH",
+      "syncing": "同步中...",
+      "collapse": "收起侧边栏",
+      "expand": "展开侧边栏"
+    }
+  },
+  "header": {
+    "quickJump": "快速跳转...",
+    "openNavigation": "打开导航",
+    "monthlyWrapped": "月度总结",
+    "settingsIntegrations": "设置与集成",
+    "signOut": "退出登录"
+  },
+  "commandPalette": {
+    "ariaLabel": "命令面板",
+    "placeholder": "跳转到任意页面...",
+    "noMatches": "未找到匹配的页面。",
+    "navigate": "导航",
+    "open": "打开",
+    "close": "关闭"
+  },
+  "auth": {
+    "loginTitle": "欢迎回来",
+    "loginSubtitle": "登录您的 DevTrack 工作区。",
+    "emailLabel": "电子邮箱",
+    "passwordLabel": "密码",
+    "signIn": "登录",
+    "signingIn": "登录中...",
+    "noAccount": "还没有账号？",
+    "createAccount": "创建账号",
+    "orContinueWith": "或使用以下方式继续",
+    "registerTitle": "创建您的账号",
+    "registerSubtitle": "开始记录您的开发者成长历程。",
+    "fullNameLabel": "姓名",
+    "usernameLabel": "用户名",
+    "createAccountBtn": "创建账号",
+    "creatingAccount": "创建中...",
+    "haveAccount": "已有账号？",
+    "signInLink": "立即登录",
+    "agreePrefix": "我同意",
+    "termsOfService": "服务条款",
+    "and": "与",
+    "privacyPolicy": "隐私政策"
+  },
+  "pages": {
+    "dashboard": {
+      "kicker": "总览",
+      "title": "仪表盘",
+      "description": "GitHub 活跃度、专注时长与每日开发节奏。"
+    },
+    "activity": {
+      "kicker": "总览",
+      "title": "活动时间线",
+      "description": "GitHub、桌面端、浏览器与专注会话流。"
+    },
+    "productivity": {
+      "kicker": "总览",
+      "title": "生产力分析",
+      "description": "前台活跃时间、专注评分与干扰分析。"
+    },
+    "repositories": {
+      "kicker": "GitHub",
+      "title": "代码仓库",
+      "description": "个人仓库与协作仓库列表。"
+    },
+    "repositoryDetail": {
+      "kicker": "仓库",
+      "description": "仓库概览与活动历史记录。",
+      "backLabel": "返回代码仓库",
+      "openOnGithub": "在 GitHub 打开"
+    },
+    "commits": {
+      "kicker": "GitHub",
+      "title": "提交记录",
+      "description": "跨仓库的代码提交记录流。"
+    },
+    "pullRequests": {
+      "kicker": "GitHub",
+      "title": "拉取请求",
+      "description": "PR 速率、审查周转与合并周期。"
+    },
+    "issues": {
+      "kicker": "GitHub",
+      "title": "问题追踪",
+      "description": "仓库中的开启与已关闭问题。"
+    },
+    "technologies": {
+      "kicker": "GitHub",
+      "title": "技术栈",
+      "description": "编程语言分布与技术足迹。"
+    },
+    "projects": {
+      "kicker": "开发旅程",
+      "title": "项目与里程碑",
+      "description": "项目管理、关联仓库与里程碑进度。"
+    },
+    "journal": {
+      "kicker": "开发旅程",
+      "title": "开发日志",
+      "description": "每日工程笔记、成果与下一步计划。"
+    },
+    "focusSessions": {
+      "kicker": "开发旅程",
+      "title": "专注时段",
+      "description": "带悬浮计时器的深度工作专注计时。"
+    },
+    "standup": {
+      "kicker": "开发旅程",
+      "title": "每日站会摘要",
+      "description": "基于提交、PR 与专注记录自动生成站会汇报。"
+    },
+    "goals": {
+      "kicker": "开发旅程",
+      "title": "开发目标",
+      "description": "基于 GitHub 或手动设定的工程里程碑。"
+    },
+    "achievements": {
+      "kicker": "开发旅程",
+      "title": "成就",
+      "description": "已验证里程碑与无上限累计统计。"
+    },
+    "snippets": {
+      "kicker": "开发工具",
+      "title": "代码片段库",
+      "description": "本地优先的代码片段与 CLI 命令库。"
+    },
+    "toolbox": {
+      "kicker": "开发工具",
+      "title": "开发工具箱",
+      "badge": "100% 本地 · 离线",
+      "description": "JSON、JWT、Base64、Unix 时间与加密工具 — 零网络请求。"
+    },
+    "monthlyWrapped": {
+      "kicker": "总结",
+      "title": "月度总结",
+      "description": "每月 GitHub 与生产力回顾。"
+    },
+    "yearlyWrapped": {
+      "kicker": "总结",
+      "title": "年度总结",
+      "description": "年度工程回顾与高光时刻。"
+    },
+    "settings": {
+      "kicker": "系统",
+      "title": "设置",
+      "description": "管理您的账号、集成、安全、追踪与隐私设置。",
+      "tabs": {
+        "account": "账号与主题",
+        "accountHint": "资料、头像、语言",
+        "integrations": "集成与设备",
+        "integrationsHint": "GitHub、桌面端、桥接",
+        "security": "安全与权限",
+        "securityHint": "2FA、会话、密钥",
+        "tracking": "日程与规则",
+        "trackingHint": "工时、应用、域名",
+        "privacy": "数据、隐私与法务",
+        "privacyHint": "保留、导出、条款"
+      },
+      "account": {
+        "profileTitle": "个人资料",
+        "profileSubtitle": "设置您的账号信息",
+        "displayName": "显示名称",
+        "username": "用户名",
+        "email": "电子邮箱",
+        "saveProfile": "保存资料",
+        "editPhoto": "更换头像",
+        "appearanceTitle": "外观与语言",
+        "appearanceSubtitle": "选择主题模式与界面显示语言",
+        "themeMode": "主题模式",
+        "languageLabel": "显示语言",
+        "calibrationTitle": "专注与空闲校准",
+        "calibrationSubtitle": "调整空闲超时检测阈值",
+        "saveCalibration": "保存校准"
+      }
+    },
+    "privacy": {
+      "kicker": "系统",
+      "title": "隐私中心",
+      "description": "授权同意、数据压缩保留、导出与账号控制。",
+      "backLabel": "返回设置"
+    },
+    "privacyPolicy": {
+      "title": "隐私政策",
+      "lastUpdated": "最后更新：2026年12月",
+      "backLabel": "返回设置",
+      "termsLink": "服务条款"
+    },
+    "terms": {
+      "title": "服务条款",
+      "lastUpdated": "最后更新：2026年12月",
+      "backLabel": "返回设置",
+      "privacyLink": "隐私政策"
+    }
+  }
+}

@@ -14,9 +14,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/providers/toast-provider';
+import { useI18n } from '@/providers/i18n-provider';
 import { devtrackService } from '@/services/devtrack.service';
 
 export default function GoalsPage() {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const toast = useToast();
   const [title, setTitle] = useState('');
@@ -94,14 +96,14 @@ export default function GoalsPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        kicker="Journey"
-        title="Developer Goals"
+        kicker={t('pages.goals.kicker')}
+        title={t('pages.goals.title')}
         badge={
           <Badge variant="outline" className="font-mono text-[11px]">
-            {summary.completed} / {summary.total} completed
+            {t('common.completedCount', { completed: summary.completed, total: summary.total })}
           </Badge>
         }
-        description="GitHub-backed & manual engineering milestones."
+        description={t('pages.goals.description')}
       />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

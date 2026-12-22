@@ -1,5 +1,6 @@
 export interface NavItem {
   label: string;
+  labelKey: string;
   href: string;
   icon: string;
   phase: number;
@@ -9,6 +10,7 @@ export interface NavItem {
 export interface NavGroup {
   id: string;
   title: string;
+  titleKey: string;
   icon: string;
   items: NavItem[];
 }
@@ -17,55 +19,60 @@ export const NAVIGATION_GROUPS: NavGroup[] = [
   {
     id: 'overview',
     title: 'Overview',
+    titleKey: 'nav.groups.overview',
     icon: 'LayoutCellsLarge',
     items: [
-      { label: 'Dashboard', href: '/dashboard', icon: 'LayoutDashboard', phase: 1, available: true },
-      { label: 'Activity', href: '/activity', icon: 'Activity', phase: 3, available: true },
-      { label: 'Productivity', href: '/productivity', icon: 'Gauge', phase: 6, available: true },
+      { label: 'Dashboard', labelKey: 'nav.items.dashboard', href: '/dashboard', icon: 'LayoutDashboard', phase: 1, available: true },
+      { label: 'Activity', labelKey: 'nav.items.activity', href: '/activity', icon: 'Activity', phase: 3, available: true },
+      { label: 'Productivity', labelKey: 'nav.items.productivity', href: '/productivity', icon: 'Gauge', phase: 6, available: true },
     ],
   },
   {
     id: 'github',
     title: 'GitHub',
+    titleKey: 'nav.groups.github',
     icon: 'LogoGithub',
     items: [
-      { label: 'Repositories', href: '/repositories', icon: 'FolderGit2', phase: 3, available: true },
-      { label: 'Commits', href: '/commits', icon: 'GitCommitHorizontal', phase: 3, available: true },
-      { label: 'Pull Requests', href: '/pull-requests', icon: 'GitPullRequest', phase: 3, available: true },
-      { label: 'Issues', href: '/issues', icon: 'CircleDot', phase: 3, available: true },
-      { label: 'Technologies', href: '/technologies', icon: 'Cpu', phase: 3, available: true },
+      { label: 'Repositories', labelKey: 'nav.items.repositories', href: '/repositories', icon: 'FolderGit2', phase: 3, available: true },
+      { label: 'Commits', labelKey: 'nav.items.commits', href: '/commits', icon: 'GitCommitHorizontal', phase: 3, available: true },
+      { label: 'Pull Requests', labelKey: 'nav.items.pullRequests', href: '/pull-requests', icon: 'GitPullRequest', phase: 3, available: true },
+      { label: 'Issues', labelKey: 'nav.items.issues', href: '/issues', icon: 'CircleDot', phase: 3, available: true },
+      { label: 'Technologies', labelKey: 'nav.items.technologies', href: '/technologies', icon: 'Cpu', phase: 3, available: true },
     ],
   },
   {
     id: 'journey',
     title: 'Developer Journey',
+    titleKey: 'nav.groups.journey',
     icon: 'Compass',
     items: [
-      { label: 'Projects', href: '/projects', icon: 'Kanban', phase: 7, available: true },
-      { label: 'Developer Journal', href: '/journal', icon: 'BookOpen', phase: 7, available: true },
-      { label: 'Focus Sessions', href: '/focus-sessions', icon: 'Timer', phase: 6, available: true },
-      { label: 'Standup & Digest', href: '/standup', icon: 'ClipboardList', phase: 8, available: true },
-      { label: 'Goals', href: '/goals', icon: 'Target', phase: 7, available: true },
-      { label: 'Achievements', href: '/achievements', icon: 'Award', phase: 7, available: true },
+      { label: 'Projects', labelKey: 'nav.items.projects', href: '/projects', icon: 'Kanban', phase: 7, available: true },
+      { label: 'Developer Journal', labelKey: 'nav.items.journal', href: '/journal', icon: 'BookOpen', phase: 7, available: true },
+      { label: 'Focus Sessions', labelKey: 'nav.items.focusSessions', href: '/focus-sessions', icon: 'Timer', phase: 6, available: true },
+      { label: 'Standup & Digest', labelKey: 'nav.items.standup', href: '/standup', icon: 'ClipboardList', phase: 8, available: true },
+      { label: 'Goals', labelKey: 'nav.items.goals', href: '/goals', icon: 'Target', phase: 7, available: true },
+      { label: 'Achievements', labelKey: 'nav.items.achievements', href: '/achievements', icon: 'Award', phase: 7, available: true },
     ],
   },
   {
     id: 'devtools',
     title: 'Dev Tools',
+    titleKey: 'nav.groups.devtools',
     icon: 'Wrench',
     items: [
-      { label: 'Snippets Vault', href: '/snippets', icon: 'Code2', phase: 8, available: true },
-      { label: 'Dev Toolbox', href: '/toolbox', icon: 'Wrench', phase: 8, available: true },
+      { label: 'Snippets Vault', labelKey: 'nav.items.snippets', href: '/snippets', icon: 'Code2', phase: 8, available: true },
+      { label: 'Dev Toolbox', labelKey: 'nav.items.toolbox', href: '/toolbox', icon: 'Wrench', phase: 8, available: true },
     ],
   },
   {
     id: 'wrapped',
     title: 'Wrapped & System',
+    titleKey: 'nav.groups.wrapped',
     icon: 'Flame',
     items: [
-      { label: 'Monthly Wrapped', href: '/wrapped/monthly', icon: 'Calendar', phase: 8, available: true },
-      { label: 'Yearly Wrapped', href: '/wrapped/yearly', icon: 'Trophy', phase: 9, available: true },
-      { label: 'Settings', href: '/settings', icon: 'Settings', phase: 2, available: true },
+      { label: 'Monthly Wrapped', labelKey: 'nav.items.monthlyWrapped', href: '/wrapped/monthly', icon: 'Calendar', phase: 8, available: true },
+      { label: 'Yearly Wrapped', labelKey: 'nav.items.yearlyWrapped', href: '/wrapped/yearly', icon: 'Trophy', phase: 9, available: true },
+      { label: 'Settings', labelKey: 'nav.items.settings', href: '/settings', icon: 'Settings', phase: 2, available: true },
     ],
   },
 ];

@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/providers/i18n-provider';
 import { useToast } from '@/providers/toast-provider';
 
 type ToolTab = 'json' | 'jwt' | 'encoding' | 'timestamp' | 'crypto';
@@ -27,6 +28,7 @@ function decodeBase64Url(segment: string): string {
 }
 
 export default function DevToolboxPage() {
+  const { t } = useI18n();
   const toast = useToast();
   const [tab, setTab] = useState<ToolTab>('json');
 
@@ -154,14 +156,14 @@ export default function DevToolboxPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        kicker="Dev Tools"
-        title="Dev Toolbox"
+        kicker={t('pages.toolbox.kicker')}
+        title={t('pages.toolbox.title')}
         badge={
           <Badge variant="productive" className="font-mono text-[10px]">
-            100% Local · Offline
+            {t('pages.toolbox.badge')}
           </Badge>
         }
-        description="JSON, JWT, Base64, Unix time & crypto utilities — zero network calls."
+        description={t('pages.toolbox.description')}
       />
 
       <div className="flex flex-wrap gap-1.5 rounded-xl border border-border bg-card/70 p-2">

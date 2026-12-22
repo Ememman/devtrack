@@ -7,6 +7,7 @@ import { WebVitalsReporter } from '@/components/shared/web-vitals-reporter';
 import { createQueryClient } from '@/query-client';
 import { AuthProvider } from './auth-provider';
 import { FocusTimerProvider } from './focus-timer-provider';
+import { I18nProvider } from './i18n-provider';
 import { ThemeProvider } from './theme-provider';
 import { ToastProvider } from './toast-provider';
 
@@ -16,16 +17,18 @@ export function AppProviders({ children }: { children: ReactNode }) {
   return (
     <MotionConfig reducedMotion="user">
       <QueryClientProvider client={queryClient}>
-        <ThemeProvider>
-          <ToastProvider>
-            <AuthProvider>
-              <FocusTimerProvider>
-                <WebVitalsReporter />
-                {children}
-              </FocusTimerProvider>
-            </AuthProvider>
-          </ToastProvider>
-        </ThemeProvider>
+        <I18nProvider>
+          <ThemeProvider>
+            <ToastProvider>
+              <AuthProvider>
+                <FocusTimerProvider>
+                  <WebVitalsReporter />
+                  {children}
+                </FocusTimerProvider>
+              </AuthProvider>
+            </ToastProvider>
+          </ThemeProvider>
+        </I18nProvider>
       </QueryClientProvider>
     </MotionConfig>
   );

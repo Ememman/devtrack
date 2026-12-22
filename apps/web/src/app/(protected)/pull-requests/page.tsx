@@ -13,9 +13,11 @@ import { PaginationBar } from '@/components/shared/pagination-bar';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { useI18n } from '@/providers/i18n-provider';
 import { devtrackService } from '@/services/devtrack.service';
 
 export default function PullRequestsPage() {
+  const { t } = useI18n();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
@@ -41,16 +43,16 @@ export default function PullRequestsPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        kicker="GitHub"
-        title="Pull Requests"
+        kicker={t('pages.pullRequests.kicker')}
+        title={t('pages.pullRequests.title')}
         badge={
           data ? (
             <Badge variant="outline" className="font-mono text-[11px]">
-              {data.total} total
+              {t('common.total', { count: data.total })}
             </Badge>
           ) : null
         }
-        description="Cycle time, merge rate & PR history."
+        description={t('pages.pullRequests.description')}
       />
 
       {metrics ? (

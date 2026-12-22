@@ -35,6 +35,8 @@ import {
 } from '@/components/ui/card';
 import { useAuth } from '@/hooks/use-auth';
 import { useGitHubSync } from '@/hooks/use-github-sync';
+import { LOCALE_METADATA } from '@/i18n/config';
+import { useI18n } from '@/providers/i18n-provider';
 import { devtrackService } from '@/services/devtrack.service';
 import { useDashboardSystemOverview } from '../_common/use-dashboard';
 
@@ -55,6 +57,7 @@ function formatHourLabel(hour: number): string {
 
 export function FoundationOverview() {
   const { user } = useAuth();
+  const { locale } = useI18n();
   const { isSyncing, requestSync } = useGitHubSync();
   const [period, setPeriod] = useState<'daily' | 'weekly' | 'monthly'>('daily');
 
@@ -65,13 +68,13 @@ export function FoundationOverview() {
 
   const todayDisplay = useMemo(
     () =>
-      new Date().toLocaleDateString(undefined, {
+      new Date().toLocaleDateString(LOCALE_METADATA[locale].bcp47, {
         weekday: 'long',
         day: 'numeric',
         month: 'long',
         year: 'numeric',
       }),
-    [],
+    [locale],
   );
 
   const { data: sysHealth } = useDashboardSystemOverview();
