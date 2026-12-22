@@ -33,6 +33,11 @@ export default function IssuesPage() {
       <PageHeader
         kicker="GitHub"
         title="Issues"
+        backLink={{ href: '/repositories', label: 'Repositories' }}
+        quickLinks={[
+          { href: '/pull-requests', label: 'Pull Requests' },
+          { href: '/commits', label: 'Commits' },
+        ]}
         badge={
           data ? (
             <Badge variant="outline" className="font-mono text-[11px]">

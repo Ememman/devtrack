@@ -73,6 +73,11 @@ export default function AchievementsPage() {
       <PageHeader
         kicker="Journey"
         title="Achievements"
+        backLink={{ href: '/goals', label: 'Developer Goals' }}
+        quickLinks={[
+          { href: '/dashboard', label: 'Dashboard' },
+          { href: '/wrapped/yearly', label: 'Yearly Wrapped' },
+        ]}
         badge={
           <Badge variant="outline" className="font-mono text-[11px]">
             {stats.unlocked} / {stats.total} unlocked

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowLeft, Lock, ShieldCheck } from 'lucide-react';
+import { Lock, Settings, ShieldCheck } from 'lucide-react';
+import { BackButton } from '@/components/shared/back-button';
 import { DevTrackLogo } from '@/components/shared/devtrack-logo';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -72,18 +73,25 @@ export default function PrivacyPolicyPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
+          <BackButton useHistory href="/settings#privacy" label="Back" />
+          <Link
+            href="/settings#privacy"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 font-semibold text-primary-foreground shadow-sm shadow-primary/25 transition-opacity hover:opacity-90"
+          >
+            <Settings className="h-3.5 w-3.5" />
+            Back to Settings
+          </Link>
+          <Link
+            href="/privacy"
+            className="rounded-lg border border-border bg-card px-3 py-1.5 font-medium text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
+          >
+            Privacy Center
+          </Link>
           <Link
             href="/terms"
             className="rounded-lg border border-border bg-card px-3 py-1.5 font-medium text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
           >
             Terms of Service
-          </Link>
-          <Link
-            href="/dashboard"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 font-semibold text-primary-foreground transition-opacity hover:opacity-90"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Back to App
           </Link>
         </div>
       </div>

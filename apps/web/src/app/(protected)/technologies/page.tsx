@@ -34,6 +34,11 @@ export default function TechnologiesPage() {
       <PageHeader
         kicker="GitHub"
         title="Technologies"
+        backLink={{ href: '/repositories', label: 'Repositories' }}
+        quickLinks={[
+          { href: '/commits', label: 'Commits' },
+          { href: '/wrapped/yearly', label: 'Yearly Wrapped' },
+        ]}
         badge={
           technologies ? (
             <Badge variant="outline" className="font-mono text-[11px]">

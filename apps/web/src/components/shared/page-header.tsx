@@ -1,6 +1,11 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import {
+  BackButton,
+  QuickNavPill,
+  type NavLinkItem,
+} from '@/components/shared/back-button';
 import { TextReveal } from '@/components/ui/craft-transitions';
 
 interface PageHeaderProps {
@@ -9,6 +14,8 @@ interface PageHeaderProps {
   kicker?: string;
   badge?: ReactNode;
   actions?: ReactNode;
+  backLink?: NavLinkItem;
+  quickLinks?: NavLinkItem[];
 }
 
 export function PageHeader({
@@ -17,9 +24,24 @@ export function PageHeader({
   kicker,
   badge,
   actions,
+  backLink,
+  quickLinks,
 }: PageHeaderProps) {
   return (
     <div className="space-y-4">
+      {backLink || (quickLinks && quickLinks.length > 0) ? (
+        <nav
+          aria-label="Page navigation"
+          className="flex flex-wrap items-center gap-2"
+        >
+          {backLink ? (
+            <BackButton href={backLink.href} label={backLink.label} />
+          ) : null}
+          {quickLinks?.map((item) => (
+            <QuickNavPill key={item.href} href={item.href} label={item.label} />
+          ))}
+        </nav>
+      ) : null}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <TextReveal className="min-w-0 flex-1">
           {kicker ? (

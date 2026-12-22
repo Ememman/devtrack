@@ -118,6 +118,11 @@ export default function JournalPage() {
         kicker="Journey"
         title="Developer Journal"
         description="Daily engineering notes, wins & next steps."
+        backLink={{ href: '/dashboard', label: 'Back to Dashboard' }}
+        quickLinks={[
+          { href: '/standup', label: 'Standup & Digest' },
+          { href: '/focus-sessions', label: 'Focus Sessions' },
+        ]}
       />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
