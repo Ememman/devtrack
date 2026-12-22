@@ -208,11 +208,6 @@ export default function SnippetsVaultPage() {
       <PageHeader
         kicker="Dev Tools"
         title="Snippets Vault"
-        backLink={{ href: '/dashboard', label: 'Back to Dashboard' }}
-        quickLinks={[
-          { href: '/toolbox', label: 'Dev Toolbox' },
-          { href: '/journal', label: 'Journal' },
-        ]}
         badge={
           <Badge variant="outline" className="font-mono text-[11px]">
             {snippets.length} saved

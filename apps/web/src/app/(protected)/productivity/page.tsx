@@ -68,11 +68,6 @@ export default function ProductivityPage() {
         kicker="Overview"
         title="Productivity Analytics"
         description="Foreground active time, focus score & distractions."
-        backLink={{ href: '/activity', label: 'Activity Timeline' }}
-        quickLinks={[
-          { href: '/settings#schedule', label: 'Schedule & Rules' },
-          { href: '/focus-sessions', label: 'Focus Sessions' },
-        ]}
         actions={
           <div className="flex rounded-lg border border-border bg-card p-1">
             {(['daily', 'weekly', 'monthly'] as const).map((p) => (

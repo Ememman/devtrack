@@ -104,11 +104,6 @@ export default function FocusSessionsPage() {
         kicker="Journey"
         title="Focus Sessions"
         description="Persistent deep-work timer with floating overlays."
-        backLink={{ href: '/dashboard', label: 'Back to Dashboard' }}
-        quickLinks={[
-          { href: '/productivity', label: 'Productivity' },
-          { href: '/journal', label: 'Journal' },
-        ]}
       />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
