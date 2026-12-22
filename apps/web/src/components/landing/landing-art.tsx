@@ -11,7 +11,7 @@ export function VelocityMosaicArt() {
       viewBox="0 0 260 180"
       role="img"
       aria-label="GitHub commit velocity mosaic"
-      className="h-auto w-full max-w-[300px] rounded-xl shadow-2xl"
+      className="h-auto w-full max-w-[200px] rounded-xl shadow-2xl sm:max-w-[260px] md:max-w-[300px]"
     >
       <rect width="260" height="180" rx="12" fill="#FF6B35" />
       <rect y="156" width="260" height="24" fill="#5A0F1A" />
@@ -66,7 +66,7 @@ export function FocusMatrixArt() {
       viewBox="0 0 260 180"
       role="img"
       aria-label="Focus sessions and desktop telemetry mosaic"
-      className="h-auto w-full max-w-[300px] rounded-xl shadow-2xl"
+      className="h-auto w-full max-w-[200px] rounded-xl shadow-2xl sm:max-w-[260px] md:max-w-[300px]"
     >
       <rect width="260" height="180" rx="12" fill="#0EA5E9" />
       {cells.map((c, idx) => (
@@ -89,7 +89,7 @@ export function PrivacyBarsArt() {
       viewBox="0 0 260 180"
       role="img"
       aria-label="Local-first redaction and privacy controls mosaic"
-      className="h-auto w-full max-w-[300px] rounded-xl shadow-2xl"
+      className="h-auto w-full max-w-[200px] rounded-xl shadow-2xl sm:max-w-[260px] md:max-w-[300px]"
     >
       <rect width="260" height="180" rx="12" fill="#6D28D9" />
       {rows.map((r, idx) => (

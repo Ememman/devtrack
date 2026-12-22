@@ -191,21 +191,21 @@ function PillarLayer({
       style={{ opacity, y, scale }}
       aria-hidden={!isActive}
       className={cn(
-        'col-start-1 row-start-1 w-full space-y-8 will-change-transform sm:space-y-10',
+        'col-start-1 row-start-1 w-full space-y-5 will-change-transform sm:space-y-10',
         isActive ? 'pointer-events-auto z-20' : 'pointer-events-none z-10',
       )}
     >
-      <div className="space-y-3.5">
-        <div className="flex items-center gap-3 font-mono text-xs text-white/60">
+      <div className="space-y-2.5 sm:space-y-3.5">
+        <div className="flex items-center gap-3 font-mono text-[11px] text-white/60 sm:text-xs">
           <span>
             {stage.step} / 0{PILLAR_STAGES.length}
           </span>
-          <span className="h-px w-10 bg-white/25" />
-          <span className="uppercase tracking-[0.2em]">Scroll to explore</span>
+          <span className="h-px w-8 bg-white/25 sm:w-10" />
+          <span className="uppercase tracking-[0.18em]">Scroll to explore</span>
         </div>
         <h2
           className={cn(
-            'font-mono text-3xl font-bold tracking-tight sm:text-5xl',
+            'font-mono text-2xl font-bold tracking-tight sm:text-5xl',
             stage.titleColor,
           )}
         >
@@ -219,10 +219,10 @@ function PillarLayer({
         >
           {stage.subtitle}
         </p>
-        <div className="pt-1">
+        <div className="pt-0.5 sm:pt-1">
           <span
             className={cn(
-              'inline-flex items-center gap-2 rounded-md border px-4 py-2 font-mono text-[11px] font-bold tracking-widest uppercase',
+              'inline-flex items-center gap-2 rounded-md border px-3 py-1.5 font-mono text-[10px] font-bold tracking-widest uppercase sm:px-4 sm:py-2 sm:text-[11px]',
               stage.badgeClass,
             )}
           >
@@ -234,18 +234,18 @@ function PillarLayer({
 
       <div
         className={cn(
-          'grid grid-cols-1 items-center gap-8 rounded-2xl border p-6 shadow-2xl md:grid-cols-2 sm:p-10',
+          'grid grid-cols-1 items-center gap-5 rounded-2xl border p-4 shadow-2xl md:grid-cols-2 sm:gap-8 sm:p-10',
           stage.cardBgClass,
         )}
       >
-        <div className="space-y-4">
-          <h3 className="font-mono text-xl font-bold text-white">
+        <div className="space-y-3 sm:space-y-4">
+          <h3 className="font-mono text-base font-bold text-white sm:text-xl">
             {stage.cardTitle}
           </h3>
           <p className="font-mono text-xs leading-relaxed text-white/80 sm:text-sm">
             {stage.cardBody}
           </p>
-          <Link href={stage.ctaHref} className="inline-block pt-1">
+          <Link href={stage.ctaHref} className="inline-block pt-0.5 sm:pt-1">
             <LearnMoreHover className={stage.ctaColor}>
               {stage.ctaLabel}
             </LearnMoreHover>
@@ -302,13 +302,13 @@ export function StickyPillarsShowcase() {
     <section
       id="features"
       ref={runwayRef}
-      className="relative h-[280vh] w-full border-b border-border/50"
+      className="relative h-[240vh] w-full border-b border-border/50 sm:h-[280vh]"
     >
       {/* Anchor target for #privacy smooth nav link */}
       <div id="privacy" className="pointer-events-none absolute top-[68%] h-1 w-1" />
 
       {/* Pinned single-screen viewport stage — GPU-only transforms, zero mount/unmount jank */}
-      <div className="sticky top-0 flex h-screen w-full items-center overflow-hidden text-white">
+      <div className="sticky top-0 flex min-h-dvh w-full items-center overflow-hidden text-white">
         {/* Base Layer 0 (Ember) + GPU opacity-blended Layers 1 (Cobalt) & 2 (Violet) */}
         <div
           aria-hidden="true"
@@ -338,7 +338,36 @@ export function StickyPillarsShowcase() {
           className="devtrack-dot-matrix pointer-events-none absolute inset-0 opacity-22"
         />
 
-        <div className="relative z-10 mx-auto flex w-full max-w-6xl items-center gap-6 px-4 py-12 sm:px-6 lg:px-8">
+        <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-18 sm:flex-row sm:items-center sm:gap-6 sm:px-6 sm:py-12 lg:px-8">
+          {/* Mobile horizontal stage switcher pills */}
+          <div className="flex items-center justify-center gap-2 sm:hidden">
+            {PILLAR_STAGES.map((stage, idx) => {
+              const active = activeIndex === idx;
+              return (
+                <button
+                  key={stage.id}
+                  type="button"
+                  onClick={() => jumpToStage(idx)}
+                  aria-label={`Jump to ${stage.title}`}
+                  className={cn(
+                    'flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[10px] font-semibold transition-all',
+                    active
+                      ? 'border-primary/70 bg-primary/20 text-white'
+                      : 'border-white/15 bg-white/5 text-white/55',
+                  )}
+                >
+                  <span
+                    className={cn(
+                      'h-1.5 w-1.5 rounded-full',
+                      active ? 'bg-primary' : 'bg-white/35',
+                    )}
+                  />
+                  {stage.step}
+                </button>
+              );
+            })}
+          </div>
+
           {/* All 3 pillar layers stacked in a single CSS grid cell and driven by GPU spring progress */}
           <div className="grid w-full flex-1 grid-cols-1">
             {PILLAR_STAGES.map((stage, idx) => (
@@ -418,7 +447,7 @@ export function CrosshairFlipCard({
       viewport={{ once: true, amount: 0.25 }}
       transition={{ duration: 0.48, delay, ease: [0.22, 1, 0.36, 1] }}
       style={{ perspective: 1200 }}
-      className="h-[300px] w-full"
+      className="h-[250px] w-full sm:h-[300px]"
     >
       <motion.button
         type="button"
@@ -548,16 +577,16 @@ export function SpotlightFinale({
   return (
     <section
       ref={sectionRef}
-      className="relative overflow-hidden px-4 py-36 text-center sm:px-6"
+      className="relative overflow-hidden px-4 py-24 text-center sm:px-6 sm:py-36"
     >
       {/* Scroll-driven horizontal lamp bar + volumetric downward beam */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-14 left-1/2 flex -translate-x-1/2 flex-col items-center"
+        className="pointer-events-none absolute top-10 left-1/2 flex -translate-x-1/2 flex-col items-center sm:top-14"
       >
         <motion.div
           style={{ scaleX: barScaleX, opacity: barOpacity }}
-          className="h-[3px] w-72 origin-center rounded-full bg-gradient-to-r from-transparent via-primary to-transparent shadow-[0_0_28px_6px_rgba(255,113,51,0.85)] sm:w-96"
+          className="h-[3px] w-56 origin-center rounded-full bg-gradient-to-r from-transparent via-primary to-transparent shadow-[0_0_28px_6px_rgba(255,113,51,0.85)] sm:w-96"
         />
         <motion.div
           style={{
@@ -565,13 +594,13 @@ export function SpotlightFinale({
             scaleY: beamScaleY,
             transformOrigin: 'top center',
           }}
-          className="h-64 w-[460px] -translate-y-0.5 bg-gradient-to-b from-primary/45 via-primary/14 to-transparent [clip-path:polygon(20%_0%,80%_0%,100%_100%,0%_100%)] blur-xl sm:w-[640px]"
+          className="h-52 w-[300px] -translate-y-0.5 bg-gradient-to-b from-primary/45 via-primary/14 to-transparent [clip-path:polygon(20%_0%,80%_0%,100%_100%,0%_100%)] blur-xl sm:h-64 sm:w-[640px]"
         />
       </div>
 
       <motion.div
         style={{ opacity: contentOpacity, y: contentY }}
-        className="relative z-10 mx-auto max-w-2xl pt-20"
+        className="relative z-10 mx-auto max-w-2xl pt-16 sm:pt-20"
       >
         <div className="inline-flex items-center gap-2 font-mono text-xl font-semibold text-foreground sm:text-2xl">
           <Wrench className="h-5 w-5 text-primary" />
@@ -779,8 +808,8 @@ export function InteractiveWorkflowDemo({
   return (
     <div className="mx-auto max-w-4xl">
       {/* Top Tab Controls + Play/Pause & Live Sync */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 rounded-xl border border-border bg-card/75 p-1">
+      <div className="mb-5 flex flex-col gap-2.5 sm:mb-6 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+        <div className="flex w-full items-center gap-1 rounded-xl border border-border bg-card/75 p-1 sm:w-auto sm:gap-1.5">
           {(['github', 'desktop', 'wrapped'] as const).map((id) => {
             const active = activeTab === id;
             return (
@@ -789,7 +818,7 @@ export function InteractiveWorkflowDemo({
                 type="button"
                 onClick={() => setActiveTab(id)}
                 className={cn(
-                  'relative cursor-pointer rounded-lg px-4 py-2 text-xs font-semibold transition-colors sm:text-sm',
+                  'relative flex-1 cursor-pointer rounded-lg px-3 py-2 text-center text-xs font-semibold whitespace-nowrap transition-colors sm:flex-none sm:px-4 sm:text-sm',
                   active
                     ? 'text-primary-foreground'
                     : 'text-muted-foreground hover:text-foreground',
@@ -808,7 +837,7 @@ export function InteractiveWorkflowDemo({
           })}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end">
           <button
             type="button"
             onClick={() => setAutoPlay((v) => !v)}
@@ -853,7 +882,7 @@ export function InteractiveWorkflowDemo({
 
       {/* Framed 3D Tilt Interactive Tutorial Container */}
       <Tilt3DCard maxTilt={2}>
-        <div className="overflow-hidden rounded-3xl border border-primary/35 bg-gradient-to-b from-card via-card to-primary/25 p-5 shadow-2xl sm:p-8">
+        <div className="overflow-hidden rounded-2xl border border-primary/35 bg-gradient-to-b from-card via-card to-primary/25 p-3.5 shadow-2xl sm:rounded-3xl sm:p-8">
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}
@@ -919,23 +948,23 @@ export function InteractiveWorkflowDemo({
               {/* Realistic App Window Simulator */}
               <div className="overflow-hidden rounded-2xl border border-border bg-background/95 shadow-2xl">
                 {/* Window Chrome Header */}
-                <div className="flex items-center justify-between border-b border-border bg-card/85 px-4 py-2.5">
-                  <div className="flex items-center gap-1.5">
+                <div className="flex items-center justify-between gap-2 border-b border-border bg-card/85 px-3 py-2.5 sm:px-4">
+                  <div className="flex shrink-0 items-center gap-1.5">
                     <span className="h-2.5 w-2.5 rounded-full bg-rose-500/80" />
                     <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
                     <span className="h-2.5 w-2.5 rounded-full bg-emerald-500/80" />
                   </div>
-                  <div className="rounded-md border border-border/80 bg-background/80 px-3 py-0.5 font-mono text-[10px] text-muted-foreground">
+                  <div className="min-w-0 max-w-[165px] truncate rounded-md border border-border/80 bg-background/80 px-2.5 py-0.5 font-mono text-[10px] text-muted-foreground sm:max-w-none sm:px-3">
                     {currentConfig.route}
                   </div>
-                  <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold text-primary">
+                  <span className="inline-flex shrink-0 items-center gap-1.5 font-mono text-[10px] font-semibold text-primary">
                     <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
                     LIVE
                   </span>
                 </div>
 
                 {/* Live Step-Animated Stage Body */}
-                <div className="p-5 sm:p-6">
+                <div className="p-3.5 sm:p-6">
                   <div className="mb-4 flex items-center justify-between gap-2">
                     <div>
                       <p className="font-mono text-xs font-bold text-foreground sm:text-sm">
@@ -1029,21 +1058,21 @@ export function InteractiveWorkflowDemo({
                                   layout
                                   key={repo.name}
                                   className={cn(
-                                    'flex items-center justify-between rounded-lg border px-3 py-2',
+                                    'flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2 sm:px-3',
                                     repo.isOrg
                                       ? 'border-rose-500/35 bg-rose-500/10 text-rose-300'
                                       : 'border-border/60 bg-elevated/75 text-foreground',
                                   )}
                                 >
-                                  <span className="flex items-center gap-2">
+                                  <span className="flex min-w-0 items-center gap-2">
                                     {repo.isOrg ? (
-                                      <Lock className="h-3.5 w-3.5 text-rose-400" />
+                                      <Lock className="h-3.5 w-3.5 shrink-0 text-rose-400" />
                                     ) : (
                                       <SuccessCheck size={14} />
                                     )}
-                                    <span>{repo.name}</span>
+                                    <span className="truncate">{repo.name}</span>
                                   </span>
-                                  <span className="text-[10px] text-primary">
+                                  <span className="shrink-0 text-[10px] whitespace-nowrap text-primary">
                                     {repo.status}
                                   </span>
                                 </motion.div>
@@ -1073,7 +1102,7 @@ export function InteractiveWorkflowDemo({
                                 Avg PR Cycle: 2.4h
                               </span>
                             </div>
-                            <div className="grid grid-cols-14 gap-1.5 rounded-lg border border-border/70 bg-elevated/40 p-3">
+                            <div className="grid grid-cols-7 gap-1.5 rounded-lg border border-border/70 bg-elevated/40 p-2.5 sm:grid-cols-14 sm:p-3">
                               {HEATMAP_CELLS.map((level, i) => (
                                 <motion.span
                                   key={i}
