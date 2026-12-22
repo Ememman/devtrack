@@ -24,7 +24,7 @@ import {
   TargetDart,
   Xmark,
 } from '@gravity-ui/icons';
-import { Calendar, ClipboardList, Flame } from 'lucide-react';
+import { Calendar, ClipboardList, Code2, Flame, Wrench } from 'lucide-react';
 import { useGitHubSync } from '@/hooks/use-github-sync';
 import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
@@ -54,6 +54,8 @@ const ICON_MAP: Record<string, IconComponent> = {
   BookOpen,
   Timer: Stopwatch,
   ClipboardList,
+  Code2,
+  Wrench,
   Target: TargetDart,
   Award: Star,
   Flame,
@@ -77,6 +79,7 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
     overview: true,
     github: true,
     journey: true,
+    devtools: true,
     wrapped: true,
   });
 
