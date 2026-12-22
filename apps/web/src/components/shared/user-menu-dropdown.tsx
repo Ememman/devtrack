@@ -14,9 +14,11 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { resolveUserAvatar } from '@/lib/avatar';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/providers/i18n-provider';
 
 export function UserMenuDropdown() {
   const { user, logout } = useAuth();
+  const { t } = useI18n();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -110,7 +112,7 @@ export function UserMenuDropdown() {
                 className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-foreground transition-colors hover:bg-elevated"
               >
                 <Flame className="h-3.5 w-3.5 text-primary" />
-                Monthly Wrapped
+                {t('header.monthlyWrapped')}
               </Link>
               <Link
                 href="/settings"
@@ -118,7 +120,7 @@ export function UserMenuDropdown() {
                 className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-foreground transition-colors hover:bg-elevated"
               >
                 <Gear className="h-3.5 w-3.5 text-muted-foreground" />
-                Settings &amp; Integrations
+                {t('header.settingsIntegrations')}
               </Link>
             </div>
 
@@ -129,7 +131,7 @@ export function UserMenuDropdown() {
                 className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-[color:var(--danger)] transition-colors hover:bg-[color:var(--danger)]/10"
               >
                 <ArrowRightFromSquare className="h-3.5 w-3.5" />
-                Sign out
+                {t('header.signOut')}
               </button>
             </div>
           </motion.div>

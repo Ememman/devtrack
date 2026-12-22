@@ -9,6 +9,7 @@ import { PageHeader } from '@/components/shared/page-header';
 import { WrappedStoryView } from '@/components/shared/wrapped-story-view';
 import { AnimatedSelect } from '@/components/ui/animated-select';
 import { Button } from '@/components/ui/button';
+import { useI18n } from '@/providers/i18n-provider';
 import { useToast } from '@/providers/toast-provider';
 import { devtrackService } from '@/services/devtrack.service';
 
@@ -28,6 +29,7 @@ const MONTHS = [
 ];
 
 export default function MonthlyWrappedPage() {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const toast = useToast();
   const now = new Date();
@@ -67,9 +69,9 @@ export default function MonthlyWrappedPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        kicker="Wrapped"
-        title="Monthly Wrapped"
-        description="Monthly GitHub & productivity recap."
+        kicker={t('pages.monthlyWrapped.kicker')}
+        title={t('pages.monthlyWrapped.title')}
+        description={t('pages.monthlyWrapped.description')}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button

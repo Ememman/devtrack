@@ -9,9 +9,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { useI18n } from '@/providers/i18n-provider';
 import { devtrackService } from '@/services/devtrack.service';
 
 export default function TechnologiesPage() {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [name, setName] = useState('');
   const [category, setCategory] = useState('framework');
@@ -32,16 +34,16 @@ export default function TechnologiesPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        kicker="GitHub"
-        title="Technologies"
+        kicker={t('pages.technologies.kicker')}
+        title={t('pages.technologies.title')}
         badge={
           technologies ? (
             <Badge variant="outline" className="font-mono text-[11px]">
-              {technologies.length} tracked
+              {t('common.trackedCount', { count: technologies.length })}
             </Badge>
           ) : null
         }
-        description="Languages, frameworks & tools across your stack."
+        description={t('pages.technologies.description')}
       />
 
       <Card className="border-border/80 bg-card/80">

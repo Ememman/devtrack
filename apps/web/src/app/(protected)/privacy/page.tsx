@@ -22,6 +22,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { CraftCheckbox } from '@/components/ui/craft-transitions';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/hooks/use-auth';
+import { useI18n } from '@/providers/i18n-provider';
 import { useToast } from '@/providers/toast-provider';
 import { devtrackService } from '@/services/devtrack.service';
 import { authStorage } from '@/store/auth-storage';
@@ -44,6 +45,7 @@ const NEVER_COLLECTED_ITEMS = [
 
 export default function PrivacyCenterPage() {
   const router = useRouter();
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const { logout } = useAuth();
   const toast = useToast();
@@ -137,10 +139,10 @@ export default function PrivacyCenterPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        kicker="System"
-        title="Privacy Center"
-        description="Consent, retention compaction, exports & account control."
-        backLink={{ href: '/settings#privacy', label: 'Back to Settings' }}
+        kicker={t('pages.privacy.kicker')}
+        title={t('pages.privacy.title')}
+        description={t('pages.privacy.description')}
+        backLink={{ href: '/settings#privacy', label: t('pages.privacy.backLabel') }}
       />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

@@ -15,6 +15,7 @@ import { ConfettiBurst } from '@/components/ui/craft-transitions';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { useFocusTimer } from '@/providers/focus-timer-provider';
+import { useI18n } from '@/providers/i18n-provider';
 import { devtrackService } from '@/services/devtrack.service';
 
 const FOCUS_PRESETS = [
@@ -24,6 +25,7 @@ const FOCUS_PRESETS = [
 ];
 
 export default function FocusSessionsPage() {
+  const { t } = useI18n();
   const {
     activeId,
     title,
@@ -101,9 +103,9 @@ export default function FocusSessionsPage() {
     <div className="w-full space-y-6">
       <ConfettiBurst trigger={confettiTrigger} />
       <PageHeader
-        kicker="Journey"
-        title="Focus Sessions"
-        description="Persistent deep-work timer with floating overlays."
+        kicker={t('pages.focusSessions.kicker')}
+        title={t('pages.focusSessions.title')}
+        description={t('pages.focusSessions.description')}
       />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
