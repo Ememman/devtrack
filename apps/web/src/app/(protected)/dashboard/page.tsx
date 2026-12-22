@@ -1,6 +1,7 @@
 'use client';
 
-import { SlidersHorizontal } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Eye, EyeOff, SlidersHorizontal } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { SetupHealthChecklist } from '@/components/shared/setup-health-checklist';
 import { cn } from '@/lib/utils';
@@ -51,36 +52,51 @@ export default function DashboardPage() {
       )}
     >
       <div className="flex flex-wrap items-center justify-end gap-2 text-xs">
-        <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-          <SlidersHorizontal className="h-3.5 w-3.5" />
-          Layout:
+        <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
+          <SlidersHorizontal className="h-3.5 w-3.5 text-primary" />
+          Layout
         </span>
         <div
           role="group"
           aria-label="Dashboard density"
-          className="inline-flex rounded-lg border border-border bg-card p-0.5"
+          className="inline-flex rounded-xl border border-border bg-card/90 p-0.5"
         >
-          {(['comfortable', 'compact'] as const).map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              onClick={() => updatePrefs({ ...prefs, density: mode })}
-              className={cn(
-                'rounded-md px-2.5 py-1 text-[11px] font-medium capitalize transition-colors',
-                prefs.density === mode
-                  ? 'bg-primary text-primary-foreground'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              {mode}
-            </button>
-          ))}
+          {(['comfortable', 'compact'] as const).map((mode) => {
+            const active = prefs.density === mode;
+            return (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => updatePrefs({ ...prefs, density: mode })}
+                className={cn(
+                  'relative cursor-pointer rounded-lg px-3 py-1 text-[11px] font-medium capitalize transition-colors',
+                  active
+                    ? 'text-primary-foreground'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {active ? (
+                  <motion.span
+                    layoutId="dashboard-density-pill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 rounded-lg bg-primary shadow-xs shadow-primary/35"
+                  />
+                ) : null}
+                <span className="relative z-10">{mode}</span>
+              </button>
+            );
+          })}
         </div>
         <button
           type="button"
           onClick={() => updatePrefs({ ...prefs, showChecklist: !prefs.showChecklist })}
-          className="rounded-lg border border-border bg-card px-2.5 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-card/90 px-3 py-1.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-primary/45 hover:text-foreground"
         >
+          {prefs.showChecklist ? (
+            <EyeOff className="h-3 w-3 text-primary" />
+          ) : (
+            <Eye className="h-3 w-3 text-primary" />
+          )}
           {prefs.showChecklist ? 'Hide Checklist' : 'Show Checklist'}
         </button>
       </div>
