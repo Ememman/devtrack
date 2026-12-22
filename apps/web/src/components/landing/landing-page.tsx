@@ -92,6 +92,7 @@ export function LandingPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [confettiTrigger, setConfettiTrigger] = useState(0);
   const [liked, setLiked] = useState(false);
+  const [selectedTech, setSelectedTech] = useState<string | null>(null);
 
   // Quietly wake hosted Render API while visitor explores the landing page.
   useEffect(() => {
@@ -454,17 +455,35 @@ export function LandingPage() {
 
         <ScrollReveal delay={0.08} className="relative mt-10 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)] sm:mt-14 sm:[mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
           <div className="devtrack-marquee-track gap-4 sm:gap-6">
-            {[...TECH_STACK_ITEMS, ...TECH_STACK_ITEMS].map((tech, idx) => (
-              <div
-                key={`${tech.id}-${idx}`}
-                className="group flex items-center gap-3.5 rounded-2xl border border-border/80 bg-card/85 px-5 py-3.5 font-mono text-sm font-semibold text-muted-foreground transition-all duration-200 hover:-translate-y-1 hover:border-primary/55 hover:bg-card hover:text-foreground hover:shadow-lg sm:gap-4 sm:px-7 sm:py-5 sm:text-base"
-              >
-                <span className="shrink-0 transition-transform duration-200 group-hover:scale-110">
-                  {tech.icon}
-                </span>
-                <span>{tech.name}</span>
-              </div>
-            ))}
+            {[...TECH_STACK_ITEMS, ...TECH_STACK_ITEMS].map((tech, idx) => {
+              const isSelected = selectedTech === tech.id;
+              return (
+                <button
+                  key={`${tech.id}-${idx}`}
+                  type="button"
+                  onClick={() =>
+                    setSelectedTech((prev) => (prev === tech.id ? null : tech.id))
+                  }
+                  aria-pressed={isSelected}
+                  className={cn(
+                    'group flex cursor-pointer items-center gap-3.5 rounded-2xl border bg-card/85 px-5 py-3.5 font-mono text-sm font-semibold transition-all duration-300 hover:-translate-y-1 hover:border-primary/55 hover:bg-card hover:text-foreground hover:shadow-lg sm:gap-4 sm:px-7 sm:py-5 sm:text-base',
+                    isSelected
+                      ? 'border-primary/65 bg-card text-foreground shadow-lg'
+                      : 'border-border/80 text-muted-foreground',
+                  )}
+                >
+                  <span
+                    className={cn(
+                      'shrink-0 transition-all duration-300 group-hover:scale-110 group-hover:opacity-100 group-hover:grayscale-0',
+                      isSelected ? 'scale-110 opacity-100 grayscale-0' : 'opacity-75 grayscale',
+                    )}
+                  >
+                    {tech.icon}
+                  </span>
+                  <span>{tech.name}</span>
+                </button>
+              );
+            })}
           </div>
         </ScrollReveal>
       </section>

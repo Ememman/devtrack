@@ -19,7 +19,6 @@ import {
   Pause,
   Play,
   RefreshCw,
-  RotateCcw,
   Search,
   ShieldCheck,
   Timer,
@@ -420,7 +419,9 @@ export function CrosshairFlipCard({
   tags: string[];
   delay?: number;
 }) {
-  const [flipped, setFlipped] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const flipped = hovered || pinned;
 
   return (
     <motion.div
@@ -433,7 +434,12 @@ export function CrosshairFlipCard({
     >
       <motion.button
         type="button"
-        onClick={() => setFlipped((f) => !f)}
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => {
+          setHovered(false);
+          setPinned(false);
+        }}
+        onClick={() => setPinned((p) => !p)}
         aria-pressed={flipped}
         aria-label={flipped ? `Hide ${title} details` : `Reveal ${title} details`}
         animate={{ rotateY: flipped ? 180 : 0 }}
@@ -459,16 +465,12 @@ export function CrosshairFlipCard({
             +
           </span>
 
-          <motion.div
-            whileHover={{ scale: 1.08, rotate: -3 }}
-            transition={{ type: 'spring', stiffness: 380, damping: 20 }}
-            className="flex h-20 w-20 items-center justify-center rounded-2xl border border-border bg-elevated/85 text-foreground shadow-lg transition-colors group-hover:border-primary/60 group-hover:bg-primary/15 group-hover:text-primary"
-          >
+          <div className="flex h-20 w-20 items-center justify-center rounded-2xl border border-border bg-elevated/85 text-foreground shadow-lg transition-colors group-hover:border-primary/60 group-hover:bg-primary/15 group-hover:text-primary">
             <Icon className="h-10 w-10" />
-          </motion.div>
+          </div>
         </div>
 
-        {/* BACK FACE — Revealed on Click */}
+        {/* BACK FACE — Revealed on Hover or Click (No "Flip" Text) */}
         <div
           style={{
             backfaceVisibility: 'hidden',
@@ -489,14 +491,8 @@ export function CrosshairFlipCard({
             +
           </span>
 
-          <div className="flex items-center justify-between">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-primary/40 bg-primary/15 text-primary">
-              <Icon className="h-5 w-5" />
-            </div>
-            <span className="inline-flex items-center gap-1 rounded-full border border-border bg-elevated/70 px-2.5 py-1 font-mono text-[10px] text-muted-foreground">
-              <RotateCcw className="h-3 w-3 text-primary" />
-              Flip
-            </span>
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-primary/40 bg-primary/15 text-primary">
+            <Icon className="h-5 w-5" />
           </div>
 
           <div className="space-y-2">
@@ -715,6 +711,9 @@ export function InteractiveWorkflowDemo({
   dashboardLabel: string;
   onSyncComplete: () => void;
 }) {
+  const demoRef = useRef<HTMLDivElement | null>(null);
+  const hasEnteredViewRef = useRef(false);
+  const [isInView, setIsInView] = useState(false);
   const [activeTab, setActiveTab] = useState<ShowcaseTab>('github');
   const [stepIndex, setStepIndex] = useState(0);
   const [autoPlay, setAutoPlay] = useState(true);
@@ -730,22 +729,42 @@ export function InteractiveWorkflowDemo({
   const currentConfig = TUTORIAL_CONFIG[activeTab];
   const currentStep = currentConfig.steps[stepIndex];
 
+  // Auto-pause demo whenever the user scrolls away from it
+  useEffect(() => {
+    const el = demoRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        const visible = Boolean(entry?.isIntersecting);
+        setIsInView(visible);
+        if (visible) {
+          hasEnteredViewRef.current = true;
+        } else if (hasEnteredViewRef.current) {
+          setAutoPlay(false);
+        }
+      },
+      { threshold: 0.2 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   useEffect(() => {
     setStepIndex(0);
   }, [activeTab]);
 
-  // Live 1s ticking countdown when viewing Focus -> Step 2 (Timer)
+  // Live 1s ticking countdown only when visible & playing on Focus -> Step 2
   useEffect(() => {
-    if (activeTab !== 'desktop' || stepIndex !== 1) return;
+    if (!isInView || !autoPlay || activeTab !== 'desktop' || stepIndex !== 1) return;
     const interval = window.setInterval(() => {
       setTimerSeconds((s) => (s > 60 ? s - 1 : 25 * 60));
     }, 1000);
     return () => window.clearInterval(interval);
-  }, [activeTab, stepIndex]);
+  }, [isInView, autoPlay, activeTab, stepIndex]);
 
-  // Auto-advance guided tutorial every 4.2s when autoPlay is active
+  // Auto-advance guided tutorial every 4.2s only while in view & playing
   useEffect(() => {
-    if (!autoPlay || simulatingSync) return;
+    if (!isInView || !autoPlay || simulatingSync) return;
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -755,7 +774,7 @@ export function InteractiveWorkflowDemo({
       setStepIndex((prev) => (prev + 1) % 3);
     }, 4200);
     return () => window.clearInterval(timer);
-  }, [autoPlay, simulatingSync, activeTab]);
+  }, [isInView, autoPlay, simulatingSync, activeTab]);
 
   const filteredDemoRepos = useMemo(() => {
     const q = repoFilter.trim().toLowerCase();
@@ -788,7 +807,7 @@ export function InteractiveWorkflowDemo({
   ).padStart(2, '0')}`;
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div ref={demoRef} className="mx-auto max-w-4xl">
       {/* Top Tab Controls + Play/Pause & Live Sync */}
       <div className="mb-5 flex flex-col gap-2.5 sm:mb-6 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
         <div className="flex w-full items-center gap-1 rounded-xl border border-border bg-card/75 p-1 sm:w-auto sm:gap-1.5">
@@ -913,7 +932,7 @@ export function InteractiveWorkflowDemo({
                       <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
                         {step.caption}
                       </p>
-                      {isCurrent && autoPlay ? (
+                      {isCurrent && autoPlay && isInView ? (
                         <motion.span
                           key={`bar-${activeTab}-${stepIndex}`}
                           initial={{ scaleX: 0 }}
