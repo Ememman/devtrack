@@ -40,6 +40,7 @@ export function MovingSquaresGrid({
     let height = 0;
     let dpr = 1;
     let rafId = 0;
+    let isVisible = true;
 
     // Continuous diagonal offset (upper-left -> bottom-right: x++, y++)
     let offsetX = 0;
@@ -88,6 +89,10 @@ export function MovingSquaresGrid({
     parent.addEventListener('pointerleave', onPointerLeave);
 
     const draw = () => {
+      if (!isVisible) {
+        rafId = 0;
+        return;
+      }
       const isDark = document.documentElement.classList.contains('dark');
       ctx.clearRect(0, 0, width, height);
 
@@ -169,9 +174,21 @@ export function MovingSquaresGrid({
       rafId = window.requestAnimationFrame(draw);
     };
 
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        isVisible = Boolean(entry?.isIntersecting);
+        if (isVisible && rafId === 0) {
+          rafId = window.requestAnimationFrame(draw);
+        }
+      },
+      { threshold: 0 },
+    );
+    observer.observe(parent);
+
     rafId = window.requestAnimationFrame(draw);
 
     return () => {
+      observer.disconnect();
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
       parent.removeEventListener('pointermove', onPointerMove);

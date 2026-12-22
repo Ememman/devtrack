@@ -142,6 +142,123 @@ const PILLAR_STAGES: PillarStage[] = [
   },
 ];
 
+function PillarLayer({
+  stage,
+  index,
+  progress,
+  isActive,
+}: {
+  stage: PillarStage;
+  index: number;
+  progress: ReturnType<typeof useSpring>;
+  isActive: boolean;
+}) {
+  const BadgeIcon = stage.badgeIcon;
+
+  // Continuous, overlapping GPU-only opacity & translateY curves across [0..1]
+  const opacity = useTransform(
+    progress,
+    index === 0
+      ? [0, 0.24, 0.36]
+      : index === 1
+        ? [0.24, 0.36, 0.62, 0.74]
+        : [0.62, 0.74, 1],
+    index === 0 ? [1, 1, 0] : index === 1 ? [0, 1, 1, 0] : [0, 1, 1],
+  );
+
+  const y = useTransform(
+    progress,
+    index === 0
+      ? [0, 0.24, 0.38]
+      : index === 1
+        ? [0.22, 0.36, 0.62, 0.76]
+        : [0.6, 0.74, 1],
+    index === 0 ? [0, 0, -44] : index === 1 ? [44, 0, 0, -44] : [44, 0, 0],
+  );
+
+  const scale = useTransform(
+    progress,
+    index === 0
+      ? [0, 0.24, 0.38]
+      : index === 1
+        ? [0.22, 0.36, 0.62, 0.76]
+        : [0.6, 0.74, 1],
+    index === 0 ? [1, 1, 0.97] : index === 1 ? [0.97, 1, 1, 0.97] : [0.97, 1, 1],
+  );
+
+  return (
+    <motion.div
+      style={{ opacity, y, scale }}
+      aria-hidden={!isActive}
+      className={cn(
+        'col-start-1 row-start-1 w-full space-y-8 will-change-transform sm:space-y-10',
+        isActive ? 'pointer-events-auto z-20' : 'pointer-events-none z-10',
+      )}
+    >
+      <div className="space-y-3.5">
+        <div className="flex items-center gap-3 font-mono text-xs text-white/60">
+          <span>
+            {stage.step} / 0{PILLAR_STAGES.length}
+          </span>
+          <span className="h-px w-10 bg-white/25" />
+          <span className="uppercase tracking-[0.2em]">Scroll to explore</span>
+        </div>
+        <h2
+          className={cn(
+            'font-mono text-3xl font-bold tracking-tight sm:text-5xl',
+            stage.titleColor,
+          )}
+        >
+          {stage.title}
+        </h2>
+        <p
+          className={cn(
+            'max-w-2xl font-mono text-xs leading-relaxed sm:text-base',
+            stage.subtitleColor,
+          )}
+        >
+          {stage.subtitle}
+        </p>
+        <div className="pt-1">
+          <span
+            className={cn(
+              'inline-flex items-center gap-2 rounded-md border px-4 py-2 font-mono text-[11px] font-bold tracking-widest uppercase',
+              stage.badgeClass,
+            )}
+          >
+            <BadgeIcon className="h-3.5 w-3.5" />
+            {stage.badgeText}
+          </span>
+        </div>
+      </div>
+
+      <div
+        className={cn(
+          'grid grid-cols-1 items-center gap-8 rounded-2xl border p-6 shadow-2xl md:grid-cols-2 sm:p-10',
+          stage.cardBgClass,
+        )}
+      >
+        <div className="space-y-4">
+          <h3 className="font-mono text-xl font-bold text-white">
+            {stage.cardTitle}
+          </h3>
+          <p className="font-mono text-xs leading-relaxed text-white/80 sm:text-sm">
+            {stage.cardBody}
+          </p>
+          <Link href={stage.ctaHref} className="inline-block pt-1">
+            <LearnMoreHover className={stage.ctaColor}>
+              {stage.ctaLabel}
+            </LearnMoreHover>
+          </Link>
+        </div>
+        <div className="flex justify-center md:justify-end">
+          <Tilt3DCard maxTilt={5}>{stage.art}</Tilt3DCard>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
 export function StickyPillarsShowcase() {
   const runwayRef = useRef<HTMLDivElement | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -151,8 +268,20 @@ export function StickyPillarsShowcase() {
     offset: ['start start', 'end end'],
   });
 
+  // Spring-damped scroll progress for silky-smooth momentum interpolation
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 160,
+    damping: 26,
+    mass: 0.4,
+    restDelta: 0.0005,
+  });
+
+  // Continuous GPU background atmosphere cross-fades
+  const bg1Opacity = useTransform(smoothProgress, [0.22, 0.38, 0.62, 0.76], [0, 1, 1, 0]);
+  const bg2Opacity = useTransform(smoothProgress, [0.6, 0.76, 1], [0, 1, 1]);
+
   useMotionValueEvent(scrollYProgress, 'change', (latest) => {
-    const idx = latest < 0.34 ? 0 : latest < 0.68 ? 1 : 2;
+    const idx = latest < 0.33 ? 0 : latest < 0.68 ? 1 : 2;
     setActiveIndex((prev) => (prev === idx ? prev : idx));
   });
 
@@ -162,125 +291,75 @@ export function StickyPillarsShowcase() {
     const rect = el.getBoundingClientRect();
     const docTop = window.scrollY + rect.top;
     const scrollable = Math.max(1, el.offsetHeight - window.innerHeight);
-    const targetProgress = idx === 0 ? 0.05 : idx === 1 ? 0.5 : 0.92;
+    const targetProgress = idx === 0 ? 0.02 : idx === 1 ? 0.5 : 0.96;
     window.scrollTo({
       top: docTop + scrollable * targetProgress,
       behavior: 'smooth',
     });
   };
 
-  const current = PILLAR_STAGES[activeIndex];
-  const BadgeIcon = current.badgeIcon;
-
   return (
     <section
       id="features"
       ref={runwayRef}
-      className="relative h-[300vh] w-full border-b border-border/50"
+      className="relative h-[280vh] w-full border-b border-border/50"
     >
       {/* Anchor target for #privacy smooth nav link */}
-      <div id="privacy" className="pointer-events-none absolute top-[66%] h-1 w-1" />
+      <div id="privacy" className="pointer-events-none absolute top-[68%] h-1 w-1" />
 
-      {/* Pinned single-screen viewport stage — only the inner content advances as you scroll */}
+      {/* Pinned single-screen viewport stage — GPU-only transforms, zero mount/unmount jank */}
       <div className="sticky top-0 flex h-screen w-full items-center overflow-hidden text-white">
-        {/* Smoothly cross-fading full-bleed atmospheric background */}
-        {PILLAR_STAGES.map((stage, idx) => (
-          <motion.div
-            key={stage.id}
-            aria-hidden="true"
-            initial={false}
-            animate={{ opacity: activeIndex === idx ? 1 : 0 }}
-            transition={{ duration: 0.55, ease: 'easeInOut' }}
-            className={cn(
-              'pointer-events-none absolute inset-0 bg-gradient-to-b',
-              stage.bgClass,
-            )}
-          />
-        ))}
+        {/* Base Layer 0 (Ember) + GPU opacity-blended Layers 1 (Cobalt) & 2 (Violet) */}
         <div
           aria-hidden="true"
-          className="devtrack-dot-matrix pointer-events-none absolute inset-0 opacity-25"
+          className={cn(
+            'pointer-events-none absolute inset-0 bg-gradient-to-b',
+            PILLAR_STAGES[0].bgClass,
+          )}
+        />
+        <motion.div
+          aria-hidden="true"
+          style={{ opacity: bg1Opacity }}
+          className={cn(
+            'pointer-events-none absolute inset-0 bg-gradient-to-b will-change-[opacity]',
+            PILLAR_STAGES[1].bgClass,
+          )}
+        />
+        <motion.div
+          aria-hidden="true"
+          style={{ opacity: bg2Opacity }}
+          className={cn(
+            'pointer-events-none absolute inset-0 bg-gradient-to-b will-change-[opacity]',
+            PILLAR_STAGES[2].bgClass,
+          )}
+        />
+        <div
+          aria-hidden="true"
+          className="devtrack-dot-matrix pointer-events-none absolute inset-0 opacity-22"
         />
 
         <div className="relative z-10 mx-auto flex w-full max-w-6xl items-center gap-6 px-4 py-12 sm:px-6 lg:px-8">
-          <div className="w-full flex-1">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={current.id}
-                initial={{ opacity: 0, y: 28, filter: 'blur(4px)' }}
-                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                exit={{ opacity: 0, y: -28, filter: 'blur(4px)' }}
-                transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-                className="space-y-8 sm:space-y-10"
-              >
-                <div className="space-y-3.5">
-                  <div className="flex items-center gap-3 font-mono text-xs text-white/60">
-                    <span>
-                      {current.step} / 0{PILLAR_STAGES.length}
-                    </span>
-                    <span className="h-px w-10 bg-white/25" />
-                    <span className="uppercase tracking-[0.2em]">
-                      Scroll to explore
-                    </span>
-                  </div>
-                  <h2
-                    className={cn(
-                      'font-mono text-3xl font-bold tracking-tight sm:text-5xl',
-                      current.titleColor,
-                    )}
-                  >
-                    {current.title}
-                  </h2>
-                  <p
-                    className={cn(
-                      'max-w-2xl font-mono text-xs leading-relaxed sm:text-base',
-                      current.subtitleColor,
-                    )}
-                  >
-                    {current.subtitle}
-                  </p>
-                  <div className="pt-1">
-                    <span
-                      className={cn(
-                        'inline-flex items-center gap-2 rounded-md border px-4 py-2 font-mono text-[11px] font-bold tracking-widest uppercase',
-                        current.badgeClass,
-                      )}
-                    >
-                      <BadgeIcon className="h-3.5 w-3.5" />
-                      {current.badgeText}
-                    </span>
-                  </div>
-                </div>
-
-                <div
-                  className={cn(
-                    'grid grid-cols-1 items-center gap-8 rounded-2xl border p-6 backdrop-blur-md md:grid-cols-2 sm:p-10',
-                    current.cardBgClass,
-                  )}
-                >
-                  <div className="space-y-4">
-                    <h3 className="font-mono text-xl font-bold text-white">
-                      {current.cardTitle}
-                    </h3>
-                    <p className="font-mono text-xs leading-relaxed text-white/80 sm:text-sm">
-                      {current.cardBody}
-                    </p>
-                    <Link href={current.ctaHref} className="inline-block pt-1">
-                      <LearnMoreHover className={current.ctaColor}>
-                        {current.ctaLabel}
-                      </LearnMoreHover>
-                    </Link>
-                  </div>
-                  <div className="flex justify-center md:justify-end">
-                    <Tilt3DCard maxTilt={6}>{current.art}</Tilt3DCard>
-                  </div>
-                </div>
-              </motion.div>
-            </AnimatePresence>
+          {/* All 3 pillar layers stacked in a single CSS grid cell and driven by GPU spring progress */}
+          <div className="grid w-full flex-1 grid-cols-1">
+            {PILLAR_STAGES.map((stage, idx) => (
+              <PillarLayer
+                key={stage.id}
+                stage={stage}
+                index={idx}
+                progress={smoothProgress}
+                isActive={activeIndex === idx}
+              />
+            ))}
           </div>
 
-          {/* Right-side vertical stage indicator rail */}
+          {/* Right-side vertical stage rail + continuous smooth progress bar */}
           <div className="hidden flex-col items-center gap-3 sm:flex">
+            <div className="relative mb-1 h-16 w-1 overflow-hidden rounded-full bg-white/15">
+              <motion.div
+                style={{ scaleY: smoothProgress, transformOrigin: 'top center' }}
+                className="h-full w-full rounded-full bg-gradient-to-b from-amber-400 via-sky-400 to-violet-400"
+              />
+            </div>
             {PILLAR_STAGES.map((stage, idx) => {
               const active = activeIndex === idx;
               return (
@@ -299,7 +378,7 @@ export function StickyPillarsShowcase() {
                     className={cn(
                       'block w-1.5 rounded-full transition-all duration-300',
                       active
-                        ? 'h-10 bg-primary shadow-[0_0_12px_rgba(255,113,51,0.8)]'
+                        ? 'h-9 bg-primary shadow-[0_0_12px_rgba(255,113,51,0.8)]'
                         : 'h-3 bg-white/30 group-hover:bg-white/60',
                     )}
                   />
