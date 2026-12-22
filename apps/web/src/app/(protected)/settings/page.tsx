@@ -16,7 +16,7 @@ import {
   TrashBin,
 } from '@gravity-ui/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   CalendarClock,
   Check,
@@ -467,60 +467,75 @@ export default function SettingsPage() {
   }, [ruleFilterKind, ruleSearch, rules]);
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6">
-      <div className="space-y-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[28px]">
-            Settings
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Manage your account settings and preferences
-          </p>
-        </div>
+    <div className="w-full space-y-6">
+      <PageHeader
+        kicker="System"
+        title="Settings"
+        description="Manage your account, integrations, security, tracking & privacy."
+      />
 
-        {/* PeakPlanner-inspired Clean Top Pill Tabs */}
-        <nav
-          aria-label="Settings categories"
-          className="flex items-center gap-2 overflow-x-auto pb-1"
+      {/* Obsidian Ember Sliding Pill Navbar */}
+      <nav
+        aria-label="Settings categories"
+        className="flex w-full items-center gap-1.5 overflow-x-auto rounded-2xl border border-border bg-card/85 p-1.5 shadow-xs"
+      >
+        {SETTINGS_TABS.map((tab) => {
+          const Icon = tab.icon;
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={cn(
+                'relative flex flex-1 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold whitespace-nowrap transition-colors',
+                active
+                  ? 'text-primary-foreground'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {active ? (
+                <motion.span
+                  layoutId="settings-nav-pill"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  className="absolute inset-0 rounded-xl bg-gradient-to-r from-primary to-primary/85 shadow-[0_6px_18px_-4px_rgba(255,113,51,0.5)]"
+                />
+              ) : null}
+              <Icon className="relative z-10 h-3.5 w-3.5 shrink-0" />
+              <span className="relative z-10">{tab.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Active Tab Content with Smooth Slide/Fade Transition */}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={activeTab}
+          initial={{ opacity: 0, x: 10 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -10 }}
+          transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          className="w-full space-y-6"
         >
-          {SETTINGS_TABS.map((tab) => {
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={cn(
-                  'shrink-0 cursor-pointer rounded-full px-4 py-2 text-xs font-semibold transition-all',
-                  active
-                    ? 'bg-foreground text-background shadow-sm'
-                    : 'bg-elevated/70 text-muted-foreground hover:bg-elevated hover:text-foreground',
-                )}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </nav>
-      </div>
-
-      {/* Active Tab Content */}
-      <div className="space-y-6">
         {activeTab === 'account' ? (
-          <div className="divide-y divide-border/75">
+          <div className="divide-y divide-primary/20 rounded-2xl border border-border bg-card/90 px-6 py-2 shadow-xs">
             {/* Row 1: Profile */}
             <section
               id="profile"
-              className="grid grid-cols-1 gap-6 py-7 first:pt-2 lg:grid-cols-12"
+              className="grid grid-cols-1 gap-6 py-6 lg:grid-cols-12"
             >
-              <div className="lg:col-span-4">
-                <h2 className="text-sm font-semibold text-foreground">Profile</h2>
+              <div className="lg:col-span-3">
+                <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                  <Person className="h-4 w-4 text-primary" />
+                  Profile
+                </h2>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Set your account details
+                  Account identity &amp; avatar
                 </p>
               </div>
 
-              <div className="flex flex-col-reverse gap-6 sm:flex-row sm:items-start lg:col-span-8">
+              <div className="flex flex-col-reverse gap-6 sm:flex-row sm:items-start lg:col-span-9">
                 <div className="flex-1 space-y-4">
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div className="space-y-1.5">
@@ -574,9 +589,9 @@ export default function SettingsPage() {
                   </div>
                 </div>
 
-                {/* Circular Avatar + Pill Actions */}
+                {/* Circular Avatar + Obsidian Ember Pill Actions */}
                 <div className="flex shrink-0 flex-col items-center gap-3">
-                  <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border border-border bg-elevated shadow-md">
+                  <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-2 border-primary/55 bg-elevated shadow-md shadow-primary/15">
                     {avatarUrl ? (
                       <img
                         src={avatarUrl}
@@ -598,7 +613,7 @@ export default function SettingsPage() {
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="cursor-pointer rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary/50 hover:bg-elevated"
+                      className="cursor-pointer rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
                     >
                       Edit photo
                     </button>
@@ -607,7 +622,7 @@ export default function SettingsPage() {
                       onClick={handleRandomizeAvatar}
                       aria-label="Randomize avatar"
                       title="Randomize avatar"
-                      className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary"
+                      className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-border bg-elevated/60 text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary"
                     >
                       <Shuffle className="h-3.5 w-3.5" />
                     </button>
@@ -619,10 +634,11 @@ export default function SettingsPage() {
             {/* Row 2: Appearance & Timezone */}
             <section
               id="appearance"
-              className="grid grid-cols-1 gap-6 py-7 lg:grid-cols-12"
+              className="grid grid-cols-1 gap-6 py-6 lg:grid-cols-12"
             >
-              <div className="lg:col-span-4">
-                <h2 className="text-sm font-semibold text-foreground">
+              <div className="lg:col-span-3">
+                <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                  <Display className="h-4 w-4 text-primary" />
                   Timezone &amp; preferences
                 </h2>
                 <p className="mt-1 text-xs text-muted-foreground">
@@ -630,7 +646,7 @@ export default function SettingsPage() {
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:col-span-8">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:col-span-9">
                 <div className="space-y-1.5">
                   <p className="text-xs font-medium text-muted-foreground">Theme</p>
                   <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-border bg-elevated/40 p-1">
@@ -692,23 +708,24 @@ export default function SettingsPage() {
             </section>
 
             {/* Row 3: Activity & Idle Calibration Slider */}
-            <section className="grid grid-cols-1 gap-6 py-7 lg:grid-cols-12">
-              <div className="lg:col-span-4">
-                <h2 className="text-sm font-semibold text-foreground">
-                  Idle &amp; activity calibration
+            <section className="grid grid-cols-1 gap-6 py-6 lg:grid-cols-12">
+              <div className="lg:col-span-3">
+                <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                  <CalendarClock className="h-4 w-4 text-primary" />
+                  Idle calibration
                 </h2>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Inactivity threshold before marking idle
+                  Inactivity timeout threshold
                 </p>
               </div>
 
-              <div className="space-y-3 lg:col-span-8">
+              <div className="space-y-3 lg:col-span-9">
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-muted-foreground">
                     Idle timeout:{' '}
                     <strong className="font-mono text-foreground">{idleMinutes} mins</strong>
                   </span>
-                  <span className="rounded-full bg-foreground px-2.5 py-0.5 font-mono text-[11px] font-semibold text-background">
+                  <span className="rounded-full bg-primary px-2.5 py-0.5 font-mono text-[11px] font-semibold text-primary-foreground shadow-xs">
                     {idleMinutes}m
                   </span>
                 </div>
@@ -732,7 +749,7 @@ export default function SettingsPage() {
                           'cursor-pointer rounded-full border px-2.5 py-1 font-mono text-[11px] font-medium transition-colors',
                           idleMinutes === m
                             ? 'border-primary bg-primary/15 text-primary'
-                            : 'border-border bg-card text-muted-foreground hover:text-foreground',
+                            : 'border-border bg-elevated/40 text-muted-foreground hover:text-foreground',
                         )}
                       >
                         {m}m
@@ -742,7 +759,6 @@ export default function SettingsPage() {
                   <Button
                     type="button"
                     size="sm"
-                    variant="outline"
                     disabled={saveSchedule.isPending}
                     onClick={() => saveSchedule.mutate()}
                   >
@@ -1539,7 +1555,8 @@ export default function SettingsPage() {
       </Card>
             </>
           ) : null}
-      </div>
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 }
