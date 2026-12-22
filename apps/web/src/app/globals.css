@@ -57,16 +57,16 @@
 }
 
 .dark {
-  --background: #111318;
-  --surface: #191D24;
-  --elevated-surface: #232832;
+  --background: #0D0F13;
+  --surface: #14171D;
+  --elevated-surface: #1C2029;
   --primary: #FF7133;
   --primary-hover: #FF8957;
   --primary-subtle: #7C2D12;
   --primary-foreground: #FFFFFF;
-  --foreground: #F5F5F5;
-  --text-secondary: #A0A6B2;
-  --border: #303641;
+  --foreground: #F4F5F7;
+  --text-secondary: #8F96A3;
+  --border: #252A34;
   --success: #35C98A;
   --danger: #F06464;
   --warning: #F5B942;
