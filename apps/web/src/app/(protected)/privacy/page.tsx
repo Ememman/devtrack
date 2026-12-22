@@ -140,6 +140,11 @@ export default function PrivacyCenterPage() {
         kicker="System"
         title="Privacy Center"
         description="Consent, retention compaction, exports & account control."
+        backLink={{ href: '/settings#privacy', label: 'Back to Settings' }}
+        quickLinks={[
+          { href: '/privacy-policy', label: 'Privacy Policy' },
+          { href: '/terms', label: 'Terms of Service' },
+        ]}
       />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

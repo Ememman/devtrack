@@ -62,6 +62,11 @@ export default function CommitsPage() {
       <PageHeader
         kicker="GitHub"
         title="Commits"
+        backLink={{ href: '/repositories', label: 'Repositories' }}
+        quickLinks={[
+          { href: '/pull-requests', label: 'Pull Requests' },
+          { href: '/issues', label: 'Issues' },
+        ]}
         badge={
           data ? (
             <Badge variant="outline" className="font-mono text-[11px]">
