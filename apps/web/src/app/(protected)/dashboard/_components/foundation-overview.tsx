@@ -13,19 +13,15 @@ import {
   TargetDart,
 } from '@gravity-ui/icons';
 import { useQuery } from '@tanstack/react-query';
+import { motion } from 'framer-motion';
+import { Flame, Monitor, Timer } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { ActivityHeatmap } from '@/components/shared/activity-heatmap';
 import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
-
-const DashboardDonutChart = dynamic(
-  () => import('@/components/shared/charts-lazy').then((m) => m.DashboardDonutChart),
-  { ssr: false, loading: () => <LoadingSkeleton className="h-full w-full" /> },
-);
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { HoverTooltip } from '@/components/ui/hover-tooltip';
 import {
   Card,
   CardContent,
@@ -33,12 +29,27 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import {
+  IconSwap,
+  LearnMoreHover,
+  NumberPopIn,
+  TextReveal,
+  TextStateSwap,
+  Tilt3DCard,
+} from '@/components/ui/craft-transitions';
+import { HoverTooltip } from '@/components/ui/hover-tooltip';
 import { useAuth } from '@/hooks/use-auth';
 import { useGitHubSync } from '@/hooks/use-github-sync';
 import { LOCALE_METADATA } from '@/i18n/config';
+import { cn } from '@/lib/utils';
 import { useI18n } from '@/providers/i18n-provider';
 import { devtrackService } from '@/services/devtrack.service';
 import { useDashboardSystemOverview } from '../_common/use-dashboard';
+
+const DashboardDonutChart = dynamic(
+  () => import('@/components/shared/charts-lazy').then((m) => m.DashboardDonutChart),
+  { ssr: false, loading: () => <LoadingSkeleton className="h-full w-full" /> },
+);
 
 const TIMELINE_HOURS = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
 
@@ -60,6 +71,8 @@ export function FoundationOverview() {
   const { locale } = useI18n();
   const { isSyncing, requestSync } = useGitHubSync();
   const [period, setPeriod] = useState<'daily' | 'weekly' | 'monthly'>('daily');
+
+  const currentHour = new Date().getHours();
 
   const todayKey = useMemo(() => {
     const d = new Date();
@@ -107,7 +120,6 @@ export function FoundationOverview() {
     queryFn: () => devtrackService.listGoals(),
   });
 
-  // Compute hourly dominant category for the 6am–6pm visual timeline bar (Image 2 inspired)
   const hourlyBuckets = useMemo(() => {
     const map = new Map<
       number,
@@ -188,15 +200,15 @@ export function FoundationOverview() {
   if (ghLoading || prodLoading) {
     return (
       <div className="space-y-6">
-        <LoadingSkeleton className="h-16" />
+        <LoadingSkeleton className="h-28 rounded-2xl" />
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          <LoadingSkeleton className="h-72 lg:col-span-8" />
-          <LoadingSkeleton className="h-72 lg:col-span-4" />
+          <LoadingSkeleton className="h-80 rounded-2xl lg:col-span-8" />
+          <LoadingSkeleton className="h-80 rounded-2xl lg:col-span-4" />
         </div>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <LoadingSkeleton className="h-52" />
-          <LoadingSkeleton className="h-52" />
-          <LoadingSkeleton className="h-52" />
+          <LoadingSkeleton className="h-52 rounded-2xl" />
+          <LoadingSkeleton className="h-52 rounded-2xl" />
+          <LoadingSkeleton className="h-52 rounded-2xl" />
         </div>
       </div>
     );
@@ -208,193 +220,330 @@ export function FoundationOverview() {
     100,
     Math.round(((prodSummary?.totalActiveSeconds ?? 0) / Math.max(1, scheduledTargetSeconds)) * 100),
   );
+  const productivityPct = Math.min(100, Math.max(0, prodSummary?.productivityPercentage ?? 0));
+  const ringCircumference = 2 * Math.PI * 24;
+  const ringOffset = ringCircumference * (1 - productivityPct / 100);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-xs font-medium text-muted-foreground">
-            {getGreeting()}, {user?.name ?? 'Developer'}
-          </p>
-          <h1 className="mt-0.5 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            {todayDisplay}
-          </h1>
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-0.5">
-              <Pulse className="h-3 w-3 text-[color:var(--success)]" />
-              API Online
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-0.5">
-              <Database className="h-3 w-3 text-[color:var(--activity-background)]" />
-              MongoDB {dbConnected ? 'Connected' : 'Connecting'}
-            </span>
-          </div>
-        </div>
+      {/* Obsidian Ember Hero Banner */}
+      <div className="relative overflow-hidden rounded-2xl border border-primary/25 bg-gradient-to-br from-card via-card to-primary/[0.08] p-5 shadow-lg sm:p-6">
+        <div
+          aria-hidden="true"
+          className="devtrack-dot-matrix pointer-events-none absolute inset-0 opacity-35 [mask-image:radial-gradient(ellipse_at_right,black_20%,transparent_78%)]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 right-8 h-52 w-52 rounded-full bg-primary/18 blur-3xl"
+        />
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex rounded-full border border-border bg-card p-1">
-            {(['daily', 'weekly', 'monthly'] as const).map((p) => (
-              <button
-                key={p}
-                type="button"
-                onClick={() => setPeriod(p)}
-                className={`cursor-pointer rounded-full px-3.5 py-1 text-xs font-medium capitalize transition-all ${
-                  period === p
-                    ? 'bg-primary text-primary-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {p === 'daily' ? 'Day' : p === 'weekly' ? 'Week' : 'Month'}
-              </button>
-            ))}
-          </div>
+        <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <TextReveal className="space-y-2">
+            <p className="inline-flex items-center gap-2 font-mono text-xs font-medium text-primary">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
+              {getGreeting()}, {user?.name ?? 'Developer'}
+            </p>
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              {todayDisplay}
+            </h1>
+            <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[11px] text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-emerald-400">
+                <Pulse className="h-3 w-3" />
+                API Online
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background/70 px-2.5 py-0.5 font-mono">
+                <Database className="h-3 w-3 text-sky-400" />
+                MongoDB {dbConnected ? 'Connected' : 'Connecting'}
+              </span>
+            </div>
+          </TextReveal>
 
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={requestSync}
-            aria-disabled={isSyncing}
-            title={isSyncing ? 'Syncing in progress' : 'Sync GitHub'}
-            className={isSyncing ? 'cursor-not-allowed opacity-60' : undefined}
-          >
-            <ArrowsRotateRight
-              className={`h-3.5 w-3.5 text-primary ${isSyncing ? 'animate-spin' : ''}`}
-            />
-            {isSyncing ? 'Syncing...' : 'Sync GitHub'}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Sliding Period Selector */}
+            <div className="flex rounded-full border border-border bg-background/80 p-1">
+              {(['daily', 'weekly', 'monthly'] as const).map((p) => {
+                const active = period === p;
+                return (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => setPeriod(p)}
+                    className={cn(
+                      'relative cursor-pointer rounded-full px-3.5 py-1 text-xs font-semibold transition-colors',
+                      active
+                        ? 'text-primary-foreground'
+                        : 'text-muted-foreground hover:text-foreground',
+                    )}
+                  >
+                    {active ? (
+                      <motion.span
+                        layoutId="dashboard-period-pill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-full bg-primary shadow-sm shadow-primary/35"
+                      />
+                    ) : null}
+                    <span className="relative z-10">
+                      {p === 'daily' ? 'Day' : p === 'weekly' ? 'Week' : 'Month'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <Button asChild size="sm" className="rounded-xl shadow-sm shadow-primary/25">
+              <Link href="/focus-sessions">
+                <Timer className="h-3.5 w-3.5" />
+                Focus
+              </Link>
+            </Button>
+
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={requestSync}
+              aria-disabled={isSyncing}
+              title={isSyncing ? 'Syncing in progress' : 'Sync GitHub'}
+              className={cn(
+                'rounded-xl bg-background/70',
+                isSyncing && 'cursor-not-allowed opacity-60',
+              )}
+            >
+              <IconSwap iconKey={isSyncing ? 'syncing' : 'idle'}>
+                <ArrowsRotateRight
+                  className={cn('h-3.5 w-3.5 text-primary', isSyncing && 'animate-spin')}
+                />
+              </IconSwap>
+              <TextStateSwap stateKey={isSyncing ? 'syncing' : 'idle'}>
+                {isSyncing ? 'Syncing...' : 'Sync GitHub'}
+              </TextStateSwap>
+            </Button>
+          </div>
         </div>
       </div>
 
+      {/* Primary KPIs + Timeline & Summary Donut */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-8">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <Card className="flex flex-col justify-between p-5">
-              <span className="text-xs font-medium text-muted-foreground">
-                Active Tracked Time
-              </span>
-              <div className="mt-4">
-                <p className="text-3xl font-bold tracking-tight text-foreground">
-                  {formatDurationSeconds(prodSummary?.totalActiveSeconds ?? 0)}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Target: {prodSummary?.scheduledHours ?? 9}h ({targetPct}%)
-                </p>
-              </div>
-            </Card>
+            {/* KPI 1: Active Tracked Time */}
+            <Tilt3DCard maxTilt={4}>
+              <Card className="group relative flex h-full flex-col justify-between overflow-hidden p-5 hover:border-primary/45">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Active Tracked
+                  </span>
+                  <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-border bg-elevated/80 text-primary">
+                    <Stopwatch className="h-4 w-4" />
+                  </div>
+                </div>
+                <div className="mt-4 space-y-2.5">
+                  <p className="text-3xl font-bold tracking-tight text-foreground">
+                    <NumberPopIn
+                      value={formatDurationSeconds(prodSummary?.totalActiveSeconds ?? 0)}
+                    />
+                  </p>
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                      <span>Target: {prodSummary?.scheduledHours ?? 9}h</span>
+                      <span className="font-mono font-semibold text-primary">{targetPct}%</span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-elevated">
+                      <motion.div
+                        initial={{ width: 0 }}
+                        animate={{ width: `${targetPct}%` }}
+                        transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+                        className="h-full rounded-full bg-gradient-to-r from-primary to-amber-400"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </Card>
+            </Tilt3DCard>
 
-            <Card className="relative overflow-hidden border-primary/50 bg-gradient-to-br from-[#FF7133] to-[#D94D1B] p-5 text-white shadow-[0_12px_32px_-10px_rgba(255,113,51,0.55)]">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-white/90">
-                  Productivity Score
-                </span>
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-black/25 text-[11px] font-bold">
-                  %
-                </span>
-              </div>
-              <div className="mt-4">
-                <p className="text-4xl font-extrabold tracking-tight">
-                  {prodSummary?.productivityPercentage ?? 0}%
-                </p>
-                <p className="mt-1 text-xs text-white/85">
-                  {formatDurationSeconds(prodSummary?.productiveSeconds ?? 0)} productive
-                </p>
-              </div>
-            </Card>
+            {/* KPI 2: Flagship Productivity Score Card with Circular Ring */}
+            <Tilt3DCard maxTilt={4}>
+              <Card className="relative flex h-full flex-col justify-between overflow-hidden border-primary/60 bg-gradient-to-br from-[#FF7133] via-[#EE5D24] to-[#C84112] p-5 text-white shadow-[0_14px_36px_-12px_rgba(255,113,51,0.55)]">
+                <div
+                  aria-hidden="true"
+                  className="devtrack-dot-matrix pointer-events-none absolute inset-0 opacity-20"
+                />
+                <div className="relative z-10 flex items-center justify-between">
+                  <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-white/90">
+                    Productivity
+                  </span>
+                  <Flame className="h-4 w-4 text-white/90" />
+                </div>
+                <div className="relative z-10 mt-3 flex items-end justify-between gap-3">
+                  <div>
+                    <p className="text-4xl font-extrabold tracking-tight">
+                      <NumberPopIn value={`${productivityPct}%`} />
+                    </p>
+                    <p className="mt-1 text-xs text-white/85">
+                      {formatDurationSeconds(prodSummary?.productiveSeconds ?? 0)} productive
+                    </p>
+                  </div>
+                  <svg viewBox="0 0 60 60" className="h-14 w-14 shrink-0 -rotate-90" aria-hidden="true">
+                    <circle
+                      cx="30"
+                      cy="30"
+                      r="24"
+                      fill="none"
+                      stroke="rgba(255,255,255,0.22)"
+                      strokeWidth="5"
+                    />
+                    <motion.circle
+                      cx="30"
+                      cy="30"
+                      r="24"
+                      fill="none"
+                      stroke="#FFFFFF"
+                      strokeWidth="5"
+                      strokeLinecap="round"
+                      strokeDasharray={ringCircumference}
+                      initial={{ strokeDashoffset: ringCircumference }}
+                      animate={{ strokeDashoffset: ringOffset }}
+                      transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
+                    />
+                  </svg>
+                </div>
+              </Card>
+            </Tilt3DCard>
 
-            <Card className="flex flex-col justify-between p-5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-muted-foreground">
-                  GitHub Output
-                </span>
-                <CodeCommitHorizontal className="h-4 w-4 text-primary" />
-              </div>
-              <div className="mt-4">
-                <p className="text-3xl font-bold tracking-tight text-foreground">
-                  {ghSummary?.totalCommits ?? 0}{' '}
-                  <span className="text-sm font-medium text-muted-foreground">commits</span>
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {ghSummary?.totalRepositories ?? 0} repos · {ghSummary?.totalPrsMerged ?? 0} PRs merged
-                </p>
-              </div>
-            </Card>
+            {/* KPI 3: GitHub Output */}
+            <Tilt3DCard maxTilt={4}>
+              <Card className="group flex h-full flex-col justify-between p-5 hover:border-primary/45">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    GitHub Output
+                  </span>
+                  <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-border bg-elevated/80 text-primary">
+                    <CodeCommitHorizontal className="h-4 w-4" />
+                  </div>
+                </div>
+                <div className="mt-4 space-y-2.5">
+                  <p className="text-3xl font-bold tracking-tight text-foreground">
+                    <NumberPopIn value={ghSummary?.totalCommits ?? 0} />{' '}
+                    <span className="text-xs font-medium text-muted-foreground">commits</span>
+                  </p>
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <Link
+                      href="/repositories"
+                      className="rounded-md border border-border bg-elevated/70 px-2 py-0.5 font-mono text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
+                    >
+                      {ghSummary?.totalRepositories ?? 0} repos
+                    </Link>
+                    <Link
+                      href="/pull-requests"
+                      className="rounded-md border border-border bg-elevated/70 px-2 py-0.5 font-mono text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
+                    >
+                      {ghSummary?.totalPrsMerged ?? 0} PRs merged
+                    </Link>
+                  </div>
+                </div>
+              </Card>
+            </Tilt3DCard>
           </div>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-3">
+          {/* Today's Activity Timeline */}
+          <Card className="overflow-hidden">
+            <CardHeader className="flex flex-col gap-2 pb-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <CardTitle className="text-sm">Today&apos;s Activity Timeline</CardTitle>
                 <CardDescription className="text-xs">
-                  Hourly breakdown (6 AM – 6 PM) from real desktop, browser, and GitHub events
+                  Hourly breakdown (6 AM – 6 PM) from desktop, browser &amp; GitHub events
                 </CardDescription>
               </div>
-              <Link
-                href="/activity"
-                className="text-xs font-medium text-primary hover:underline"
-              >
-                Full timeline →
+              <Link href="/activity">
+                <LearnMoreHover>Full timeline</LearnMoreHover>
               </Link>
             </CardHeader>
-            <CardContent className="space-y-2.5">
-              <div className="grid grid-cols-13 gap-1.5">
+            <CardContent className="space-y-3">
+              <div className="grid grid-cols-13 gap-1 sm:gap-1.5">
+                {hourlyBuckets.map((b, idx) => {
+                  const isNow = b.hour === currentHour;
+                  return (
+                    <HoverTooltip
+                      key={b.hour}
+                      label={`${formatHourLabel(b.hour)}${isNow ? ' (Now)' : ''} — ${b.label}`}
+                      className="w-full"
+                    >
+                      <motion.div
+                        initial={{ scaleY: 0.35, opacity: 0 }}
+                        animate={{ scaleY: 1, opacity: b.active ? 0.96 : 0.6 }}
+                        transition={{ duration: 0.35, delay: idx * 0.025 }}
+                        style={{ backgroundColor: b.color, transformOrigin: 'bottom' }}
+                        className={cn(
+                          'h-14 w-full rounded-lg border border-border/50 transition-transform hover:scale-[1.06]',
+                          isNow && 'ring-2 ring-primary ring-offset-1 ring-offset-card',
+                        )}
+                      />
+                    </HoverTooltip>
+                  );
+                })}
+              </div>
+              <div className="grid grid-cols-13 text-center font-mono text-[9px] text-muted-foreground sm:text-[10px]">
                 {hourlyBuckets.map((b) => (
-                  <HoverTooltip
-                    key={b.hour}
-                    label={`${formatHourLabel(b.hour)} — ${b.label}`}
-                    className="w-full"
-                  >
-                    <div
-                      style={{ backgroundColor: b.color }}
-                      className={`h-14 w-full rounded-lg border border-border/50 transition-transform hover:scale-[1.04] ${
-                        b.active ? 'opacity-95' : 'opacity-60'
-                      }`}
-                    />
-                  </HoverTooltip>
+                  <span key={b.hour} className={b.hour === currentHour ? 'font-bold text-primary' : undefined}>
+                    {b.hour % 2 === 0 ? formatHourLabel(b.hour) : ''}
+                  </span>
                 ))}
               </div>
-              <div className="grid grid-cols-13 text-center font-mono text-[10px] text-muted-foreground">
-                {hourlyBuckets.map((b) => (
-                  <span key={b.hour}>{b.hour % 2 === 0 ? formatHourLabel(b.hour) : ''}</span>
+              <div className="flex flex-wrap items-center gap-3 border-t border-primary/25 pt-2.5 text-[11px] text-muted-foreground">
+                {categoryRows.map((c) => (
+                  <span key={c.label} className="inline-flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full" style={{ backgroundColor: c.color }} />
+                    {c.label}
+                  </span>
                 ))}
               </div>
             </CardContent>
           </Card>
         </div>
 
+        {/* Summary Donut Card */}
         <Card className="flex flex-col justify-between lg:col-span-4">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm">
               Summary — {period === 'daily' ? 'Today' : period === 'weekly' ? 'This Week' : 'This Month'}
             </CardTitle>
             <CardDescription className="text-xs">
-              Foreground time distribution (excluding background Spotify)
+              Foreground active time distribution (excluding background media)
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-1 flex-col justify-between gap-4">
             <div className="h-44 w-full">
               {donutData.length === 0 ? (
-                <div className="flex h-full flex-col items-center justify-center rounded-xl border border-dashed border-border text-center text-xs text-muted-foreground">
-                  <Stopwatch className="mb-2 h-5 w-5 text-primary" />
-                  No desktop segments yet for this period
+                <div className="flex h-full flex-col items-center justify-center rounded-xl border border-dashed border-border bg-elevated/30 p-4 text-center text-xs text-muted-foreground">
+                  <Monitor className="mb-2 h-5 w-5 text-primary" />
+                  <p>No desktop segments yet for this period</p>
+                  <Link href="/settings#devices" className="mt-2">
+                    <LearnMoreHover className="text-[11px]">Pair Companion</LearnMoreHover>
+                  </Link>
                 </div>
               ) : (
                 <DashboardDonutChart data={donutData} />
               )}
             </div>
 
-            <div className="space-y-2 border-t border-primary/50 pt-3 text-xs">
+            <div className="space-y-1.5 border-t border-primary/30 pt-3 text-xs">
               {categoryRows.map((row) => (
-                <div key={row.label} className="flex items-center justify-between">
+                <div
+                  key={row.label}
+                  className="flex items-center justify-between rounded-lg px-2 py-1 transition-colors hover:bg-elevated/60"
+                >
                   <span className="flex items-center gap-2 text-muted-foreground">
                     <span
                       className="h-2.5 w-2.5 rounded-full"
                       style={{ backgroundColor: row.color }}
                     />
-                    {row.label}
+                    <span className="font-medium text-foreground/90">{row.label}</span>
                   </span>
-                  <span className="font-mono font-medium text-foreground">
-                    {formatDurationSeconds(row.seconds)}
+                  <span className="flex items-center gap-2 font-mono">
+                    <span className="text-[10px] text-muted-foreground">{row.pct}%</span>
+                    <span className="font-semibold text-foreground">
+                      {formatDurationSeconds(row.seconds)}
+                    </span>
                   </span>
                 </div>
               ))}
@@ -403,14 +552,16 @@ export function FoundationOverview() {
         </Card>
       </div>
 
+      {/* Middle 3-Column Analytics Row */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        {/* Categories */}
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-sm">Categories</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-xs">
-            {categoryRows.map((c) => (
-              <div key={c.label} className="space-y-1">
+            {categoryRows.map((c, idx) => (
+              <div key={c.label} className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span className="w-8 font-mono text-muted-foreground">{c.pct}%</span>
@@ -421,9 +572,12 @@ export function FoundationOverview() {
                   </span>
                 </div>
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-elevated">
-                  <div
-                    className="h-full rounded-full transition-all"
-                    style={{ width: `${c.pct}%`, backgroundColor: c.color }}
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: `${c.pct}%` }}
+                    transition={{ duration: 0.55, delay: idx * 0.06, ease: [0.22, 1, 0.36, 1] }}
+                    className="h-full rounded-full"
+                    style={{ backgroundColor: c.color }}
                   />
                 </div>
               </div>
@@ -431,30 +585,34 @@ export function FoundationOverview() {
           </CardContent>
         </Card>
 
+        {/* Apps & Websites */}
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-3">
             <CardTitle className="text-sm">Apps &amp; Websites</CardTitle>
-            <Link href="/productivity" className="text-[11px] text-primary hover:underline">
-              Details →
+            <Link href="/productivity">
+              <LearnMoreHover className="text-[11px]">Details</LearnMoreHover>
             </Link>
           </CardHeader>
           <CardContent className="space-y-3 text-xs">
             {!apps || apps.length === 0 ? (
-              <p className="py-6 text-center text-muted-foreground">
-                Keep DevTrack Companion running to populate top apps.
-              </p>
+              <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border/80 py-6 text-center text-muted-foreground">
+                <p>Keep DevTrack Companion running to populate top apps.</p>
+                <Link href="/settings#devices" className="mt-2">
+                  <LearnMoreHover className="text-[11px]">Setup Companion</LearnMoreHover>
+                </Link>
+              </div>
             ) : (
-              apps.slice(0, 4).map((app) => {
+              apps.slice(0, 4).map((app, idx) => {
                 const pct =
                   totalAppSeconds > 0
                     ? Math.round((app.totalSeconds / totalAppSeconds) * 100)
                     : 0;
                 return (
-                  <div key={`${app.source}-${app.name}`} className="space-y-1">
+                  <div key={`${app.source}-${app.name}`} className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex min-w-0 items-center gap-2">
-                        <span className="w-8 shrink-0 font-mono text-muted-foreground">
-                          {pct}%
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-elevated font-mono text-[10px] font-semibold text-primary">
+                          #{idx + 1}
                         </span>
                         <span className="truncate font-medium text-foreground">
                           {app.name}
@@ -465,9 +623,11 @@ export function FoundationOverview() {
                       </span>
                     </div>
                     <div className="h-1.5 w-full overflow-hidden rounded-full bg-elevated">
-                      <div
-                        className="h-full rounded-full bg-primary transition-all"
-                        style={{ width: `${pct}%` }}
+                      <motion.div
+                        initial={{ width: 0 }}
+                        animate={{ width: `${pct}%` }}
+                        transition={{ duration: 0.55, delay: idx * 0.06, ease: [0.22, 1, 0.36, 1] }}
+                        className="h-full rounded-full bg-gradient-to-r from-primary to-amber-400"
                       />
                     </div>
                   </div>
@@ -477,36 +637,42 @@ export function FoundationOverview() {
           </CardContent>
         </Card>
 
+        {/* Projects */}
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-3">
             <CardTitle className="flex items-center gap-1.5 text-sm">
               <Folder className="h-3.5 w-3.5 text-primary" />
               Projects
             </CardTitle>
-            <Link href="/projects" className="text-[11px] text-primary hover:underline">
-              Manage →
+            <Link href="/projects">
+              <LearnMoreHover className="text-[11px]">Manage</LearnMoreHover>
             </Link>
           </CardHeader>
           <CardContent className="space-y-3 text-xs">
             {!projects || projects.length === 0 ? (
-              <p className="py-6 text-center text-muted-foreground">
-                No projects yet. Create one in Projects to track milestones.
-              </p>
+              <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border/80 py-6 text-center text-muted-foreground">
+                <p>No projects yet. Track milestones &amp; linked repos.</p>
+                <Link href="/projects" className="mt-2">
+                  <LearnMoreHover className="text-[11px]">Create Project</LearnMoreHover>
+                </Link>
+              </div>
             ) : (
-              projects.slice(0, 4).map((proj) => (
-                <div key={proj.id} className="space-y-1">
+              projects.slice(0, 4).map((proj, idx) => (
+                <div key={proj.id} className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="truncate font-medium text-foreground">
                       {proj.name}
                     </span>
-                    <span className="shrink-0 font-mono text-muted-foreground">
+                    <span className="shrink-0 font-mono text-primary">
                       {proj.progressPercentage}%
                     </span>
                   </div>
                   <div className="h-1.5 w-full overflow-hidden rounded-full bg-elevated">
-                    <div
-                      className="h-full rounded-full bg-[color:var(--success)] transition-all"
-                      style={{ width: `${proj.progressPercentage}%` }}
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: `${proj.progressPercentage}%` }}
+                      transition={{ duration: 0.55, delay: idx * 0.06, ease: [0.22, 1, 0.36, 1] }}
+                      className="h-full rounded-full bg-[color:var(--success)]"
                     />
                   </div>
                 </div>
@@ -516,9 +682,10 @@ export function FoundationOverview() {
         </Card>
       </div>
 
+      {/* Bottom 2-Column Row: GitHub Contributions + Insights & Goals */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <Card className="lg:col-span-8">
-          <CardHeader className="flex flex-row items-center justify-between gap-2">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
             <div>
               <CardTitle className="flex items-center gap-2 text-sm">
                 <FolderCode className="h-4 w-4 text-primary" />
@@ -531,8 +698,8 @@ export function FoundationOverview() {
                   : ''}
               </CardDescription>
             </div>
-            <Badge variant="development">
-              {ghSummary?.totalContributions ?? 0} total
+            <Badge variant="development" className="font-mono">
+              <NumberPopIn value={ghSummary?.totalContributions ?? 0} /> total
             </Badge>
           </CardHeader>
           <CardContent>
@@ -545,49 +712,69 @@ export function FoundationOverview() {
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-4">
-          <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-sm">
-              <Bulb className="h-4 w-4 text-[color:var(--warning)]" />
-              Insights &amp; Active Goals
-            </CardTitle>
-            <CardDescription className="text-xs">
-              Real tracked observations &amp; progress
-            </CardDescription>
+        <Card className="flex flex-col justify-between lg:col-span-4">
+          <CardHeader className="flex flex-row items-center justify-between pb-3">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-sm">
+                <Bulb className="h-4 w-4 text-[color:var(--warning)]" />
+                Insights &amp; Active Goals
+              </CardTitle>
+              <CardDescription className="text-xs">
+                Tracked observations &amp; milestones
+              </CardDescription>
+            </div>
+            <Link href="/goals">
+              <LearnMoreHover className="text-[11px]">Goals</LearnMoreHover>
+            </Link>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="flex-1 space-y-3">
             {(insights ?? []).slice(0, 2).map((item) => (
               <div
                 key={item.id}
-                className="rounded-lg border border-border bg-elevated/60 p-3 text-xs"
+                className="rounded-xl border border-border border-l-2 border-l-primary bg-elevated/60 p-3 text-xs transition-colors hover:bg-elevated"
               >
-                <p className="font-medium text-foreground">{item.title}</p>
-                <p className="mt-0.5 text-muted-foreground">{item.description}</p>
+                <p className="font-semibold text-foreground">{item.title}</p>
+                <p className="mt-1 leading-relaxed text-muted-foreground">
+                  {item.description}
+                </p>
               </div>
             ))}
 
-            {(goals ?? []).slice(0, 2).map((g) => {
-              const pct = Math.min(100, Math.round((g.currentValue / g.targetValue) * 100));
+            {(goals ?? []).slice(0, 3).map((g, idx) => {
+              const pct = Math.min(100, Math.round((g.currentValue / Math.max(1, g.targetValue)) * 100));
               return (
                 <div
                   key={g.id}
-                  className="rounded-lg border border-border bg-card p-2.5 text-xs"
+                  className="space-y-1.5 rounded-xl border border-border/80 bg-card/80 p-3 text-xs transition-colors hover:border-primary/40"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="flex items-center gap-1.5 truncate font-medium text-foreground">
                       <TargetDart className="h-3.5 w-3.5 shrink-0 text-primary" />
                       {g.title}
                     </span>
-                    <span className="font-mono text-[11px] text-primary">{pct}%</span>
+                    <span className="shrink-0 font-mono text-[11px] font-semibold text-primary">
+                      {pct}%
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-elevated">
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: `${pct}%` }}
+                      transition={{ duration: 0.55, delay: idx * 0.06 }}
+                      className="h-full rounded-full bg-primary"
+                    />
                   </div>
                 </div>
               );
             })}
 
             {(!insights || insights.length === 0) && (!goals || goals.length === 0) ? (
-              <p className="py-4 text-center text-xs text-muted-foreground">
-                Sync GitHub or add a Goal to populate insights.
-              </p>
+              <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border/80 py-6 text-center text-xs text-muted-foreground">
+                <p>Sync GitHub or add a Goal to populate insights.</p>
+                <Link href="/goals" className="mt-2">
+                  <LearnMoreHover className="text-[11px]">Add Goal</LearnMoreHover>
+                </Link>
+              </div>
             ) : null}
           </CardContent>
         </Card>

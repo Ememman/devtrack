@@ -32,7 +32,7 @@ export function AppHeader({
   });
 
   return (
-    <header className="z-20 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border bg-card/90 px-3 backdrop-blur-md sm:gap-3 sm:px-6">
+    <header className="z-20 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border/80 bg-card/85 px-3 backdrop-blur-xl sm:gap-3 sm:px-6">
       <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
         {onOpenMobileMenu ? (
           <Button
@@ -49,6 +49,7 @@ export function AppHeader({
         <div className="min-w-0 truncate">
           <TrackingStatusIndicator
             status={desktopStatus?.status ?? 'companion_offline'}
+            lastHeartbeatAt={desktopStatus?.lastHeartbeatAt}
           />
         </div>
       </div>

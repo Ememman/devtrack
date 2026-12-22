@@ -35,12 +35,13 @@ export function PageHeader({
           ) : null}
           <TextReveal className="min-w-0 flex-1">
             {kicker ? (
-              <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
+              <p className="mb-1 inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
+                <span className="h-1.5 w-1.5 rounded-full bg-primary shadow-[0_0_8px_rgba(255,113,51,0.75)]" />
                 {kicker}
               </p>
             ) : null}
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[26px]">
+              <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[28px]">
                 {title}
               </h1>
               {badge}
@@ -56,7 +57,7 @@ export function PageHeader({
           <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>
         ) : null}
       </div>
-      <div className="h-[1.5px] w-full rounded-full bg-gradient-to-r from-primary via-primary/55 to-transparent" />
+      <div className="h-[1.5px] w-full rounded-full bg-gradient-to-r from-primary via-primary/45 to-transparent" />
     </div>
   );
 }

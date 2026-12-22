@@ -1,6 +1,7 @@
 'use client';
 
 import { ChevronLeft, ChevronRight } from '@gravity-ui/icons';
+import { motion } from 'framer-motion';
 import { AnimatedSelect } from '@/components/ui/animated-select';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -35,8 +36,8 @@ export function PaginationBar({
   for (let p = from; p <= to; p++) pages.push(p);
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-border bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-      <p className="text-xs text-muted-foreground">
+    <div className="flex flex-col gap-3 rounded-2xl border border-border/85 bg-card/90 px-4 py-3 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+      <p className="font-mono text-xs text-muted-foreground">
         Showing <strong className="text-foreground">{start}–{end}</strong> of{' '}
         <strong className="text-foreground">{total}</strong> records
       </p>
@@ -60,7 +61,7 @@ export function PaginationBar({
             type="button"
             variant="outline"
             size="icon"
-            className="h-8 w-8"
+            className="h-8 w-8 rounded-lg"
             disabled={page <= 1}
             onClick={() => onPageChange(page - 1)}
             aria-label="Previous page"
@@ -68,27 +69,37 @@ export function PaginationBar({
             <ChevronLeft className="h-3.5 w-3.5" />
           </Button>
 
-          {pages.map((p) => (
-            <button
-              key={p}
-              type="button"
-              onClick={() => onPageChange(p)}
-              className={cn(
-                'flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-lg px-2 text-xs font-medium transition-colors',
-                p === page
-                  ? 'bg-primary text-primary-foreground shadow-sm'
-                  : 'border border-border bg-card text-muted-foreground hover:bg-elevated hover:text-foreground',
-              )}
-            >
-              {p}
-            </button>
-          ))}
+          {pages.map((p) => {
+            const active = p === page;
+            return (
+              <button
+                key={p}
+                type="button"
+                onClick={() => onPageChange(p)}
+                className={cn(
+                  'relative flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-lg px-2 text-xs font-semibold transition-colors',
+                  active
+                    ? 'text-primary-foreground'
+                    : 'border border-border bg-card text-muted-foreground hover:border-primary/40 hover:bg-elevated hover:text-foreground',
+                )}
+              >
+                {active ? (
+                  <motion.span
+                    layoutId="pagination-active-page"
+                    transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+                    className="absolute inset-0 rounded-lg bg-primary shadow-sm shadow-primary/35"
+                  />
+                ) : null}
+                <span className="relative z-10">{p}</span>
+              </button>
+            );
+          })}
 
           <Button
             type="button"
             variant="outline"
             size="icon"
-            className="h-8 w-8"
+            className="h-8 w-8 rounded-lg"
             disabled={page >= totalPages}
             onClick={() => onPageChange(page + 1)}
             aria-label="Next page"
