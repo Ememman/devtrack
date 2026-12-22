@@ -280,5 +280,24 @@
       "backLabel": "Back to Settings",
       "privacyLink": "Privacy Policy"
     }
+  },
+  "landing": {
+    "navFeatures": "Features",
+    "navWorkflow": "Workflow",
+    "navPrivacy": "Privacy",
+    "navEcosystem": "Ecosystem",
+    "login": "Log in",
+    "signUp": "Sign up",
+    "openDashboard": "Dashboard",
+    "heroTagline": "CODE · FOCUS · SHIP · REFLECT",
+    "getStarted": "Get Started",
+    "showcaseHeading": "Track your craft",
+    "narrativeTop": "Elevating",
+    "narrativeBottom": "Your DevStory",
+    "narrativeBody": "Because \"I was busy coding\" deserves real signal. DevTrack turns commits, pull requests, focus sessions, and desktop momentum into insights you own.",
+    "launchWorkspace": "Launch Workspace",
+    "stackHeading": "No matter the stack, stay on track.",
+    "finaleHeadline": "The personal analytics suite for modern developers.",
+    "footerTagline": "TRACKING CONSISTENCY"
   }
 }

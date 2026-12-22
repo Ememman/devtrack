@@ -280,5 +280,24 @@
       "backLabel": "설정으로 돌아가기",
       "privacyLink": "개인정보 처리방침"
     }
+  },
+  "landing": {
+    "navFeatures": "기능",
+    "navWorkflow": "워크플로",
+    "navPrivacy": "개인정보",
+    "navEcosystem": "생태계",
+    "login": "로그인",
+    "signUp": "회원가입",
+    "openDashboard": "대시보드",
+    "heroTagline": "CODE · FOCUS · SHIP · REFLECT",
+    "getStarted": "시작하기",
+    "showcaseHeading": "개발 여정을 기록하세요",
+    "narrativeTop": "더 선명해지는",
+    "narrativeBottom": "당신의 DevStory",
+    "narrativeBody": "모든 코딩의 순간에는 진짜 데이터가 필요합니다. DevTrack은 커밋, PR, 집중 세션, 데스크톱 흐름을 온전히 당신만의 인사이트로 바꿉니다.",
+    "launchWorkspace": "워크스페이스 시작",
+    "stackHeading": "어떤 기술 스택이든, 흐름을 놓치지 마세요.",
+    "finaleHeadline": "현대 개발자를 위한 개인 애널리틱스 스위트.",
+    "footerTagline": "꾸준함을 기록하다"
   }
 }
