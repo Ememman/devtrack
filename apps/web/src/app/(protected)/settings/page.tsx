@@ -467,21 +467,23 @@ export default function SettingsPage() {
   }, [ruleFilterKind, ruleSearch, rules]);
 
   return (
-    <div className="w-full space-y-6">
-      <PageHeader
-        kicker="System"
-        title="Settings"
-        description="Account, integrations, security, tracking & privacy."
-      />
+    <div className="mx-auto w-full max-w-5xl space-y-6">
+      <div className="space-y-4">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[28px]">
+            Settings
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Manage your account settings and preferences
+          </p>
+        </div>
 
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-        {/* Left Navigation Rail (desktop) / Pill Tabs (mobile) */}
+        {/* PeakPlanner-inspired Clean Top Pill Tabs */}
         <nav
           aria-label="Settings categories"
-          className="flex shrink-0 gap-1.5 overflow-x-auto pb-1 lg:sticky lg:top-6 lg:w-60 lg:flex-col lg:overflow-visible lg:pb-0"
+          className="flex items-center gap-2 overflow-x-auto pb-1"
         >
           {SETTINGS_TABS.map((tab) => {
-            const Icon = tab.icon;
             const active = activeTab === tab.id;
             return (
               <button
@@ -489,44 +491,92 @@ export default function SettingsPage() {
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
                 className={cn(
-                  'flex shrink-0 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-all',
+                  'shrink-0 cursor-pointer rounded-full px-4 py-2 text-xs font-semibold transition-all',
                   active
-                    ? 'border-primary/60 bg-primary/12 text-foreground shadow-xs'
-                    : 'border-transparent bg-card/60 text-muted-foreground hover:border-border hover:bg-card hover:text-foreground',
+                    ? 'bg-foreground text-background shadow-sm'
+                    : 'bg-elevated/70 text-muted-foreground hover:bg-elevated hover:text-foreground',
                 )}
               >
-                <div
-                  className={cn(
-                    'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
-                    active ? 'bg-primary text-primary-foreground' : 'bg-elevated text-muted-foreground',
-                  )}
-                >
-                  <Icon className="h-4 w-4" />
-                </div>
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-semibold">{tab.label}</p>
-                  <p className="hidden truncate text-[10px] text-muted-foreground lg:block">
-                    {tab.hint}
-                  </p>
-                </div>
+                {tab.label}
               </button>
             );
           })}
         </nav>
+      </div>
 
-        {/* Active Tab Content */}
-        <div className="min-w-0 flex-1 space-y-5">
-          {activeTab === 'account' ? (
-            <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-              <Card id="profile" className="xl:col-span-7">
-                <CardHeader className="pb-3">
-                  <CardTitle className="flex items-center gap-2 text-base">
-                    <Person className="h-4 w-4 text-primary" />
-                    Profile &amp; Avatar
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
-                  <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-primary/50 bg-elevated shadow-md">
+      {/* Active Tab Content */}
+      <div className="space-y-6">
+        {activeTab === 'account' ? (
+          <div className="divide-y divide-border/75">
+            {/* Row 1: Profile */}
+            <section
+              id="profile"
+              className="grid grid-cols-1 gap-6 py-7 first:pt-2 lg:grid-cols-12"
+            >
+              <div className="lg:col-span-4">
+                <h2 className="text-sm font-semibold text-foreground">Profile</h2>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Set your account details
+                </p>
+              </div>
+
+              <div className="flex flex-col-reverse gap-6 sm:flex-row sm:items-start lg:col-span-8">
+                <div className="flex-1 space-y-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="settings-display-name"
+                        className="text-xs font-medium text-muted-foreground"
+                      >
+                        Display Name
+                      </label>
+                      <Input
+                        id="settings-display-name"
+                        value={displayName}
+                        onChange={(e) => setDisplayName(e.target.value)}
+                        placeholder="Your name"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="settings-username"
+                        className="text-xs font-medium text-muted-foreground"
+                      >
+                        Username
+                      </label>
+                      <Input
+                        id="settings-username"
+                        value={user?.username ? `@${user.username}` : ''}
+                        disabled
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="settings-email"
+                      className="text-xs font-medium text-muted-foreground"
+                    >
+                      Email
+                    </label>
+                    <Input id="settings-email" value={user?.email ?? ''} disabled />
+                  </div>
+
+                  <div className="pt-1">
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => saveProfile.mutate()}
+                      disabled={saveProfile.isPending}
+                    >
+                      {saveProfile.isPending ? 'Saving...' : 'Save Profile'}
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Circular Avatar + Pill Actions */}
+                <div className="flex shrink-0 flex-col items-center gap-3">
+                  <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border border-border bg-elevated shadow-md">
                     {avatarUrl ? (
                       <img
                         src={avatarUrl}
@@ -534,67 +584,59 @@ export default function SettingsPage() {
                         className="h-full w-full object-cover"
                       />
                     ) : (
-                      <Person className="h-8 w-8 text-muted-foreground" />
+                      <Person className="h-9 w-9 text-muted-foreground" />
                     )}
                   </div>
-
-                  <div className="w-full flex-1 space-y-3">
-                    <Input
-                      value={displayName}
-                      onChange={(e) => setDisplayName(e.target.value)}
-                      placeholder="Display name"
-                      className="w-full"
-                    />
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={handleRandomizeAvatar}
-                      >
-                        <Shuffle className="h-3.5 w-3.5 text-primary" />
-                        Randomize
-                      </Button>
-                      <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp"
-                        onChange={handleAvatarUpload}
-                        className="hidden"
-                      />
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => fileInputRef.current?.click()}
-                      >
-                        <Upload className="h-3.5 w-3.5" />
-                        Upload
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        onClick={() => saveProfile.mutate()}
-                        disabled={saveProfile.isPending}
-                        className="sm:ml-auto"
-                      >
-                        {saveProfile.isPending ? 'Saving...' : 'Save Profile'}
-                      </Button>
-                    </div>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={handleAvatarUpload}
+                    className="hidden"
+                  />
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="cursor-pointer rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary/50 hover:bg-elevated"
+                    >
+                      Edit photo
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleRandomizeAvatar}
+                      aria-label="Randomize avatar"
+                      title="Randomize avatar"
+                      className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary"
+                    >
+                      <Shuffle className="h-3.5 w-3.5" />
+                    </button>
                   </div>
-                </CardContent>
-              </Card>
+                </div>
+              </div>
+            </section>
 
-              <Card id="appearance" className="xl:col-span-5">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base">Appearance</CardTitle>
-                  <CardDescription className="text-xs">Obsidian Ember theme</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid grid-cols-3 gap-2.5">
+            {/* Row 2: Appearance & Timezone */}
+            <section
+              id="appearance"
+              className="grid grid-cols-1 gap-6 py-7 lg:grid-cols-12"
+            >
+              <div className="lg:col-span-4">
+                <h2 className="text-sm font-semibold text-foreground">
+                  Timezone &amp; preferences
+                </h2>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Theme, timezone &amp; week start
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:col-span-8">
+                <div className="space-y-1.5">
+                  <p className="text-xs font-medium text-muted-foreground">Theme</p>
+                  <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-border bg-elevated/40 p-1">
                     {(
                       [
-                        { value: 'system', label: 'System', icon: Display },
+                        { value: 'system', label: 'Auto', icon: Display },
                         { value: 'dark', label: 'Dark', icon: Moon },
                         { value: 'light', label: 'Light', icon: Sun },
                       ] as const
@@ -606,22 +648,111 @@ export default function SettingsPage() {
                           type="button"
                           onClick={() => handleThemeSelect(value)}
                           className={cn(
-                            'flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border px-3 py-3 text-xs font-medium transition-all',
+                            'flex cursor-pointer items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-medium transition-all',
                             active
-                              ? 'border-primary bg-primary/14 text-primary shadow-sm ring-2 ring-primary/15'
-                              : 'border-border bg-elevated/50 text-muted-foreground hover:border-foreground/30 hover:text-foreground',
+                              ? 'bg-primary text-primary-foreground shadow-xs'
+                              : 'text-muted-foreground hover:text-foreground',
                           )}
                         >
-                          <Icon className="h-4 w-4" />
+                          <Icon className="h-3.5 w-3.5" />
                           {label}
                         </button>
                       );
                     })}
                   </div>
-                </CardContent>
-              </Card>
-            </div>
-          ) : null}
+                </div>
+
+                <div className="space-y-1.5">
+                  <p className="text-xs font-medium text-muted-foreground">Timezone</p>
+                  <Input value={schedule?.timezone ?? 'Asia/Manila'} disabled />
+                </div>
+
+                <div className="space-y-1.5">
+                  <p className="text-xs font-medium text-muted-foreground">Week Starts On</p>
+                  <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-border bg-elevated/40 p-1">
+                    {([1, 0] as const).map((day) => (
+                      <button
+                        key={day}
+                        type="button"
+                        disabled={updateLifecyclePref.isPending}
+                        onClick={() => updateLifecyclePref.mutate({ weekStartsOn: day })}
+                        className={cn(
+                          'cursor-pointer rounded-lg py-1.5 text-xs font-medium transition-all',
+                          weekStartsOn === day
+                            ? 'bg-primary text-primary-foreground shadow-xs'
+                            : 'text-muted-foreground hover:text-foreground',
+                        )}
+                      >
+                        {day === 1 ? 'Monday' : 'Sunday'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* Row 3: Activity & Idle Calibration Slider */}
+            <section className="grid grid-cols-1 gap-6 py-7 lg:grid-cols-12">
+              <div className="lg:col-span-4">
+                <h2 className="text-sm font-semibold text-foreground">
+                  Idle &amp; activity calibration
+                </h2>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Inactivity threshold before marking idle
+                </p>
+              </div>
+
+              <div className="space-y-3 lg:col-span-8">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">
+                    Idle timeout:{' '}
+                    <strong className="font-mono text-foreground">{idleMinutes} mins</strong>
+                  </span>
+                  <span className="rounded-full bg-foreground px-2.5 py-0.5 font-mono text-[11px] font-semibold text-background">
+                    {idleMinutes}m
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={1}
+                  max={30}
+                  value={idleMinutes}
+                  onChange={(e) => setIdleMinutes(Number(e.target.value))}
+                  aria-label="Idle timeout in minutes"
+                  className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-elevated accent-primary"
+                />
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <div className="flex flex-wrap gap-1.5">
+                    {IDLE_PRESETS.map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setIdleMinutes(m)}
+                        className={cn(
+                          'cursor-pointer rounded-full border px-2.5 py-1 font-mono text-[11px] font-medium transition-colors',
+                          idleMinutes === m
+                            ? 'border-primary bg-primary/15 text-primary'
+                            : 'border-border bg-card text-muted-foreground hover:text-foreground',
+                        )}
+                      >
+                        {m}m
+                      </button>
+                    ))}
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={saveSchedule.isPending}
+                    onClick={() => saveSchedule.mutate()}
+                  >
+                    {saveSchedule.isPending ? 'Saving...' : 'Save Calibration'}
+                  </Button>
+                </div>
+              </div>
+            </section>
+          </div>
+        ) : null}
 
           {activeTab === 'integrations' ? (
             <>
@@ -1408,7 +1539,6 @@ export default function SettingsPage() {
       </Card>
             </>
           ) : null}
-        </div>
       </div>
     </div>
   );
