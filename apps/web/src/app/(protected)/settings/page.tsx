@@ -27,7 +27,7 @@ import {
   Upload,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { PageHeader } from '@/components/shared/page-header';
 import { SecuritySessionsCard } from '@/components/shared/security-sessions-card';
 import { AnimatedSelect } from '@/components/ui/animated-select';
@@ -97,23 +97,51 @@ function EmberSwitch({
   );
 }
 
-const SETTINGS_SECTIONS = [
-  { id: 'profile', label: 'Profile' },
-  { id: 'appearance', label: 'Appearance' },
-  { id: 'github', label: 'GitHub' },
-  { id: 'devices', label: 'Devices' },
-  { id: 'security', label: 'Security & 2FA' },
-  { id: 'schedule', label: 'Schedule' },
-  { id: 'classifications', label: 'Classifications' },
-  { id: 'privacy', label: 'Privacy' },
-  { id: 'legal', label: 'Legal & Terms' },
-] as const;
+type SettingsTabId = 'account' | 'integrations' | 'security' | 'tracking' | 'privacy';
+
+const SETTINGS_TABS: Array<{
+  id: SettingsTabId;
+  label: string;
+  hint: string;
+  icon: ComponentType<{ className?: string }>;
+}> = [
+  { id: 'account', label: 'Account & Theme', hint: 'Profile, avatar, mode', icon: Person },
+  { id: 'integrations', label: 'Integrations & Devices', hint: 'GitHub, desktop, bridge', icon: LogoGithub },
+  { id: 'security', label: 'Security & Access', hint: '2FA, sessions, keys', icon: ShieldCheck },
+  { id: 'tracking', label: 'Schedule & Rules', hint: 'Hours, apps, domains', icon: CalendarClock },
+  { id: 'privacy', label: 'Data, Privacy & Legal', hint: 'Retention, exports, terms', icon: Display },
+];
+
+const HASH_TO_TAB: Record<string, SettingsTabId> = {
+  profile: 'account',
+  appearance: 'account',
+  github: 'integrations',
+  devices: 'integrations',
+  security: 'security',
+  schedule: 'tracking',
+  classifications: 'tracking',
+  privacy: 'privacy',
+  legal: 'privacy',
+};
 
 const IDLE_PRESETS = [3, 5, 10, 15];
 
 export default function SettingsPage() {
   const queryClient = useQueryClient();
   const { user, refreshUser } = useAuth();
+  const [activeTab, setActiveTab] = useState<SettingsTabId>('account');
+
+  useEffect(() => {
+    const syncFromHash = () => {
+      const hash = window.location.hash.replace(/^#/, '').toLowerCase();
+      if (hash && HASH_TO_TAB[hash]) {
+        setActiveTab(HASH_TO_TAB[hash]);
+      }
+    };
+    syncFromHash();
+    window.addEventListener('hashchange', syncFromHash);
+    return () => window.removeEventListener('hashchange', syncFromHash);
+  }, []);
   const { theme, setTheme } = useTheme();
   const toast = useToast();
   const { isSyncing, requestSync } = useGitHubSync();
@@ -443,143 +471,168 @@ export default function SettingsPage() {
       <PageHeader
         kicker="System"
         title="Settings"
-        description="Profile, GitHub sync, devices, schedule & rules."
+        description="Account, integrations, security, tracking & privacy."
       />
 
-      <nav
-        aria-label="Settings sections"
-        className="flex items-center gap-1.5 overflow-x-auto pb-1"
-      >
-        {SETTINGS_SECTIONS.map((sec) => (
-          <a
-            key={sec.id}
-            href={`#${sec.id}`}
-            className="shrink-0 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/50 hover:bg-elevated hover:text-foreground"
-          >
-            {sec.label}
-          </a>
-        ))}
-      </nav>
-
-      <Card id="profile" className="scroll-mt-6">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Person className="h-4 w-4 text-primary" />
-            Profile &amp; Avatar
-          </CardTitle>
-          <CardDescription>
-            Upload your own profile photo or generate a unique local avatar via Multiavatar.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
-          <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-primary/50 bg-elevated shadow-md">
-            {avatarUrl ? (
-              <img
-                src={avatarUrl}
-                alt={displayName || 'Profile avatar'}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <Person className="h-8 w-8 text-muted-foreground" />
-            )}
-          </div>
-
-          <div className="w-full flex-1 space-y-3">
-            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-              <Input
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="Display name"
-                className="w-full sm:max-w-xs"
-              />
-              <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={handleRandomizeAvatar}
-                  className="w-full sm:w-auto"
-                >
-                  <Shuffle className="h-3.5 w-3.5 shrink-0 text-primary" />
-                  <span className="truncate">Randomize</span>
-                </Button>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  onChange={handleAvatarUpload}
-                  className="hidden"
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="w-full sm:w-auto"
-                >
-                  <Upload className="h-3.5 w-3.5 shrink-0" />
-                  Upload Photo
-                </Button>
-              </div>
-              <Button
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+        {/* Left Navigation Rail (desktop) / Pill Tabs (mobile) */}
+        <nav
+          aria-label="Settings categories"
+          className="flex shrink-0 gap-1.5 overflow-x-auto pb-1 lg:sticky lg:top-6 lg:w-60 lg:flex-col lg:overflow-visible lg:pb-0"
+        >
+          {SETTINGS_TABS.map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
                 type="button"
-                onClick={() => saveProfile.mutate()}
-                disabled={saveProfile.isPending}
-                className="w-full sm:w-auto"
+                onClick={() => setActiveTab(tab.id)}
+                className={cn(
+                  'flex shrink-0 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-all',
+                  active
+                    ? 'border-primary/60 bg-primary/12 text-foreground shadow-xs'
+                    : 'border-transparent bg-card/60 text-muted-foreground hover:border-border hover:bg-card hover:text-foreground',
+                )}
               >
-                {saveProfile.isPending ? 'Saving...' : 'Save Profile'}
-              </Button>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card id="appearance" className="scroll-mt-6">
-        <CardHeader>
-          <CardTitle>Appearance — Obsidian Ember</CardTitle>
-          <CardDescription>
-            Follows your system theme by default and persists your preference locally and in your account.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-3 gap-3 sm:max-w-md">
-            {(
-              [
-                { value: 'system', label: 'System', icon: Display },
-                { value: 'dark', label: 'Dark', icon: Moon },
-                { value: 'light', label: 'Light', icon: Sun },
-              ] as const
-            ).map(({ value, label, icon: Icon }) => {
-              const active = theme === value;
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => handleThemeSelect(value)}
+                <div
                   className={cn(
-                    'flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-medium transition-all',
-                    active
-                      ? 'border-primary bg-primary/14 text-primary shadow-sm ring-2 ring-primary/15'
-                      : 'border-border bg-elevated/50 text-muted-foreground hover:border-foreground/30 hover:text-foreground',
+                    'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
+                    active ? 'bg-primary text-primary-foreground' : 'bg-elevated text-muted-foreground',
                   )}
                 >
                   <Icon className="h-4 w-4" />
-                  {label}
-                </button>
-              );
-            })}
-          </div>
-        </CardContent>
-      </Card>
+                </div>
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-semibold">{tab.label}</p>
+                  <p className="hidden truncate text-[10px] text-muted-foreground lg:block">
+                    {tab.hint}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+        </nav>
 
-      <Card id="github" className="scroll-mt-6">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <LogoGithub className="h-4 w-4 text-primary" />
-            GitHub Integration (24/7 Independent)
-          </CardTitle>
-          <CardDescription>
-            Connect with a GitHub Personal Access Token (repo + read:user scopes). Stored encrypted with AES-256-GCM on the server.
-          </CardDescription>
-        </CardHeader>
+        {/* Active Tab Content */}
+        <div className="min-w-0 flex-1 space-y-5">
+          {activeTab === 'account' ? (
+            <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+              <Card id="profile" className="xl:col-span-7">
+                <CardHeader className="pb-3">
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <Person className="h-4 w-4 text-primary" />
+                    Profile &amp; Avatar
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
+                  <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-primary/50 bg-elevated shadow-md">
+                    {avatarUrl ? (
+                      <img
+                        src={avatarUrl}
+                        alt={displayName || 'Profile avatar'}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <Person className="h-8 w-8 text-muted-foreground" />
+                    )}
+                  </div>
+
+                  <div className="w-full flex-1 space-y-3">
+                    <Input
+                      value={displayName}
+                      onChange={(e) => setDisplayName(e.target.value)}
+                      placeholder="Display name"
+                      className="w-full"
+                    />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={handleRandomizeAvatar}
+                      >
+                        <Shuffle className="h-3.5 w-3.5 text-primary" />
+                        Randomize
+                      </Button>
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={handleAvatarUpload}
+                        className="hidden"
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => fileInputRef.current?.click()}
+                      >
+                        <Upload className="h-3.5 w-3.5" />
+                        Upload
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => saveProfile.mutate()}
+                        disabled={saveProfile.isPending}
+                        className="sm:ml-auto"
+                      >
+                        {saveProfile.isPending ? 'Saving...' : 'Save Profile'}
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card id="appearance" className="xl:col-span-5">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base">Appearance</CardTitle>
+                  <CardDescription className="text-xs">Obsidian Ember theme</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-3 gap-2.5">
+                    {(
+                      [
+                        { value: 'system', label: 'System', icon: Display },
+                        { value: 'dark', label: 'Dark', icon: Moon },
+                        { value: 'light', label: 'Light', icon: Sun },
+                      ] as const
+                    ).map(({ value, label, icon: Icon }) => {
+                      const active = theme === value;
+                      return (
+                        <button
+                          key={value}
+                          type="button"
+                          onClick={() => handleThemeSelect(value)}
+                          className={cn(
+                            'flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border px-3 py-3 text-xs font-medium transition-all',
+                            active
+                              ? 'border-primary bg-primary/14 text-primary shadow-sm ring-2 ring-primary/15'
+                              : 'border-border bg-elevated/50 text-muted-foreground hover:border-foreground/30 hover:text-foreground',
+                          )}
+                        >
+                          <Icon className="h-4 w-4" />
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          ) : null}
+
+          {activeTab === 'integrations' ? (
+            <>
+              <Card id="github">
+                <CardHeader className="pb-3">
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <LogoGithub className="h-4 w-4 text-primary" />
+                    GitHub Integration
+                  </CardTitle>
+                  <CardDescription className="text-xs">24/7 personal &amp; collaborator repo sync</CardDescription>
+                </CardHeader>
         <CardContent className="space-y-4">
           {ghProfile?.connected ? (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-elevated/50 p-4">
@@ -674,15 +727,12 @@ export default function SettingsPage() {
         </CardContent>
       </Card>
 
-      <Card id="devices" className="scroll-mt-6">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
+      <Card id="devices">
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-base">
             <Display className="h-4 w-4 text-[color:var(--success)]" />
-            Desktop Companion &amp; Browser Extension Devices
+            Desktop &amp; Extension Devices
           </CardTitle>
-          <CardDescription>
-            Register a Windows device token to authenticate your Electron companion.
-          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
@@ -766,14 +816,9 @@ export default function SettingsPage() {
 
           <div className="space-y-2.5 rounded-xl border border-border bg-elevated/40 p-3.5 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p className="font-semibold text-foreground">
-                  Local Companion Bridge Pairing (127.0.0.1:47891)
-                </p>
-                <p className="text-[11px] text-muted-foreground">
-                  Paste the per-install Bridge Secret from your Electron Companion to enable the native always-on-top Focus Timer overlay. Stored locally in this browser only.
-                </p>
-              </div>
+              <p className="font-semibold text-foreground">
+                Local Bridge Pairing (127.0.0.1:47891)
+              </p>
               <Badge
                 variant={
                   bridgeStatus === 'paired'
@@ -814,29 +859,28 @@ export default function SettingsPage() {
           </div>
         </CardContent>
       </Card>
+            </>
+          ) : null}
 
-      <SecuritySessionsCard />
+          {activeTab === 'security' ? <SecuritySessionsCard /> : null}
 
-      <Card id="schedule" className="scroll-mt-6">
-        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <CardTitle className="flex items-center gap-2">
-                <CalendarClock className="h-4 w-4 text-primary" />
-                Desktop Working Schedule ({schedule?.timezone ?? 'Asia/Manila'})
-              </CardTitle>
-              <Badge variant="outline" className="font-mono text-[11px]">
-                {scheduleSummary.activeDays}d · {scheduleSummary.totalHours}h / week
-              </Badge>
-              {schedule?.isPaused ? (
-                <Badge variant="idle">Paused</Badge>
-              ) : (
-                <Badge variant="productive">Scheduled</Badge>
-              )}
-            </div>
-            <CardDescription>
-              Customize active days, working hours, and idle threshold. Applies only to desktop &amp; browser tracking (GitHub runs 24/7).
-            </CardDescription>
+          {activeTab === 'tracking' ? (
+            <>
+      <Card id="schedule">
+        <CardHeader className="flex flex-col gap-3 pb-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <CalendarClock className="h-4 w-4 text-primary" />
+              Working Schedule ({schedule?.timezone ?? 'Asia/Manila'})
+            </CardTitle>
+            <Badge variant="outline" className="font-mono text-[11px]">
+              {scheduleSummary.activeDays}d · {scheduleSummary.totalHours}h / wk
+            </Badge>
+            {schedule?.isPaused ? (
+              <Badge variant="idle">Paused</Badge>
+            ) : (
+              <Badge variant="productive">Active</Badge>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button type="button" size="sm" variant="outline" onClick={() => togglePause.mutate()}>
@@ -1016,18 +1060,13 @@ export default function SettingsPage() {
         </CardContent>
       </Card>
 
-      <Card id="classifications" className="scroll-mt-6">
-        <CardHeader>
+      <Card id="classifications">
+        <CardHeader className="pb-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <CardTitle className="flex items-center gap-2">
-                <SlidersHorizontal className="h-4 w-4 text-primary" />
-                Application &amp; Website Classifications
-              </CardTitle>
-              <CardDescription className="mt-1">
-                Customize whether apps (e.g., Discord, Spotify, VS Code) or domains (e.g., facebook.com, youtube.com) count as productive, neutral, or distracting.
-              </CardDescription>
-            </div>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <SlidersHorizontal className="h-4 w-4 text-primary" />
+              App &amp; Domain Classifications
+            </CardTitle>
             <Badge variant="outline" className="font-mono text-[11px]">
               {(rules ?? []).length} rules
             </Badge>
@@ -1199,16 +1238,17 @@ export default function SettingsPage() {
           </div>
         </CardContent>
       </Card>
+            </>
+          ) : null}
 
-      <Card id="privacy" className="scroll-mt-6">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
+          {activeTab === 'privacy' ? (
+            <>
+      <Card id="privacy">
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-base">
             <ShieldCheck className="h-4 w-4 text-primary" />
-            Privacy &amp; Data Controls
+            Data Lifecycle &amp; Exports
           </CardTitle>
-          <CardDescription>
-            Export your complete activity archive or clear stored desktop and browser usage segments.
-          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-3 rounded-xl border border-border bg-elevated/40 p-3.5 sm:grid-cols-2">
@@ -1307,18 +1347,13 @@ export default function SettingsPage() {
       </Card>
 
       {/* Legal & Agreements */}
-      <Card id="legal" className="scroll-mt-6">
-        <CardHeader>
+      <Card id="legal">
+        <CardHeader className="pb-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <CardTitle className="flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-primary" />
-                Legal &amp; Policy Agreements
-              </CardTitle>
-              <CardDescription>
-                Review DevTrack&apos;s Privacy Policy, Terms of Service, and your active agreement status.
-              </CardDescription>
-            </div>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <ShieldCheck className="h-4 w-4 text-primary" />
+              Legal &amp; Agreements
+            </CardTitle>
             {settingsData?.preferences?.trackingConsentAcceptedAt ? (
               <Badge variant="productive" className="font-mono text-[11px]">
                 Agreed v{settingsData.preferences.trackingConsentVersion ?? '1.0'} ·{' '}
@@ -1366,11 +1401,15 @@ export default function SettingsPage() {
           >
             <span className="font-semibold text-foreground">Privacy Center</span>
             <span className="text-muted-foreground">
-              Per-feature opt-ins, dry-run compaction &amp; account erasure.
+              Opt-ins, compaction &amp; account deletion.
             </span>
           </Link>
         </CardContent>
       </Card>
+            </>
+          ) : null}
+        </div>
+      </div>
     </div>
   );
 }
