@@ -1,0 +1,284 @@
+{
+  "common": {
+    "loading": "Loading...",
+    "save": "Save",
+    "saving": "Saving...",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "close": "Close",
+    "search": "Search...",
+    "refresh": "Refresh",
+    "sync": "Sync",
+    "syncNow": "Sync Now",
+    "syncing": "Syncing...",
+    "back": "Back",
+    "next": "Next",
+    "previous": "Previous",
+    "clearAll": "Clear all",
+    "viewAll": "View all",
+    "open": "Open",
+    "create": "Create",
+    "update": "Update",
+    "copy": "Copy",
+    "copied": "Copied",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "active": "Active",
+    "total": "{count} total",
+    "savedCount": "{count} saved",
+    "trackedCount": "{count} tracked",
+    "unlockedCount": "{unlocked} / {total} unlocked",
+    "completedCount": "{completed} / {total} completed"
+  },
+  "theme": {
+    "label": "Appearance",
+    "system": "System",
+    "dark": "Dark",
+    "light": "Light",
+    "switcherAria": "Theme switcher",
+    "toastTitle": "Theme set to {theme}",
+    "toastDesc": "Preference saved to this browser."
+  },
+  "language": {
+    "label": "Language",
+    "description": "Choose your preferred display language across DevTrack.",
+    "switcherAria": "Language switcher",
+    "toastTitle": "Language changed to {language}",
+    "toastDesc": "Display language updated across the app."
+  },
+  "nav": {
+    "groups": {
+      "overview": "Overview",
+      "github": "GitHub",
+      "journey": "Developer Journey",
+      "devtools": "Dev Tools",
+      "wrapped": "Wrapped & System"
+    },
+    "items": {
+      "dashboard": "Dashboard",
+      "activity": "Activity",
+      "productivity": "Productivity",
+      "repositories": "Repositories",
+      "commits": "Commits",
+      "pullRequests": "Pull Requests",
+      "issues": "Issues",
+      "technologies": "Technologies",
+      "projects": "Projects",
+      "journal": "Developer Journal",
+      "focusSessions": "Focus Sessions",
+      "standup": "Standup & Digest",
+      "goals": "Goals",
+      "achievements": "Achievements",
+      "snippets": "Snippets Vault",
+      "toolbox": "Dev Toolbox",
+      "monthlyWrapped": "Monthly Wrapped",
+      "yearlyWrapped": "Yearly Wrapped",
+      "settings": "Settings"
+    },
+    "mobile": {
+      "home": "Home",
+      "activity": "Activity",
+      "focus": "Focus",
+      "stats": "Stats",
+      "settings": "Settings"
+    },
+    "sidebar": {
+      "developerSuite": "Developer Suite",
+      "quickActions": "Quick Actions",
+      "focus": "Focus",
+      "syncGh": "Sync GH",
+      "syncing": "Syncing...",
+      "collapse": "Collapse sidebar",
+      "expand": "Expand sidebar"
+    }
+  },
+  "header": {
+    "quickJump": "Quick jump...",
+    "openNavigation": "Open navigation",
+    "monthlyWrapped": "Monthly Wrapped",
+    "settingsIntegrations": "Settings & Integrations",
+    "signOut": "Sign out"
+  },
+  "commandPalette": {
+    "ariaLabel": "Command palette",
+    "placeholder": "Jump to any page...",
+    "noMatches": "No matching pages found.",
+    "navigate": "Navigate",
+    "open": "Open",
+    "close": "Close"
+  },
+  "auth": {
+    "loginTitle": "Welcome back",
+    "loginSubtitle": "Sign in to your DevTrack workspace.",
+    "emailLabel": "Email address",
+    "passwordLabel": "Password",
+    "signIn": "Sign in",
+    "signingIn": "Signing in...",
+    "noAccount": "Don't have an account?",
+    "createAccount": "Create account",
+    "orContinueWith": "Or continue with",
+    "registerTitle": "Create your account",
+    "registerSubtitle": "Start tracking your developer journey.",
+    "fullNameLabel": "Full name",
+    "usernameLabel": "Username",
+    "createAccountBtn": "Create account",
+    "creatingAccount": "Creating account...",
+    "haveAccount": "Already have an account?",
+    "signInLink": "Sign in",
+    "agreePrefix": "I agree to the",
+    "termsOfService": "Terms of Service",
+    "and": "and",
+    "privacyPolicy": "Privacy Policy"
+  },
+  "pages": {
+    "dashboard": {
+      "kicker": "Overview",
+      "title": "Dashboard",
+      "description": "GitHub velocity, focus time & daily momentum."
+    },
+    "activity": {
+      "kicker": "Overview",
+      "title": "Activity Timeline",
+      "description": "GitHub, desktop, browser & focus stream."
+    },
+    "productivity": {
+      "kicker": "Overview",
+      "title": "Productivity Analytics",
+      "description": "Foreground active time, focus score & distractions."
+    },
+    "repositories": {
+      "kicker": "GitHub",
+      "title": "Repositories",
+      "description": "Personal and collaborator repositories."
+    },
+    "repositoryDetail": {
+      "kicker": "Repository",
+      "description": "Repository overview and activity history.",
+      "backLabel": "Back to Repositories",
+      "openOnGithub": "Open on GitHub"
+    },
+    "commits": {
+      "kicker": "GitHub",
+      "title": "Commits",
+      "description": "Commit stream across your repositories."
+    },
+    "pullRequests": {
+      "kicker": "GitHub",
+      "title": "Pull Requests",
+      "description": "PR velocity, review turnaround & cycle time."
+    },
+    "issues": {
+      "kicker": "GitHub",
+      "title": "Issues",
+      "description": "Open and closed issues across your repos."
+    },
+    "technologies": {
+      "kicker": "GitHub",
+      "title": "Technologies",
+      "description": "Language footprint & stack distribution."
+    },
+    "projects": {
+      "kicker": "Journey",
+      "title": "Projects & Milestones",
+      "description": "Projects, linked repos & milestone progress."
+    },
+    "journal": {
+      "kicker": "Journey",
+      "title": "Developer Journal",
+      "description": "Daily engineering notes, wins & next steps."
+    },
+    "focusSessions": {
+      "kicker": "Journey",
+      "title": "Focus Sessions",
+      "description": "Persistent deep-work timer with floating overlays."
+    },
+    "standup": {
+      "kicker": "Journey",
+      "title": "Standup & Digest",
+      "description": "Auto-generated standups from commits, PRs & focus."
+    },
+    "goals": {
+      "kicker": "Journey",
+      "title": "Developer Goals",
+      "description": "GitHub-backed & manual engineering milestones."
+    },
+    "achievements": {
+      "kicker": "Journey",
+      "title": "Achievements",
+      "description": "Verified milestones & uncapped totals."
+    },
+    "snippets": {
+      "kicker": "Dev Tools",
+      "title": "Snippets Vault",
+      "description": "Local-first code & CLI command library."
+    },
+    "toolbox": {
+      "kicker": "Dev Tools",
+      "title": "Dev Toolbox",
+      "badge": "100% Local · Offline",
+      "description": "JSON, JWT, Base64, Unix time & crypto utilities — zero network calls."
+    },
+    "monthlyWrapped": {
+      "kicker": "Wrapped",
+      "title": "Monthly Wrapped",
+      "description": "Monthly GitHub & productivity recap."
+    },
+    "yearlyWrapped": {
+      "kicker": "Wrapped",
+      "title": "Yearly Wrapped",
+      "description": "Annual engineering recap & highlights."
+    },
+    "settings": {
+      "kicker": "System",
+      "title": "Settings",
+      "description": "Manage your account, integrations, security, tracking & privacy.",
+      "tabs": {
+        "account": "Account & Theme",
+        "accountHint": "Profile, avatar, language",
+        "integrations": "Integrations & Devices",
+        "integrationsHint": "GitHub, desktop, bridge",
+        "security": "Security & Access",
+        "securityHint": "2FA, sessions, keys",
+        "tracking": "Schedule & Rules",
+        "trackingHint": "Hours, apps, domains",
+        "privacy": "Data, Privacy & Legal",
+        "privacyHint": "Retention, exports, terms"
+      },
+      "account": {
+        "profileTitle": "Profile",
+        "profileSubtitle": "Set your account details",
+        "displayName": "Display name",
+        "username": "Username",
+        "email": "Email",
+        "saveProfile": "Save profile",
+        "editPhoto": "Edit photo",
+        "appearanceTitle": "Appearance & Language",
+        "appearanceSubtitle": "Choose your theme mode and display language",
+        "themeMode": "Theme mode",
+        "languageLabel": "Display language",
+        "calibrationTitle": "Focus & Idle Calibration",
+        "calibrationSubtitle": "Calibrate idle timeout detection",
+        "saveCalibration": "Save Calibration"
+      }
+    },
+    "privacy": {
+      "kicker": "System",
+      "title": "Privacy Center",
+      "description": "Consent, retention compaction, exports & account control.",
+      "backLabel": "Back to Settings"
+    },
+    "privacyPolicy": {
+      "title": "Privacy Policy",
+      "lastUpdated": "Last updated: December 2026",
+      "backLabel": "Back to Settings",
+      "termsLink": "Terms of Service"
+    },
+    "terms": {
+      "title": "Terms of Service",
+      "lastUpdated": "Last updated: December 2026",
+      "backLabel": "Back to Settings",
+      "privacyLink": "Privacy Policy"
+    }
+  }
+}

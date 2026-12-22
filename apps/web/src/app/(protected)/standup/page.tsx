@@ -18,6 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { CraftCheckbox } from '@/components/ui/craft-transitions';
+import { useI18n } from '@/providers/i18n-provider';
 import { useToast } from '@/providers/toast-provider';
 import { devtrackService } from '@/services/devtrack.service';
 
@@ -25,6 +26,7 @@ type ReportRange = 'daily' | 'weekly';
 type OutputFormat = 'markdown' | 'slack' | 'plain';
 
 export default function StandupDigestPage() {
+  const { t } = useI18n();
   const toast = useToast();
   const [range, setRange] = useState<ReportRange>('daily');
   const [format, setFormat] = useState<OutputFormat>('markdown');
@@ -271,14 +273,14 @@ export default function StandupDigestPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        kicker="Journey"
-        title="Standup & Digest"
+        kicker={t('pages.standup.kicker')}
+        title={t('pages.standup.title')}
         badge={
           <Badge variant="outline" className="font-mono text-[11px]">
             {range === 'daily' ? 'Last 24h' : 'Last 7d'}
           </Badge>
         }
-        description="Auto-generated standups from commits, PRs & focus."
+        description={t('pages.standup.description')}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex rounded-lg border border-border bg-card p-1">

@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/providers/i18n-provider';
 import { useToast } from '@/providers/toast-provider';
 
 interface SnippetItem {
@@ -77,6 +78,7 @@ const STARTER_SNIPPETS: Omit<SnippetItem, 'id' | 'updatedAt'>[] = [
 ];
 
 export default function SnippetsVaultPage() {
+  const { t } = useI18n();
   const toast = useToast();
   const importRef = useRef<HTMLInputElement>(null);
   const [snippets, setSnippets] = useState<SnippetItem[]>([]);
@@ -206,14 +208,14 @@ export default function SnippetsVaultPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        kicker="Dev Tools"
-        title="Snippets Vault"
+        kicker={t('pages.snippets.kicker')}
+        title={t('pages.snippets.title')}
         badge={
           <Badge variant="outline" className="font-mono text-[11px]">
-            {snippets.length} saved
+            {t('common.savedCount', { count: snippets.length })}
           </Badge>
         }
-        description="Local-first code & CLI command library."
+        description={t('pages.snippets.description')}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <input

@@ -35,6 +35,7 @@ import { Button } from '@/components/ui/button';
 import { HoverTooltip } from '@/components/ui/hover-tooltip';
 import { NAVIGATION_GROUPS } from '@/constants/navigation';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/providers/i18n-provider';
 
 type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -73,6 +74,7 @@ interface AppSidebarProps {
 
 export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProps) {
   const pathname = usePathname();
+  const { t } = useI18n();
   const { isSyncing, requestSync } = useGitHubSync();
   const [collapsed, setCollapsed] = useState(false);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
@@ -136,7 +138,7 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
                     Dev<span className="text-primary">Track</span>
                   </span>
                   <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-                    Developer Suite
+                    {t('nav.sidebar.developerSuite')}
                   </span>
                 </motion.div>
               ) : null}
@@ -160,8 +162,8 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
           <button
             type="button"
             onClick={toggleCollapsed}
-            aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={isCollapsed ? t('nav.sidebar.expand') : t('nav.sidebar.collapse')}
+            title={isCollapsed ? t('nav.sidebar.expand') : t('nav.sidebar.collapse')}
             className="absolute top-4.5 -right-3.5 z-40 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-border bg-card text-muted-foreground shadow-lg transition-all hover:border-primary hover:bg-primary hover:text-primary-foreground"
           >
             <motion.span
@@ -187,7 +189,7 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
                     const Icon = ICON_MAP[item.icon] ?? House;
                     const active = isRouteActive(item.href);
                     return (
-                      <HoverTooltip key={item.href} label={item.label} side="right" className="w-full">
+                      <HoverTooltip key={item.href} label={t(item.labelKey)} side="right" className="w-full">
                         <Link
                           href={item.href}
                           className={cn(
@@ -237,7 +239,7 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
                           : 'text-muted-foreground group-hover:text-foreground',
                       )}
                     >
-                      {group.title}
+                      {t(group.titleKey)}
                     </span>
                   </span>
                   <motion.span
@@ -305,7 +307,7 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
                                   )}
                                 />
                                 <span className="relative z-10 truncate">
-                                  {item.label}
+                                  {t(item.labelKey)}
                                 </span>
                               </Link>
                             </li>
@@ -349,7 +351,7 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
             <div className="space-y-2 rounded-xl border border-border bg-elevated/60 p-3">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold text-foreground">
-                  Quick Actions
+                  {t('nav.sidebar.quickActions')}
                 </span>
                 <span className="font-mono text-[10px] text-muted-foreground">
                   Asia/Manila
@@ -362,13 +364,13 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
                   className="flex items-center justify-center gap-1.5 rounded-lg bg-primary px-2.5 py-1.5 text-[11px] font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-primary-hover"
                 >
                   <Stopwatch className="h-3.5 w-3.5" />
-                  Focus
+                  {t('nav.sidebar.focus')}
                 </Link>
                 <button
                   type="button"
                   onClick={requestSync}
                   aria-disabled={isSyncing}
-                  title={isSyncing ? 'Syncing in progress' : 'Sync GitHub'}
+                  title={isSyncing ? t('nav.sidebar.syncing') : t('nav.sidebar.syncGh')}
                   className={cn(
                     'flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-[11px] font-medium text-foreground transition-colors hover:border-primary/50 hover:bg-elevated',
                     isSyncing && 'cursor-not-allowed opacity-60',
@@ -380,7 +382,7 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
                       isSyncing && 'animate-spin',
                     )}
                   />
-                  {isSyncing ? 'Syncing' : 'Sync GH'}
+                  {isSyncing ? t('nav.sidebar.syncing') : t('nav.sidebar.syncGh')}
                 </button>
               </div>
             </div>

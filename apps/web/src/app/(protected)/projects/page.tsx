@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/providers/i18n-provider';
 import { useToast } from '@/providers/toast-provider';
 import { devtrackService } from '@/services/devtrack.service';
 
@@ -34,6 +35,7 @@ const STATUS_STRIPE: Record<string, string> = {
 };
 
 export default function ProjectsPage() {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const toast = useToast();
   const [name, setName] = useState('');
@@ -127,9 +129,9 @@ export default function ProjectsPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        kicker="Journey"
-        title="Projects & Milestones"
-        description="Projects, linked repos & milestone progress."
+        kicker={t('pages.projects.kicker')}
+        title={t('pages.projects.title')}
+        description={t('pages.projects.description')}
       />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

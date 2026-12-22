@@ -17,11 +17,13 @@ import {
   TextStateSwap,
 } from '@/components/ui/craft-transitions';
 import { useGitHubSync } from '@/hooks/use-github-sync';
+import { useI18n } from '@/providers/i18n-provider';
 import { devtrackService } from '@/services/devtrack.service';
 
 const SOURCES = ['', 'github', 'desktop', 'browser', 'journal', 'focus'] as const;
 
 export default function ActivityPage() {
+  const { t } = useI18n();
   const { isSyncing, requestSync } = useGitHubSync();
   const [date, setDate] = useState('');
   const [source, setSource] = useState<string>('');
@@ -69,9 +71,9 @@ export default function ActivityPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        kicker="Overview"
-        title="Activity Timeline"
-        description="GitHub, desktop, browser & focus stream."
+        kicker={t('pages.activity.kicker')}
+        title={t('pages.activity.title')}
+        description={t('pages.activity.description')}
         actions={
           <Button
             type="button"

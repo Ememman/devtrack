@@ -9,9 +9,11 @@ import { PaginationBar } from '@/components/shared/pagination-bar';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { useI18n } from '@/providers/i18n-provider';
 import { devtrackService } from '@/services/devtrack.service';
 
 export default function IssuesPage() {
+  const { t } = useI18n();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
@@ -31,16 +33,16 @@ export default function IssuesPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        kicker="GitHub"
-        title="Issues"
+        kicker={t('pages.issues.kicker')}
+        title={t('pages.issues.title')}
         badge={
           data ? (
             <Badge variant="outline" className="font-mono text-[11px]">
-              {data.total} total
+              {t('common.total', { count: data.total })}
             </Badge>
           ) : null
         }
-        description="Personal & collaborator repository issues."
+        description={t('pages.issues.description')}
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card/70 p-3">

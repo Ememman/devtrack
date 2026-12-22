@@ -19,9 +19,11 @@ import { PaginationBar } from '@/components/shared/pagination-bar';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { useI18n } from '@/providers/i18n-provider';
 import { devtrackService } from '@/services/devtrack.service';
 
 export default function CommitsPage() {
+  const { t } = useI18n();
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
@@ -60,16 +62,16 @@ export default function CommitsPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        kicker="GitHub"
-        title="Commits"
+        kicker={t('pages.commits.kicker')}
+        title={t('pages.commits.title')}
         badge={
           data ? (
             <Badge variant="outline" className="font-mono text-[11px]">
-              {data.total} total
+              {t('common.total', { count: data.total })}
             </Badge>
           ) : null
         }
-        description="Commit history & 14-day velocity."
+        description={t('pages.commits.description')}
       />
 
       <Card>
