@@ -185,6 +185,24 @@ function LoginFormContent() {
               </Button>
             </motion.div>
 
+            <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
+              By signing in, you agree to our{' '}
+              <Link
+                href="/terms"
+                className="font-medium text-foreground underline underline-offset-2 transition-colors hover:text-primary"
+              >
+                Terms of Service
+              </Link>{' '}
+              and{' '}
+              <Link
+                href="/privacy-policy"
+                className="font-medium text-foreground underline underline-offset-2 transition-colors hover:text-primary"
+              >
+                Privacy Policy
+              </Link>
+              .
+            </p>
+
             <p className="text-center text-xs text-muted-foreground">
               New to DevTrack?{' '}
               <Link
