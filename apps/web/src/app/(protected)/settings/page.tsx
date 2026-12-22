@@ -472,12 +472,6 @@ export default function SettingsPage() {
         kicker="System"
         title="Settings"
         description="Manage your account, integrations, security, tracking & privacy."
-        backLink={{ href: '/dashboard', label: 'Back to Dashboard' }}
-        quickLinks={[
-          { href: '/privacy', label: 'Privacy Center' },
-          { href: '/privacy-policy', label: 'Privacy Policy' },
-          { href: '/terms', label: 'Terms of Service' },
-        ]}
       />
 
       {/* Obsidian Ember Sliding Pill Navbar */}

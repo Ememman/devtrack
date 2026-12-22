@@ -130,11 +130,6 @@ export default function ProjectsPage() {
         kicker="Journey"
         title="Projects & Milestones"
         description="Projects, linked repos & milestone progress."
-        backLink={{ href: '/dashboard', label: 'Back to Dashboard' }}
-        quickLinks={[
-          { href: '/repositories', label: 'Repositories' },
-          { href: '/goals', label: 'Goals' },
-        ]}
       />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

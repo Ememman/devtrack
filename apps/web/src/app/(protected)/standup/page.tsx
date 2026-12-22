@@ -273,11 +273,6 @@ export default function StandupDigestPage() {
       <PageHeader
         kicker="Journey"
         title="Standup & Digest"
-        backLink={{ href: '/journal', label: 'Developer Journal' }}
-        quickLinks={[
-          { href: '/commits', label: 'Commits' },
-          { href: '/dashboard', label: 'Dashboard' },
-        ]}
         badge={
           <Badge variant="outline" className="font-mono text-[11px]">
             {range === 'daily' ? 'Last 24h' : 'Last 7d'}

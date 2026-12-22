@@ -32,10 +32,6 @@ export default function RepositoryDetailPage() {
         title={repository.fullName}
         description={repository.description || 'Repository overview and activity history.'}
         backLink={{ href: '/repositories', label: 'Back to Repositories' }}
-        quickLinks={[
-          { href: '/commits', label: 'All Commits' },
-          { href: '/pull-requests', label: 'Pull Requests' },
-        ]}
         actions={
           <Button asChild variant="outline" size="sm">
             <a href={repository.url} target="_blank" rel="noreferrer">

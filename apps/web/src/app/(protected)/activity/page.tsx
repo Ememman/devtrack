@@ -72,11 +72,6 @@ export default function ActivityPage() {
         kicker="Overview"
         title="Activity Timeline"
         description="GitHub, desktop, browser & focus stream."
-        backLink={{ href: '/dashboard', label: 'Back to Dashboard' }}
-        quickLinks={[
-          { href: '/productivity', label: 'Productivity' },
-          { href: '/focus-sessions', label: 'Focus Sessions' },
-        ]}
         actions={
           <Button
             type="button"
