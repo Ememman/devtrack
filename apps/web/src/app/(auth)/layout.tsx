@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
 import { BrandLogo } from '@/components/shared/brand-logo';
@@ -32,7 +33,9 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       </div>
 
       <header className="sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between border-b border-border/60 bg-background/80 px-4 backdrop-blur-md transition-colors duration-200 sm:px-6">
-        <BrandLogo showSubtitle />
+        <Link href="/" className="transition-opacity hover:opacity-90">
+          <BrandLogo showSubtitle />
+        </Link>
         <div className="flex items-center gap-2">
           <LanguageSwitcher />
           <ThemeToggle />

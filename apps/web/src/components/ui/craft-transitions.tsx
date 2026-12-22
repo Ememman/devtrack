@@ -620,14 +620,14 @@ export function LearnMoreHover({
   return (
     <span
       className={cn(
-        'group/lm relative inline-flex items-center gap-1 text-xs font-medium text-primary',
+        'group/lm relative inline-flex items-center gap-1.5 text-xs font-medium text-primary transition-opacity hover:opacity-95',
         className,
       )}
     >
-      <span className="relative after:absolute after:bottom-0 after:left-0 after:h-[1.5px] after:w-full after:origin-left after:scale-x-0 after:bg-primary after:transition-transform after:duration-200 group-hover/lm:after:scale-x-100">
+      <span className="relative after:absolute after:-bottom-0.5 after:left-0 after:h-px after:w-full after:origin-left after:scale-x-0 after:bg-current after:opacity-70 after:transition-transform after:duration-200 group-hover/lm:after:scale-x-100">
         {children}
       </span>
-      <ArrowRight className="h-3 w-3 transition-transform duration-200 group-hover/lm:translate-x-1" />
+      <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover/lm:translate-x-1" />
     </span>
   );
 }

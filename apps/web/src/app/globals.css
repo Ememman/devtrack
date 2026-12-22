@@ -188,3 +188,36 @@ body {
   );
   animation: craft-organic-wave 1.85s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
+
+.devtrack-dot-matrix {
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--foreground) 14%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 20px 20px;
+}
+
+@keyframes devtrack-marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.devtrack-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: devtrack-marquee 30s linear infinite;
+}
+
+.devtrack-marquee-track:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .devtrack-marquee-track {
+    animation: none;
+  }
+}

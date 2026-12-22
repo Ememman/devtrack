@@ -280,5 +280,24 @@
       "backLabel": "設定へ戻る",
       "privacyLink": "プライバシーポリシー"
     }
+  },
+  "landing": {
+    "navFeatures": "機能",
+    "navWorkflow": "ワークフロー",
+    "navPrivacy": "プライバシー",
+    "navEcosystem": "エコシステム",
+    "login": "ログイン",
+    "signUp": "新規登録",
+    "openDashboard": "ダッシュボード",
+    "heroTagline": "CODE · FOCUS · SHIP · REFLECT",
+    "getStarted": "今すぐ始める",
+    "showcaseHeading": "開発の歩みを可視化",
+    "narrativeTop": "あなたの開発を",
+    "narrativeBottom": "確かな物語へ",
+    "narrativeBody": "日々のコーディングに確かなデータを。DevTrack はコミット、PR、集中セッション、デスクトップ活動をあなた専用のインサイトに変えます。",
+    "launchWorkspace": "ワークスペースを開く",
+    "stackHeading": "どんな技術スタックでも、軌跡を残そう。",
+    "finaleHeadline": "モダンな開発者のための個人アナリティクス基盤。",
+    "footerTagline": "継続を可視化する"
   }
 }

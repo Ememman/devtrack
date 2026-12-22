@@ -280,5 +280,24 @@
       "backLabel": "Bumalik sa Mga Setting",
       "privacyLink": "Patakaran sa Privacy"
     }
+  },
+  "landing": {
+    "navFeatures": "Mga Tampok",
+    "navWorkflow": "Daloy",
+    "navPrivacy": "Privacy",
+    "navEcosystem": "Ekosistema",
+    "login": "Mag-log in",
+    "signUp": "Mag-sign up",
+    "openDashboard": "Dashboard",
+    "heroTagline": "CODE · FOCUS · SHIP · REFLECT",
+    "getStarted": "Magsimula",
+    "showcaseHeading": "Subaybayan ang gawa mo",
+    "narrativeTop": "Pinapataas ang",
+    "narrativeBottom": "Iyong DevStory",
+    "narrativeBody": "Dahil nararapat ng tunay na datos ang bawat oras ng coding. Ginagawang malinaw na insight ng DevTrack ang commits, PRs, at focus sessions mo.",
+    "launchWorkspace": "Buksan ang Workspace",
+    "stackHeading": "Anuman ang tech stack mo, tuloy ang momentum.",
+    "finaleHeadline": "Ang personal na analytics suite para sa mga developer.",
+    "footerTagline": "TULOY-TULOY NA PAG-UNLAD"
   }
 }
