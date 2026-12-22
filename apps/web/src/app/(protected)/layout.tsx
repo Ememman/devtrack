@@ -104,13 +104,18 @@ export default function ProtectedLayout({ children }: { children: ReactNode }) {
             <SystemStatusBanner />
             <main
               id="main-content"
-              className="flex-1 overflow-y-auto overflow-x-hidden p-4 pb-20 sm:p-6 md:pb-6"
+              className="relative flex-1 overflow-y-auto overflow-x-hidden p-4 pb-20 sm:p-6 md:pb-6"
             >
+              <div
+                aria-hidden="true"
+                className="pointer-events-none fixed top-0 right-0 z-0 h-[360px] w-[520px] rounded-full bg-primary/[0.045] blur-[120px]"
+              />
               <motion.div
                 key={pathname}
-                initial={{ opacity: 0, y: 6 }}
+                initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                className="relative z-10"
               >
                 {children}
               </motion.div>
