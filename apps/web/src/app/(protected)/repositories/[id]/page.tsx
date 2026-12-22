@@ -1,8 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, ArrowUpRightFromSquare } from '@gravity-ui/icons';
-import Link from 'next/link';
+import { ArrowUpRightFromSquare } from '@gravity-ui/icons';
 import { useParams } from 'next/navigation';
 import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
 import { PageHeader } from '@/components/shared/page-header';
@@ -28,15 +27,15 @@ export default function RepositoryDetailPage() {
 
   return (
     <div className="w-full space-y-6">
-      <Button asChild variant="ghost" size="sm">
-        <Link href="/repositories">
-          <ArrowLeft className="h-4 w-4" /> Back to Repositories
-        </Link>
-      </Button>
-
       <PageHeader
+        kicker="Repository"
         title={repository.fullName}
         description={repository.description || 'Repository overview and activity history.'}
+        backLink={{ href: '/repositories', label: 'Back to Repositories' }}
+        quickLinks={[
+          { href: '/commits', label: 'All Commits' },
+          { href: '/pull-requests', label: 'Pull Requests' },
+        ]}
         actions={
           <Button asChild variant="outline" size="sm">
             <a href={repository.url} target="_blank" rel="noreferrer">

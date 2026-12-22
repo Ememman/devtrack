@@ -40,6 +40,11 @@ export default function YearlyWrappedPage() {
         kicker="Wrapped"
         title="Yearly Wrapped"
         description="Annual engineering recap & highlights."
+        backLink={{ href: '/wrapped/monthly', label: 'Monthly Wrapped' }}
+        quickLinks={[
+          { href: '/dashboard', label: 'Dashboard' },
+          { href: '/achievements', label: 'Achievements' },
+        ]}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button

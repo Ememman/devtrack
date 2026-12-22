@@ -43,6 +43,11 @@ export default function PullRequestsPage() {
       <PageHeader
         kicker="GitHub"
         title="Pull Requests"
+        backLink={{ href: '/repositories', label: 'Repositories' }}
+        quickLinks={[
+          { href: '/commits', label: 'Commits' },
+          { href: '/issues', label: 'Issues' },
+        ]}
         badge={
           data ? (
             <Badge variant="outline" className="font-mono text-[11px]">

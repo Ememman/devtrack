@@ -4,6 +4,7 @@ import type { WrappedReportRecord } from '@devtrack/shared-types';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { BackButton, QuickNavPill } from '@/components/shared/back-button';
 import { WrappedStoryView } from '@/components/shared/wrapped-story-view';
 import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
 import { Badge } from '@/components/ui/badge';
@@ -63,14 +64,18 @@ export default function PublicWrappedSharePage() {
             Public Read-Only Wrapped
           </Badge>
         </div>
-        {payload ? (
-          <div className="flex items-center gap-3 text-xs text-muted-foreground">
-            <span>{payload.viewsCount} views</span>
-            <span>
-              Expires {new Date(payload.expiresAt).toLocaleDateString()}
-            </span>
-          </div>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+          {payload ? (
+            <>
+              <span>{payload.viewsCount} views</span>
+              <span>
+                Expires {new Date(payload.expiresAt).toLocaleDateString()}
+              </span>
+            </>
+          ) : null}
+          <BackButton useHistory href="/wrapped/monthly" label="Back" />
+          <QuickNavPill href="/dashboard" label="Open DevTrack" />
+        </div>
       </div>
 
       {loading ? (

@@ -40,6 +40,12 @@ export default function RepositoriesPage() {
       <PageHeader
         kicker="GitHub"
         title="Repositories"
+        backLink={{ href: '/dashboard', label: 'Back to Dashboard' }}
+        quickLinks={[
+          { href: '/commits', label: 'Commits' },
+          { href: '/pull-requests', label: 'Pull Requests' },
+          { href: '/issues', label: 'Issues' },
+        ]}
         badge={
           data ? (
             <Badge variant="outline" className="font-mono text-[11px]">

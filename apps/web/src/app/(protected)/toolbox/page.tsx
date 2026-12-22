@@ -156,6 +156,11 @@ export default function DevToolboxPage() {
       <PageHeader
         kicker="Dev Tools"
         title="Dev Toolbox"
+        backLink={{ href: '/snippets', label: 'Snippets Vault' }}
+        quickLinks={[
+          { href: '/dashboard', label: 'Dashboard' },
+          { href: '/settings', label: 'Settings' },
+        ]}
         badge={
           <Badge variant="productive" className="font-mono text-[10px]">
             100% Local · Offline
