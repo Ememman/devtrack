@@ -280,5 +280,24 @@
       "backLabel": "返回设置",
       "privacyLink": "隐私政策"
     }
+  },
+  "landing": {
+    "navFeatures": "核心功能",
+    "navWorkflow": "工作流",
+    "navPrivacy": "隐私架构",
+    "navEcosystem": "技术生态",
+    "login": "登录",
+    "signUp": "注册",
+    "openDashboard": "进入仪表盘",
+    "heroTagline": "编码 · 专注 · 交付 · 复盘",
+    "getStarted": "立即开始",
+    "showcaseHeading": "追踪你的开发节奏",
+    "narrativeTop": "记录并升华",
+    "narrativeBottom": "你的开发者故事",
+    "narrativeBody": "每一段深度编码都值得真实数据见证。DevTrack 将 GitHub 提交、PR、专注时段与桌面活跃度转化为属于你自己的洞见。",
+    "launchWorkspace": "启动工作区",
+    "stackHeading": "无论何种技术栈，始终保持节奏。",
+    "finaleHeadline": "专为现代开发者打造的个人分析套件。",
+    "footerTagline": "专注持续成长"
   }
 }
