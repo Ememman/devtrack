@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { FileText, Scale, Settings } from 'lucide-react';
+import { FileText, Scale } from 'lucide-react';
 import { BackButton } from '@/components/shared/back-button';
 import { DevTrackLogo } from '@/components/shared/devtrack-logo';
 import { Badge } from '@/components/ui/badge';
@@ -54,6 +54,7 @@ export default function TermsOfServicePage() {
     <main className="mx-auto min-h-screen w-full max-w-4xl space-y-6 px-4 py-8 sm:px-6 sm:py-12">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-5">
         <div className="flex items-center gap-3">
+          <BackButton useHistory href="/settings#privacy" label="Back to Settings" />
           <Link href="/" className="h-9 w-9 shrink-0">
             <DevTrackLogo variant="badge" />
           </Link>
@@ -73,20 +74,6 @@ export default function TermsOfServicePage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <BackButton useHistory href="/settings#privacy" label="Back" />
-          <Link
-            href="/settings#privacy"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 font-semibold text-primary-foreground shadow-sm shadow-primary/25 transition-opacity hover:opacity-90"
-          >
-            <Settings className="h-3.5 w-3.5" />
-            Back to Settings
-          </Link>
-          <Link
-            href="/privacy"
-            className="rounded-lg border border-border bg-card px-3 py-1.5 font-medium text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
-          >
-            Privacy Center
-          </Link>
           <Link
             href="/privacy-policy"
             className="rounded-lg border border-border bg-card px-3 py-1.5 font-medium text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"

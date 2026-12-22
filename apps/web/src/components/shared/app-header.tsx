@@ -2,7 +2,6 @@
 
 import { Bars, Magnifier } from '@gravity-ui/icons';
 import { useQuery } from '@tanstack/react-query';
-import { HistoryNavButtons } from '@/components/shared/back-button';
 import { NotificationsDropdown } from '@/components/shared/notifications-dropdown';
 import { ThemeToggle } from '@/components/shared/theme-toggle';
 import { TrackingStatusIndicator } from '@/components/shared/tracking-status-indicator';
@@ -44,7 +43,6 @@ export function AppHeader({
             <Bars className="h-4 w-4" />
           </Button>
         ) : null}
-        <HistoryNavButtons />
         <div className="min-w-0 truncate">
           <TrackingStatusIndicator
             status={desktopStatus?.status ?? 'companion_offline'}
