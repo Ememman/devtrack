@@ -198,7 +198,7 @@ export function LandingPage() {
         >
           <div
             className={cn(
-              'mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-3 px-4 transition-all duration-300 sm:px-6 lg:px-8',
+              'mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-2 px-3 transition-all duration-300 sm:h-16 sm:gap-3 sm:px-6 lg:px-8',
               scrolled
                 ? 'rounded-2xl border border-primary/25 bg-card/85 shadow-[0_14px_38px_-14px_rgba(0,0,0,0.65)] backdrop-blur-xl'
                 : 'border-b border-border/70 bg-background/80 backdrop-blur-xl',
@@ -207,12 +207,12 @@ export function LandingPage() {
             {/* Brand Left */}
             <Link
               href="/"
-              className="group flex items-center gap-2.5 focus-visible:outline-none"
+              className="group flex shrink-0 items-center gap-2 focus-visible:outline-none sm:gap-2.5"
             >
               <div className="h-8 w-8 shrink-0 transition-transform duration-200 group-hover:scale-105">
                 <DevTrackLogo variant="badge" animated />
               </div>
-              <span className="text-base font-bold leading-none tracking-tight text-foreground">
+              <span className="text-sm font-bold leading-none tracking-tight whitespace-nowrap text-foreground sm:text-base">
                 Dev<span className="text-primary">Track</span>
               </span>
             </Link>
@@ -243,14 +243,16 @@ export function LandingPage() {
             </nav>
 
             {/* Upper Right Controls: Language, Theme, Log in, Sign up */}
-            <div className="flex items-center gap-1.5 sm:gap-2">
-              <LanguageSwitcher />
-              <ThemeToggle />
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              <div className="hidden items-center gap-1.5 sm:flex sm:gap-2">
+                <LanguageSwitcher />
+                <ThemeToggle />
+              </div>
 
               {isAuthenticated ? (
                 <Link
                   href="/dashboard"
-                  className="group inline-flex h-9 items-center gap-1.5 rounded-xl bg-gradient-to-r from-primary to-primary/85 px-3.5 text-xs font-semibold text-primary-foreground shadow-sm shadow-primary/30 transition-all hover:opacity-95"
+                  className="group inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-primary to-primary/85 px-3 text-xs font-semibold whitespace-nowrap text-primary-foreground shadow-sm shadow-primary/30 transition-all hover:opacity-95 sm:px-3.5"
                 >
                   <span>{t('landing.openDashboard')}</span>
                   <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
@@ -259,13 +261,13 @@ export function LandingPage() {
                 <>
                   <Link
                     href="/login"
-                    className="hidden h-9 items-center rounded-xl border border-border bg-card/85 px-3.5 text-xs font-medium text-foreground transition-colors hover:border-primary/50 hover:bg-elevated sm:inline-flex"
+                    className="hidden h-9 shrink-0 items-center rounded-xl border border-border bg-card/85 px-3.5 text-xs font-medium whitespace-nowrap text-foreground transition-colors hover:border-primary/50 hover:bg-elevated sm:inline-flex"
                   >
                     {t('landing.login')}
                   </Link>
                   <Link
                     href="/register"
-                    className="group inline-flex h-9 items-center gap-1.5 rounded-xl bg-gradient-to-r from-primary to-primary/85 px-3.5 text-xs font-semibold text-primary-foreground shadow-sm shadow-primary/35 transition-all hover:opacity-95"
+                    className="group inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-primary to-primary/85 px-3.5 text-xs font-semibold whitespace-nowrap text-primary-foreground shadow-sm shadow-primary/35 transition-all hover:opacity-95"
                   >
                     <span>{t('landing.signUp')}</span>
                     <ArrowRight className="hidden h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5 sm:inline" />
@@ -280,7 +282,7 @@ export function LandingPage() {
                   onClick={() => setMobileMenuOpen((v) => !v)}
                   aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
                   aria-expanded={mobileMenuOpen}
-                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-border bg-elevated/60 text-foreground transition-colors hover:border-primary/50"
+                  className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-border bg-elevated/60 text-foreground transition-colors hover:border-primary/50"
                 >
                   <IconSwap iconKey={mobileMenuOpen ? 'close' : 'menu'}>
                     {mobileMenuOpen ? (
@@ -293,7 +295,7 @@ export function LandingPage() {
 
                 <DropdownMorph
                   open={mobileMenuOpen}
-                  className="absolute right-0 z-50 mt-2 w-56 rounded-2xl border border-border bg-card p-2 shadow-2xl"
+                  className="absolute right-0 z-50 mt-2 w-64 rounded-2xl border border-border bg-card p-2.5 shadow-2xl"
                 >
                   <div className="space-y-1">
                     {navItems.map((item) => (
@@ -306,14 +308,29 @@ export function LandingPage() {
                         {item.label}
                       </a>
                     ))}
+
+                    <div className="my-2 flex items-center justify-between gap-2 border-y border-border/70 py-2.5 sm:hidden">
+                      <LanguageSwitcher />
+                      <ThemeToggle />
+                    </div>
+
                     {!isAuthenticated ? (
-                      <Link
-                        href="/login"
-                        onClick={() => setMobileMenuOpen(false)}
-                        className="mt-1 block rounded-xl border border-border bg-elevated/50 px-3 py-2 text-center text-xs font-semibold text-foreground hover:border-primary/50"
-                      >
-                        {t('landing.login')}
-                      </Link>
+                      <div className="grid grid-cols-2 gap-1.5 pt-1 sm:grid-cols-1">
+                        <Link
+                          href="/login"
+                          onClick={() => setMobileMenuOpen(false)}
+                          className="block rounded-xl border border-border bg-elevated/50 px-3 py-2 text-center text-xs font-semibold whitespace-nowrap text-foreground hover:border-primary/50"
+                        >
+                          {t('landing.login')}
+                        </Link>
+                        <Link
+                          href="/register"
+                          onClick={() => setMobileMenuOpen(false)}
+                          className="block rounded-xl bg-primary px-3 py-2 text-center text-xs font-semibold whitespace-nowrap text-primary-foreground sm:hidden"
+                        >
+                          {t('landing.signUp')}
+                        </Link>
+                      </div>
                     ) : null}
                   </div>
                 </DropdownMorph>
@@ -324,22 +341,22 @@ export function LandingPage() {
       </header>
 
       {/* SECTION 1 — Full-Viewport Hero with Diagonal Moving Squares Grid + Monumental DEVTRACK */}
-      <section className="relative flex min-h-[84vh] flex-col items-center justify-center overflow-hidden px-4 py-24 text-center sm:px-6">
+      <section className="relative flex min-h-[76svh] flex-col items-center justify-center overflow-hidden px-4 py-16 text-center sm:min-h-[84vh] sm:px-6 sm:py-24">
         <MovingSquaresGrid squareSize={46} speed={0.28} />
 
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-1/2 h-[380px] w-[720px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/14 blur-[140px]"
+          className="pointer-events-none absolute top-1/2 left-1/2 h-[280px] w-[360px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/14 blur-[110px] sm:h-[380px] sm:w-[720px] sm:blur-[140px]"
         />
 
         <motion.div
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          className="relative z-10 flex max-w-6xl flex-col items-center"
+          className="relative z-10 flex w-full max-w-6xl flex-col items-center"
         >
           <TextReveal>
-            <h1 className="font-mono text-5xl font-black tracking-[0.22em] text-foreground sm:text-7xl md:text-8xl lg:text-[112px] xl:text-[128px]">
+            <h1 className="font-mono text-[40px] font-black tracking-[0.14em] text-foreground sm:text-7xl sm:tracking-[0.22em] md:text-8xl lg:text-[112px] xl:text-[128px]">
               DEV<ShimmerText>TRACK</ShimmerText>
             </h1>
           </TextReveal>
@@ -348,7 +365,7 @@ export function LandingPage() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.16 }}
-            className="mt-6 font-mono text-xs font-medium tracking-[0.3em] text-muted-foreground sm:text-sm md:text-base"
+            className="mt-5 font-mono text-[11px] font-medium tracking-[0.2em] text-muted-foreground sm:mt-6 sm:text-sm sm:tracking-[0.3em] md:text-base"
           >
             {t('landing.heroTagline')}
           </motion.p>
@@ -357,11 +374,11 @@ export function LandingPage() {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.26 }}
-            className="mt-10 flex flex-wrap items-center justify-center gap-3"
+            className="mt-8 flex w-full max-w-xs flex-col items-stretch justify-center gap-2.5 sm:mt-10 sm:w-auto sm:max-w-none sm:flex-row sm:items-center sm:gap-3"
           >
             <Link
               href={isAuthenticated ? '/dashboard' : '/register'}
-              className="group inline-flex h-12 items-center gap-2 rounded-full border border-primary/70 bg-card/90 px-8 text-sm font-semibold text-foreground shadow-[0_0_34px_-8px_rgba(255,113,51,0.58)] backdrop-blur-md transition-all hover:scale-[1.02] hover:border-primary hover:bg-primary hover:text-primary-foreground active:scale-[0.98]"
+              className="group inline-flex h-12 items-center justify-center gap-2 rounded-full border border-primary/70 bg-card/90 px-8 text-sm font-semibold whitespace-nowrap text-foreground shadow-[0_0_34px_-8px_rgba(255,113,51,0.58)] backdrop-blur-md transition-all hover:scale-[1.02] hover:border-primary hover:bg-primary hover:text-primary-foreground active:scale-[0.98]"
             >
               <span>
                 {isAuthenticated ? t('landing.openDashboard') : t('landing.getStarted')}
@@ -371,7 +388,7 @@ export function LandingPage() {
             {!isAuthenticated ? (
               <Link
                 href="/login"
-                className="inline-flex h-12 items-center rounded-full border border-border bg-card/70 px-7 text-sm font-medium text-muted-foreground backdrop-blur-md transition-colors hover:border-primary/45 hover:text-foreground"
+                className="inline-flex h-12 items-center justify-center rounded-full border border-border bg-card/70 px-7 text-sm font-medium whitespace-nowrap text-muted-foreground backdrop-blur-md transition-colors hover:border-primary/45 hover:text-foreground"
               >
                 {t('landing.login')}
               </Link>
@@ -383,10 +400,13 @@ export function LandingPage() {
       {/* SECTION 2 — 5-Phrase Typewriter + Guided Interactive Tutorial Walkthrough */}
       <section
         id="workflow"
-        className="mx-auto w-full max-w-5xl px-4 py-16 sm:px-6 sm:py-24"
+        className="mx-auto w-full max-w-5xl px-3.5 py-12 sm:px-6 sm:py-24"
       >
-        <div className="mb-10 text-center">
-          <TypewriterHeading phrases={typewriterPhrases} />
+        <div className="mb-8 text-center sm:mb-10">
+          <TypewriterHeading
+            phrases={typewriterPhrases}
+            className="text-2xl sm:text-4xl"
+          />
         </div>
 
         <InteractiveWorkflowDemo
@@ -398,18 +418,18 @@ export function LandingPage() {
       </section>
 
       {/* SECTION 3 — Centered Narrative Statement */}
-      <section className="mx-auto flex max-w-4xl flex-col items-center px-4 py-24 text-center sm:px-6">
+      <section className="mx-auto flex max-w-4xl flex-col items-center px-4 py-16 text-center sm:px-6 sm:py-24">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.35 }}
           transition={{ duration: 0.55 }}
-          className="space-y-4"
+          className="space-y-3 sm:space-y-4"
         >
-          <p className="text-3xl font-bold tracking-tight text-muted-foreground/60 sm:text-5xl">
+          <p className="text-2xl font-bold tracking-tight text-muted-foreground/60 sm:text-5xl">
             {t('landing.narrativeTop')}
           </p>
-          <h2 className="bg-gradient-to-r from-primary via-orange-400 to-amber-300 bg-clip-text font-mono text-4xl font-extrabold tracking-tight text-transparent sm:text-6xl">
+          <h2 className="bg-gradient-to-r from-primary via-orange-400 to-amber-300 bg-clip-text font-mono text-3xl font-extrabold tracking-tight text-transparent sm:text-6xl">
             {t('landing.narrativeBottom')}
           </h2>
           <p className="mx-auto max-w-2xl pt-2 font-mono text-xs leading-relaxed text-muted-foreground sm:text-sm">
@@ -428,25 +448,25 @@ export function LandingPage() {
       </section>
 
       {/* SECTION 4 — Infinite Tech Stack Marquee with Bigger Brand SVG Icons */}
-      <section className="border-y border-border/60 py-18">
+      <section className="border-y border-border/60 py-14 sm:py-18">
         <div className="mx-auto max-w-5xl px-4 text-center">
           <motion.h2
             initial={{ opacity: 0, y: 12 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.4 }}
             transition={{ duration: 0.45 }}
-            className="bg-gradient-to-r from-primary via-amber-400 to-sky-400 bg-clip-text font-mono text-2xl font-bold tracking-tight text-transparent sm:text-3xl"
+            className="bg-gradient-to-r from-primary via-amber-400 to-sky-400 bg-clip-text font-mono text-xl font-bold tracking-tight text-transparent sm:text-3xl"
           >
             {t('landing.stackHeading')}
           </motion.h2>
         </div>
 
-        <div className="relative mt-12 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
-          <div className="devtrack-marquee-track gap-5">
+        <div className="relative mt-8 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)] sm:mt-12 sm:[mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
+          <div className="devtrack-marquee-track gap-3 sm:gap-5">
             {[...TECH_STACK_ITEMS, ...TECH_STACK_ITEMS].map((tech, idx) => (
               <div
                 key={`${tech.id}-${idx}`}
-                className="group flex items-center gap-3.5 rounded-2xl border border-border/80 bg-card/80 px-6 py-4 font-mono text-sm font-semibold text-muted-foreground transition-all duration-200 hover:-translate-y-1 hover:border-primary/55 hover:bg-card hover:text-foreground hover:shadow-lg"
+                className="group flex items-center gap-2.5 rounded-2xl border border-border/80 bg-card/80 px-4 py-3 font-mono text-xs font-semibold text-muted-foreground transition-all duration-200 hover:-translate-y-1 hover:border-primary/55 hover:bg-card hover:text-foreground hover:shadow-lg sm:gap-3.5 sm:px-6 sm:py-4 sm:text-sm"
               >
                 <span className="shrink-0 transition-transform duration-200 group-hover:scale-115">
                   {tech.icon}
@@ -464,14 +484,14 @@ export function LandingPage() {
       {/* SECTION 6 — Enhanced Architecture Highlight Card (No Hardcoded Heart Count) */}
       <section
         id="ecosystem"
-        className="mx-auto max-w-6xl px-4 py-24 sm:px-6"
+        className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24"
       >
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.25 }}
           transition={{ duration: 0.5 }}
-          className="relative mx-auto max-w-lg overflow-hidden rounded-3xl border border-primary/25 bg-gradient-to-b from-card via-card to-primary/[0.06] p-7 shadow-2xl"
+          className="relative mx-auto max-w-lg overflow-hidden rounded-3xl border border-primary/25 bg-gradient-to-b from-card via-card to-primary/[0.06] p-5 shadow-2xl sm:p-7"
         >
           <div
             aria-hidden="true"
@@ -498,9 +518,9 @@ export function LandingPage() {
           </p>
 
           {/* Interactive CardStackHover */}
-          <div className="relative mt-7">
+          <div className="relative mt-6 sm:mt-7">
             <CardStackHover
-              className="h-32"
+              className="h-36 sm:h-32"
               cards={[
                 {
                   id: 'stack-1',
@@ -569,7 +589,7 @@ export function LandingPage() {
             />
           </div>
 
-          <div className="relative mt-6 flex items-center justify-between border-t border-border/70 pt-4">
+          <div className="relative mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-4">
             <AvatarGroupHover items={showcaseAvatars} />
             <span className="font-mono text-[10px] tracking-wide text-muted-foreground">
               Hover stack to inspect layers
@@ -577,15 +597,15 @@ export function LandingPage() {
           </div>
         </motion.div>
 
-        <p className="mt-14 text-center font-mono text-xs text-muted-foreground">
+        <p className="mt-12 text-center font-mono text-xs text-muted-foreground sm:mt-14">
           Built on a modern, verifiable full-stack architecture
         </p>
 
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-10 gap-y-4">
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 sm:gap-x-10 sm:gap-y-4">
           {ECOSYSTEM_BADGES.map((badge) => (
             <span
               key={badge}
-              className="font-mono text-sm font-bold tracking-tight text-muted-foreground/80 transition-colors hover:text-foreground"
+              className="font-mono text-xs font-bold tracking-tight text-muted-foreground/80 transition-colors hover:text-foreground sm:text-sm"
             >
               {badge}
             </span>
@@ -594,8 +614,8 @@ export function LandingPage() {
       </section>
 
       {/* SECTION 7 — Three Click-to-Flip Crosshair Cards (Front = Icon Only, Back = Details) */}
-      <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
+      <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-3 md:gap-8">
           {FLIP_CARDS.map((card, idx) => (
             <CrosshairFlipCard key={card.title} delay={idx * 0.08} {...card} />
           ))}
@@ -612,10 +632,10 @@ export function LandingPage() {
       />
 
       {/* SECTION 9 — 4-Column Structured Footer + Developer Attribution */}
-      <footer className="border-t border-border/70 bg-card/40 px-4 py-16 sm:px-6">
+      <footer className="border-t border-border/70 bg-card/40 px-4 py-12 sm:px-6 sm:py-16">
         <div className="mx-auto max-w-6xl">
-          <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-10">
+            <div className="col-span-2 space-y-4 lg:col-span-1">
               <div className="flex items-center gap-2.5">
                 <div className="h-9 w-9 shrink-0">
                   <DevTrackLogo variant="badge" />
@@ -771,6 +791,7 @@ export function LandingPage() {
 
       {/* Floating Gooey Quick-Jump FAB */}
       <GooeyPlusReveal
+        className="right-4 bottom-5 md:right-5 md:bottom-6"
         actions={[
           {
             id: 'top',
