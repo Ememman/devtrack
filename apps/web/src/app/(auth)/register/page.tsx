@@ -21,6 +21,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { CraftCheckbox } from '@/components/ui/craft-transitions';
 import { FloatingInput } from '@/components/ui/floating-input';
 import { useAuth } from '@/hooks/use-auth';
 import { ApiClientError } from '@/lib/api-client';
@@ -52,6 +53,8 @@ export default function RegisterPage() {
   const { register: registerAccount } = useAuth();
   const toast = useToast();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [termsError, setTermsError] = useState<string | null>(null);
 
   const {
     register,
@@ -75,6 +78,11 @@ export default function RegisterPage() {
 
   const onSubmit = async (values: RegisterInput) => {
     setServerError(null);
+    if (!acceptedTerms) {
+      setTermsError('Please agree to the Terms of Service and Privacy Policy to continue.');
+      return;
+    }
+    setTermsError(null);
     try {
       await registerAccount(values);
       toast.success('Account created!', 'Welcome to your DevTrack workspace.');
@@ -271,19 +279,58 @@ export default function RegisterPage() {
                 error={errors.confirmPassword?.message}
                 {...register('confirmPassword')}
               />
+
+              <div className="space-y-1.5 rounded-xl border border-border bg-elevated/30 p-3">
+                <div className="flex items-start gap-2.5">
+                  <CraftCheckbox
+                    ariaLabel="Agree to Terms of Service and Privacy Policy"
+                    checked={acceptedTerms}
+                    onChange={(checked) => {
+                      setAcceptedTerms(checked);
+                      if (checked) setTermsError(null);
+                    }}
+                  />
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    I agree to the{' '}
+                    <Link
+                      href="/terms"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-semibold text-foreground underline underline-offset-2 transition-colors hover:text-primary"
+                    >
+                      Terms of Service
+                    </Link>{' '}
+                    and{' '}
+                    <Link
+                      href="/privacy-policy"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-semibold text-foreground underline underline-offset-2 transition-colors hover:text-primary"
+                    >
+                      Privacy Policy
+                    </Link>
+                    .
+                  </p>
+                </div>
+                {termsError ? (
+                  <p className="pl-7 text-[11px] font-medium text-[color:var(--danger)]">
+                    {termsError}
+                  </p>
+                ) : null}
+              </div>
             </div>
           </CardContent>
 
           <CardFooter className="flex flex-col gap-4 px-4 pb-6 pt-2 sm:px-6 sm:pb-7">
             <motion.div
-              whileHover={{ scale: isSubmitting ? 1 : 1.01 }}
-              whileTap={{ scale: isSubmitting ? 1 : 0.985 }}
+              whileHover={{ scale: isSubmitting || !acceptedTerms ? 1 : 1.01 }}
+              whileTap={{ scale: isSubmitting || !acceptedTerms ? 1 : 0.985 }}
               className="w-full"
             >
               <Button
                 type="submit"
                 className="group h-11 w-full rounded-xl font-semibold shadow-md shadow-primary/20"
-                disabled={isSubmitting}
+                disabled={isSubmitting || !acceptedTerms}
               >
                 {isSubmitting ? (
                   <>

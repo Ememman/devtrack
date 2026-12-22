@@ -106,6 +106,7 @@ const SETTINGS_SECTIONS = [
   { id: 'schedule', label: 'Schedule' },
   { id: 'classifications', label: 'Classifications' },
   { id: 'privacy', label: 'Privacy' },
+  { id: 'legal', label: 'Legal & Terms' },
 ] as const;
 
 const IDLE_PRESETS = [3, 5, 10, 15];
@@ -133,14 +134,19 @@ export default function SettingsPage() {
     | 365;
 
   const updateLifecyclePref = useMutation({
-    mutationFn: (body: { weekStartsOn?: 0 | 1; rawSegmentRetentionDays?: 0 | 90 | 180 | 365 }) =>
-      devtrackService.updateSettings(body),
+    mutationFn: (body: {
+      weekStartsOn?: 0 | 1;
+      rawSegmentRetentionDays?: 0 | 90 | 180 | 365;
+      acceptTrackingConsent?: boolean;
+      trackingConsentVersion?: string;
+    }) => devtrackService.updateSettings(body),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['settings'] });
       void queryClient.invalidateQueries({ queryKey: ['productivity'] });
-      toast.success('Preferences saved', 'Calendar & retention settings updated.');
+      void queryClient.invalidateQueries({ queryKey: ['setup-health'] });
+      toast.success('Preferences saved', 'Your settings and agreements have been updated.');
     },
-    onError: () => toast.error('Update failed', 'Could not save data lifecycle preferences.'),
+    onError: () => toast.error('Update failed', 'Could not save preferences.'),
   });
 
   const handleCompactNow = async () => {
@@ -1297,6 +1303,72 @@ export default function SettingsPage() {
               Clear Desktop Activity History
             </Button>
           </div>
+        </CardContent>
+      </Card>
+
+      {/* Legal & Agreements */}
+      <Card id="legal" className="scroll-mt-6">
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <ShieldCheck className="h-4 w-4 text-primary" />
+                Legal &amp; Policy Agreements
+              </CardTitle>
+              <CardDescription>
+                Review DevTrack&apos;s Privacy Policy, Terms of Service, and your active agreement status.
+              </CardDescription>
+            </div>
+            {settingsData?.preferences?.trackingConsentAcceptedAt ? (
+              <Badge variant="productive" className="font-mono text-[11px]">
+                Agreed v{settingsData.preferences.trackingConsentVersion ?? '1.0'} ·{' '}
+                {new Date(settingsData.preferences.trackingConsentAcceptedAt).toLocaleDateString()}
+              </Badge>
+            ) : (
+              <Button
+                type="button"
+                size="sm"
+                disabled={updateLifecyclePref.isPending}
+                onClick={() =>
+                  updateLifecyclePref.mutate({
+                    acceptTrackingConsent: true,
+                    trackingConsentVersion: '1.0',
+                  })
+                }
+              >
+                Confirm Agreement (v1.0)
+              </Button>
+            )}
+          </div>
+        </CardHeader>
+        <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Link
+            href="/privacy-policy"
+            className="flex flex-col justify-between gap-1 rounded-xl border border-border bg-elevated/35 p-3.5 text-xs transition-colors hover:border-primary/50 hover:bg-elevated/60"
+          >
+            <span className="font-semibold text-foreground">Privacy Policy</span>
+            <span className="text-muted-foreground">
+              Data collected, redaction, retention &amp; deletion rules.
+            </span>
+          </Link>
+          <Link
+            href="/terms"
+            className="flex flex-col justify-between gap-1 rounded-xl border border-border bg-elevated/35 p-3.5 text-xs transition-colors hover:border-primary/50 hover:bg-elevated/60"
+          >
+            <span className="font-semibold text-foreground">Terms of Service</span>
+            <span className="text-muted-foreground">
+              Personal analytics usage, credentials &amp; share links.
+            </span>
+          </Link>
+          <Link
+            href="/privacy"
+            className="flex flex-col justify-between gap-1 rounded-xl border border-border bg-elevated/35 p-3.5 text-xs transition-colors hover:border-primary/50 hover:bg-elevated/60"
+          >
+            <span className="font-semibold text-foreground">Privacy Center</span>
+            <span className="text-muted-foreground">
+              Per-feature opt-ins, dry-run compaction &amp; account erasure.
+            </span>
+          </Link>
         </CardContent>
       </Card>
     </div>
