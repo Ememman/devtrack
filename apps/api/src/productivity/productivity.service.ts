@@ -375,7 +375,7 @@ export class ProductivityService {
             .find({
               userId: userObjId,
               softDeletedAt: null,
-              ...(source ? { source } : {}),
+              ...(source === 'desktop' || source === 'browser' ? { source } : {}),
               ...(dateStr ? { startedAt: dateFilter } : {}),
             })
             .sort({ startedAt: -1 })
