@@ -28,7 +28,7 @@ async function runAxeAudit(page: unknown, routeLabel: string) {
 test.describe('DevTrack Accessibility & Keyboard Navigation (WCAG 2.1 AA)', () => {
   test('Public landing and auth pages pass axe audit and keyboard focus checks', async ({ page }: { page: any }) => {
     for (const route of ['/', '/login', '/register']) {
-      await page.goto(`${BASE_URL}${route}`, { waitUntil: 'networkidle' });
+      await page.goto(`${BASE_URL}${route}`, { waitUntil: 'load' });
       await expect(page.locator('html')).toHaveAttribute('lang', 'en');
       await runAxeAudit(page, route);
     }
@@ -39,7 +39,7 @@ test.describe('DevTrack Accessibility & Keyboard Navigation (WCAG 2.1 AA)', () =
   }: {
     page: any;
   }) => {
-    await page.goto(`${BASE_URL}/dashboard`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE_URL}/dashboard`, { waitUntil: 'load' });
     if (page.url().includes('/login')) {
       test.skip(true, 'Requires authenticated session for protected shell audit');
     }
