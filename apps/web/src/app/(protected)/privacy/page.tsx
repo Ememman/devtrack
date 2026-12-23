@@ -336,6 +336,12 @@ export default function PrivacyCenterPage() {
                 checked: prefs?.optInCalendarSync ?? false,
               },
               {
+                key: 'optInAiSummaries',
+                label: 'Opt-In AI Engineering Summaries',
+                desc: 'Generate weekly/standup summaries strictly from aggregate counts you preview and hash-confirm first. Never sends code, window titles, or emails.',
+                checked: prefs?.optInAiSummaries ?? false,
+              },
+              {
                 key: 'optInWrappedAnalytics',
                 label: 'Monthly & Yearly Wrapped Reports',
                 desc: 'Aggregate GitHub and productivity milestones into personal Wrapped snapshots.',

@@ -4,6 +4,7 @@ import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { AiSummariesModule } from './ai-summaries/ai-summaries.module';
 import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
 import { CalendarModule } from './calendar/calendar.module';
@@ -53,6 +54,7 @@ import { WrappedModule } from './wrapped/wrapped.module';
     DesktopTrackingModule,
     IdeTelemetryModule,
     CalendarModule,
+    AiSummariesModule,
     ProductivityModule,
     JourneyModule,
     WrappedModule,
