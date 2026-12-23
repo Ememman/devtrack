@@ -80,7 +80,7 @@ jobs:
 
   e2e-a11y:
     name: Playwright + Axe Accessibility Smoke
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: verify
     steps:
       - name: Checkout repository
@@ -105,8 +105,9 @@ jobs:
 
       - name: Install Playwright Chromium & axe-core
         run: |
-          npx --yes playwright@1.52.0 install chromium --with-deps
-          npm install --no-save @playwright/test@1.52.0 @axe-core/playwright@4.10.2
+          mkdir -p /tmp/pw-runner
+          npm --prefix /tmp/pw-runner install --no-audit --no-fund @playwright/test@1.66.1 @axe-core/playwright@4.14.1
+          /tmp/pw-runner/node_modules/.bin/playwright install chromium --with-deps
 
       - name: Run Playwright + axe a11y checks
         run: |
@@ -119,4 +120,4 @@ jobs:
             fi
             sleep 1
           done
-          E2E_BASE_URL=http://localhost:3000 npx playwright test apps/web/e2e/a11y-axe.spec.ts --reporter=list
+          NODE_PATH=/tmp/pw-runner/node_modules E2E_BASE_URL=http://localhost:3000 /tmp/pw-runner/node_modules/.bin/playwright test apps/web/e2e/a11y-axe.spec.ts --reporter=list
