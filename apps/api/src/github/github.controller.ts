@@ -79,6 +79,17 @@ export class GitHubController {
     );
   }
 
+  @Get('github/ci-metrics')
+  getCiMetrics(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('days') days?: string,
+  ) {
+    return this.githubService.getCiDeploymentMetrics(
+      user.userId,
+      days ? Number(days) : 30,
+    );
+  }
+
   @Get('repositories')
   listRepositories(
     @CurrentUser() user: AuthenticatedUser,

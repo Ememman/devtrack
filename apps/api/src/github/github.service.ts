@@ -5,6 +5,7 @@ import {
   NotFoundException,
   OnModuleDestroy,
   OnModuleInit,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -26,6 +27,7 @@ import {
 } from './github-client.util';
 import { SyncLockService } from './sync-lock.service';
 import { buildAttentionInbox } from './attention-inbox.util';
+import { computeCiDeploymentMetrics, type RawCiEventInput } from './ci-metrics.util';
 import {
   computeEngineeringMetrics,
   type EngineeringMetricsResult,
@@ -33,6 +35,8 @@ import {
 import {
   Activity,
   ActivityDocument,
+  CiDeploymentEvent,
+  CiDeploymentEventDocument,
   Commit,
   CommitDocument,
   GitHubAccount,
@@ -162,6 +166,9 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
     private readonly syncLogModel: Model<SyncLogDocument>,
     @InjectModel(Technology.name)
     private readonly techModel: Model<TechnologyDocument>,
+    @Optional()
+    @InjectModel(CiDeploymentEvent.name)
+    private readonly ciEventModel?: Model<CiDeploymentEventDocument>,
   ) {}
 
   onModuleInit(): void {
@@ -1526,6 +1533,93 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
       `${eventType}:${Date.now()}`;
     const repo = payload.repository as { full_name?: string; html_url?: string } | undefined;
 
+    if (this.ciEventModel && eventType === 'workflow_run') {
+      const wr = payload.workflow_run as
+        | {
+            id?: number;
+            name?: string;
+            head_branch?: string;
+            head_sha?: string;
+            conclusion?: string;
+            status?: string;
+            html_url?: string;
+            run_started_at?: string;
+            updated_at?: string;
+          }
+        | undefined;
+      if (wr?.id && repo?.full_name) {
+        const mappedStatus =
+          wr.conclusion === 'success'
+            ? 'success'
+            : wr.conclusion === 'failure' || wr.conclusion === 'timed_out'
+              ? 'failure'
+              : wr.conclusion === 'cancelled'
+                ? 'cancelled'
+                : 'in_progress';
+        const started = wr.run_started_at ? new Date(wr.run_started_at).getTime() : NaN;
+        const ended = wr.updated_at ? new Date(wr.updated_at).getTime() : NaN;
+        const durationSeconds =
+          Number.isFinite(started) && Number.isFinite(ended) && ended >= started
+            ? Math.round((ended - started) / 1000)
+            : undefined;
+        await this.ciEventModel.updateOne(
+          { userId: account.userId, externalId: `workflow_run:${wr.id}` },
+          {
+            $set: {
+              userId: account.userId,
+              externalId: `workflow_run:${wr.id}`,
+              kind: 'ci_run',
+              repositoryName: repo.full_name,
+              name: wr.name ?? 'CI Workflow',
+              branch: wr.head_branch,
+              status: mappedStatus,
+              durationSeconds,
+              url: wr.html_url ?? repo.html_url ?? '',
+              occurredAt: wr.updated_at ? new Date(wr.updated_at) : new Date(),
+            },
+          },
+          { upsert: true },
+        );
+        if (wr.head_sha && (mappedStatus === 'success' || mappedStatus === 'failure')) {
+          await this.prModel.updateMany(
+            { userId: account.userId, headSha: wr.head_sha, status: 'open' },
+            { $set: { ciStatus: mappedStatus === 'success' ? 'passing' : 'failing' } },
+          );
+        }
+      }
+    } else if (this.ciEventModel && eventType === 'deployment_status') {
+      const ds = payload.deployment_status as
+        | { id?: number; state?: string; environment?: string; target_url?: string; created_at?: string }
+        | undefined;
+      const dep = payload.deployment as { ref?: string; environment?: string } | undefined;
+      if (ds?.id && repo?.full_name) {
+        const mappedStatus =
+          ds.state === 'success'
+            ? 'success'
+            : ds.state === 'failure' || ds.state === 'error'
+              ? 'failure'
+              : 'in_progress';
+        await this.ciEventModel.updateOne(
+          { userId: account.userId, externalId: `deployment_status:${ds.id}` },
+          {
+            $set: {
+              userId: account.userId,
+              externalId: `deployment_status:${ds.id}`,
+              kind: 'deployment',
+              repositoryName: repo.full_name,
+              name: `Deploy (${ds.environment ?? dep?.environment ?? 'production'})`,
+              branch: dep?.ref,
+              environment: ds.environment ?? dep?.environment ?? 'production',
+              status: mappedStatus,
+              url: ds.target_url ?? repo.html_url ?? '',
+              occurredAt: ds.created_at ? new Date(ds.created_at) : new Date(),
+            },
+          },
+          { upsert: true },
+        );
+      }
+    }
+
     await this.activityModel.updateOne(
       { userId: account.userId, externalEventId: `webhook:${eventType}:${deliveryId}` },
       {
@@ -1557,5 +1651,55 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
       .exec();
 
     return buildAttentionInbox(openPrs, { staleDays });
+  }
+
+  async getCiDeploymentMetrics(userId: string, days = 30) {
+    const safeDays = Math.min(365, Math.max(1, Math.round(Number(days) || 30)));
+    const userObjId = new Types.ObjectId(userId);
+    const since = new Date(Date.now() - safeDays * 86_400_000);
+
+    const [ciDocs, releaseDocs] = await Promise.all([
+      this.ciEventModel
+        ? this.ciEventModel
+            .find({ userId: userObjId, occurredAt: { $gte: since } })
+            .sort({ occurredAt: -1 })
+            .limit(500)
+            .lean()
+            .exec()
+        : Promise.resolve([]),
+      this.releaseModel
+        .find({ userId: userObjId, publishedAt: { $gte: since } })
+        .sort({ publishedAt: -1 })
+        .limit(200)
+        .lean()
+        .exec(),
+    ]);
+
+    const combined: RawCiEventInput[] = [
+      ...ciDocs.map((d) => ({
+        id: d._id.toString(),
+        kind: d.kind,
+        repositoryName: d.repositoryName,
+        name: d.name,
+        branch: d.branch ?? null,
+        environment: d.environment ?? null,
+        status: d.status,
+        durationSeconds: d.durationSeconds ?? null,
+        url: d.url,
+        occurredAt: d.occurredAt,
+      })),
+      ...releaseDocs.map((r) => ({
+        id: `release:${r._id.toString()}`,
+        kind: 'deployment' as const,
+        repositoryName: r.repositoryName,
+        name: `Release ${r.tagName}`,
+        environment: 'release',
+        status: 'success' as const,
+        url: r.url,
+        occurredAt: r.publishedAt,
+      })),
+    ];
+
+    return computeCiDeploymentMetrics(combined, safeDays);
   }
 }

@@ -3,6 +3,8 @@ import { MongooseModule } from '@nestjs/mongoose';
 import {
   Activity,
   ActivitySchema,
+  CiDeploymentEvent,
+  CiDeploymentEventSchema,
   Commit,
   CommitSchema,
   GitHubAccount,
@@ -42,6 +44,7 @@ import { SyncLockService } from './sync-lock.service';
       { name: Review.name, schema: ReviewSchema },
       { name: Release.name, schema: ReleaseSchema },
       { name: Activity.name, schema: ActivitySchema },
+      { name: CiDeploymentEvent.name, schema: CiDeploymentEventSchema },
       { name: SyncLog.name, schema: SyncLogSchema },
       { name: SyncLock.name, schema: SyncLockSchema },
       { name: Technology.name, schema: TechnologySchema },

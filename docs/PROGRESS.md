@@ -74,6 +74,6 @@ Status values: `done` | `not reproduced` | `blocked` | `deferred` | `pending`
 - [x] 1. VS Code extension (time per project, language, and branch) — `done`
 - [x] 2. "Needs your attention" inbox (reviews, failing CI, stale PRs) — `done`
 - [x] 3. Weekly recap — `done`
-- [ ] 4. CI and deployment metrics — `pending`
+- [x] 4. CI and deployment metrics — `done`
 - [ ] 5. Calendar integration — `pending`
 - [ ] 6. Opt-in AI summaries with preview of data sent — `pending`
