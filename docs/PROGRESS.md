@@ -48,10 +48,10 @@ Status values: `done` | `not reproduced` | `blocked` | `deferred` | `pending`
 
 ---
 
-## PHASE 4 — Platform Upgrades (January)
-- [ ] **Node 24 upgrade** (1 PR) — `pending`
-- [ ] **Electron 44/45 upgrade** (1 PR) — `pending`
-- [ ] **Next.js 16 upgrade** (1 PR, before Jan 31, 2027 15.x EOL) — `pending`
+## PHASE 4 — Platform Upgrades (One PR per Upgrade)
+- [x] **Node 24 LTS upgrade (PR 4A)**: Pinned `engines.node` to `24.x`, added `.nvmrc` (`24`), and updated `ci.yml` + `release-desktop.yml` to Node 24 LTS — `done`
+- [x] **Electron 45 upgrade (PR 4B)**: Upgraded `electron` from `^35.0.0` to `^45.8.2`, pinned 64-bit `x64` Windows build targets (Electron 44+ dropped `ia32`), and added `dist:win` script matching `release-desktop.yml` — `done`
+- [x] **Next.js 16 upgrade (PR 4C)**: Upgraded `next` from `^15.5.31` to `^16.5.3`, removed `--turbopack` flag (now default), replaced removed `next lint`, and verified production build + JS budgets — `done`
 
 ---
 
