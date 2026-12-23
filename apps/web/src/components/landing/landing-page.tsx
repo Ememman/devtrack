@@ -469,7 +469,7 @@ export function LandingPage() {
       {/* SECTION 3 — Centered Narrative Statement */}
       <section className="mx-auto flex max-w-4xl flex-col items-center px-4 py-16 text-center sm:px-6 sm:py-24">
         <ScrollReveal className="space-y-3 sm:space-y-4">
-          <p className="text-2xl font-bold tracking-tight text-muted-foreground/60 sm:text-5xl">
+          <p className="text-2xl font-bold tracking-tight text-muted-foreground sm:text-5xl">
             {t('landing.narrativeTop')}
           </p>
           <h2 className="bg-gradient-to-r from-primary via-orange-400 to-amber-300 bg-clip-text font-mono text-3xl font-extrabold tracking-tight text-transparent sm:text-6xl">
@@ -746,7 +746,7 @@ export function LandingPage() {
                       isSelected
                         ? cn('-translate-y-0.5', activeClass)
                         : cn(
-                            'border-border/80 bg-card/75 text-muted-foreground/85 hover:bg-card',
+                            'border-border/80 bg-card/75 text-muted-foreground hover:bg-card',
                             hoverClass,
                           ),
                     )}

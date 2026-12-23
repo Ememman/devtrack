@@ -360,6 +360,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {mounted
         ? createPortal(
             <div
+              role="region"
               aria-live="polite"
               aria-label="Toast notifications"
               className="pointer-events-none fixed inset-x-3 top-3 z-[100] flex flex-col items-end gap-2.5 sm:inset-x-auto sm:top-4 sm:right-4"
