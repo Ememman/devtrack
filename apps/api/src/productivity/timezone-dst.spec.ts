@@ -7,6 +7,7 @@ import {
   isWithinScheduleInTimeZone,
 } from '@devtrack/shared-utils';
 import { describe, expect, it } from 'vitest';
+import { splitSegmentByLocalDay } from './time-engine';
 
 describe('Timezone, DST & week-start utilities', () => {
   it('computes exact 24h day bounds in Asia/Manila (UTC+8)', () => {
@@ -49,5 +50,39 @@ describe('Timezone, DST & week-start utilities', () => {
 
     const saturdayMorning = new Date('2026-12-19T02:00:00.000Z');
     expect(isWithinScheduleInTimeZone(DEFAULT_WORKING_SCHEDULE, saturdayMorning)).toBe(false);
+  });
+
+  it('conserves exact duration when splitting segments across DST spring-forward and fall-back days', () => {
+    // Spring-forward: 2026-03-08 01:30 EST (06:30Z) to 03:30 EDT (07:30Z) = 1 real hour (3600s)
+    const springSeg = {
+      source: 'desktop' as const,
+      appName: 'VS Code',
+      classification: 'productive' as const,
+      isBackgroundAudio: false,
+      isIdle: false,
+      startedAt: new Date('2026-03-08T06:30:00.000Z'),
+      endedAt: new Date('2026-03-08T07:30:00.000Z'),
+      durationSeconds: 3600,
+    };
+    const springSlices = splitSegmentByLocalDay(springSeg, 'America/New_York');
+    expect(springSlices).toHaveLength(1);
+    expect(springSlices[0].dateKey).toBe('2026-03-08');
+    expect(springSlices[0].segment.durationSeconds).toBe(3600);
+
+    // Fall-back midnight span: 2026-11-01 23:30 EST (2026-11-02T04:30Z) to 2026-11-02 00:30 EST (05:30Z)
+    const fallSpanSeg = {
+      source: 'desktop' as const,
+      appName: 'VS Code',
+      classification: 'productive' as const,
+      isBackgroundAudio: false,
+      isIdle: false,
+      startedAt: new Date('2026-11-02T04:30:00.000Z'),
+      endedAt: new Date('2026-11-02T05:30:00.000Z'),
+      durationSeconds: 3600,
+    };
+    const fallSlices = splitSegmentByLocalDay(fallSpanSeg, 'America/New_York');
+    expect(fallSlices).toHaveLength(2);
+    expect(fallSlices.map((s) => s.dateKey)).toEqual(['2026-11-01', '2026-11-02']);
+    expect(fallSlices.reduce((sum, s) => sum + s.segment.durationSeconds, 0)).toBe(3600);
   });
 });
