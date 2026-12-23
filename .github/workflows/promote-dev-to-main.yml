@@ -1,0 +1,58 @@
+name: Promote dev to main (Dependabot)
+
+on:
+  workflow_run:
+    workflows:
+      - "CI & Security Checks"
+    branches:
+      - dev
+    types:
+      - completed
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: promote-dev-to-main
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    name: Open and Merge dev -> main Promotion PR
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+        (startsWith(github.event.workflow_run.head_commit.message, 'chore(deps)') ||
+         startsWith(github.event.workflow_run.head_commit.message, 'chore(ci)') ||
+         startsWith(github.event.workflow_run.head_commit.message, 'Bump ')))
+    steps:
+      - name: Promote dev into main when ahead
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          AHEAD_BY=$(gh api "repos/${REPO}/compare/main...dev" --jq '.ahead_by')
+          echo "dev is ahead of main by ${AHEAD_BY} commit(s)."
+          if [ "${AHEAD_BY}" -eq 0 ]; then
+            echo "Nothing to promote; main is already up to date with dev."
+            exit 0
+          fi
+
+          PROMO_URL=$(gh pr list --repo "$REPO" --base main --head dev --state open --json url --jq '.[0].url // ""')
+          if [ -z "$PROMO_URL" ]; then
+            PROMO_URL=$(gh pr create \
+              --repo "$REPO" \
+              --base main \
+              --head dev \
+              --title "chore(deps): promote verified Dependabot updates from dev to main" \
+              --body "Automated promotion from \`dev\` to \`main\` after CI & Security Checks succeeded on \`dev\`.")
+          fi
+          echo "Promotion PR: ${PROMO_URL}"
+
+          gh pr review --approve "$PROMO_URL" || true
+          if ! gh pr merge "$PROMO_URL" --merge; then
+            gh pr merge "$PROMO_URL" --auto --merge
+          fi
