@@ -356,33 +356,71 @@ export function AvatarGroupHover({
 export function CardStackHover({
   cards,
   className,
+  activeIndex,
+  onSelect,
 }: {
   cards: Array<{ id: string; content: ReactNode }>;
   className?: string;
+  activeIndex?: number;
+  onSelect?: (nextIndex: number) => void;
 }) {
   const [hovered, setHovered] = useState(false);
+  const [internalIdx, setInternalIdx] = useState(0);
+  const visible = cards.slice(0, 3);
+  const currentIdx = activeIndex !== undefined ? activeIndex % visible.length : internalIdx % visible.length;
+
+  const handleCycle = () => {
+    const next = (currentIdx + 1) % visible.length;
+    if (onSelect) {
+      onSelect(next);
+    } else {
+      setInternalIdx(next);
+    }
+  };
 
   return (
     <div
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className={cn('relative h-28 w-full', className)}
+      onClick={handleCycle}
+      role="button"
+      tabIndex={0}
+      aria-label="Cycle architecture layers"
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handleCycle();
+        }
+      }}
+      data-no-btn-hover
+      className={cn('relative h-32 w-full cursor-pointer select-none focus-visible:outline-none', className)}
     >
-      {cards.slice(0, 3).map((card, i) => (
-        <motion.div
-          key={card.id}
-          animate={{
-            y: hovered ? -i * 12 : i * 6,
-            scale: hovered ? 1 - i * 0.02 : 1 - i * 0.05,
-            rotate: hovered ? (i - 1) * 2.2 : 0,
-          }}
-          transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-          style={{ zIndex: 10 - i }}
-          className="absolute inset-0 rounded-xl border border-border bg-card p-3 shadow-md"
-        >
-          {card.content}
-        </motion.div>
-      ))}
+      {visible.map((card, rawIdx) => {
+        const depth = (rawIdx - currentIdx + visible.length) % visible.length;
+        const isFront = depth === 0;
+        return (
+          <motion.div
+            key={card.id}
+            animate={{
+              y: hovered ? depth * 14 - (isFront ? 4 : 0) : depth * 10,
+              x: hovered ? depth * 6 : 0,
+              scale: hovered ? 1 - depth * 0.035 : 1 - depth * 0.055,
+              rotate: hovered ? depth * 1.4 : 0,
+              opacity: isFront ? 1 : Math.max(0.5, 0.85 - depth * 0.2),
+            }}
+            transition={{ type: 'spring', stiffness: 320, damping: 26 }}
+            style={{ zIndex: 20 - depth }}
+            className={cn(
+              'absolute inset-0 rounded-2xl border p-4 backdrop-blur-xl transition-colors duration-300',
+              isFront
+                ? 'border-primary/45 bg-card/90 shadow-[0_18px_42px_-16px_rgba(255,113,51,0.34),inset_0_1px_0_rgba(255,255,255,0.14)]'
+                : 'border-border/80 bg-card/70 shadow-md',
+            )}
+          >
+            {card.content}
+          </motion.div>
+        );
+      })}
     </div>
   );
 }
