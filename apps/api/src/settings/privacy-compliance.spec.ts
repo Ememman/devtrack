@@ -121,6 +121,8 @@ describe('Privacy Compliance — Cascade Deletion, Export Completeness & CSV Saf
       invalidateAllRollupsForUser: vi.fn().mockResolvedValue(undefined),
     } as any;
 
+    const authService = { verifyStepUp: vi.fn().mockResolvedValue(undefined) } as any;
+
     const controller = new SettingsController(
       connection,
       models.User as any,
@@ -139,6 +141,7 @@ describe('Privacy Compliance — Cascade Deletion, Export Completeness & CSV Saf
       models.TrackedApplication as any,
       auditService,
       dataLifecycleService,
+      authService,
     );
 
     return { controller, models, auditService, dataLifecycleService };
@@ -147,13 +150,14 @@ describe('Privacy Compliance — Cascade Deletion, Export Completeness & CSV Saf
   it('rejects account deletion when DELETE confirmation is missing or wrong', async () => {
     const { controller, models } = buildController();
     const res = { clearCookie: vi.fn() } as any;
+    const req = { headers: {}, query: {} } as any;
 
     await expect(
-      controller.deleteAccount({ userId: userAId.toString() } as any, {}, res),
+      controller.deleteAccount({ userId: userAId.toString() } as any, {}, req, res),
     ).rejects.toBeInstanceOf(BadRequestException);
 
     await expect(
-      controller.deleteAccount({ userId: userAId.toString() } as any, { confirmation: 'delete' }, res),
+      controller.deleteAccount({ userId: userAId.toString() } as any, { confirmation: 'delete' }, req, res),
     ).rejects.toBeInstanceOf(BadRequestException);
 
     expect(models.User.docs).toHaveLength(2);
@@ -163,10 +167,12 @@ describe('Privacy Compliance — Cascade Deletion, Export Completeness & CSV Saf
   it('cascade-deletes all User A collections (segments, rollups, journal, projects, audit logs, devices, keys, sessions, share links) while leaving User B intact', async () => {
     const { controller, models } = buildController();
     const res = { clearCookie: vi.fn() } as any;
+    const req = { headers: {}, query: {} } as any;
 
     const result = await controller.deleteAccount(
       { userId: userAId.toString() } as any,
       { confirmation: 'DELETE' },
+      req,
       res,
     );
 
@@ -199,7 +205,10 @@ describe('Privacy Compliance — Cascade Deletion, Export Completeness & CSV Saf
 
   it('exports all user datasets completely and strips secret fields from account', async () => {
     const { controller } = buildController();
-    const exported = await controller.exportData({ userId: userAId.toString() } as any);
+    const exported = await controller.exportData(
+      { userId: userAId.toString() } as any,
+      { headers: {}, query: {} } as any,
+    );
 
     expect(exported.exportSchemaVersion).toBe('1.1');
     expect(exported.account).toBeTruthy();
