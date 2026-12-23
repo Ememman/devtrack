@@ -659,7 +659,7 @@ export class DesktopTrackingService {
     } = {},
   ) {
     const userObjId = new Types.ObjectId(userId);
-    const filter: Record<string, unknown> = { userId: userObjId };
+    const filter: Record<string, unknown> = { userId: userObjId, softDeletedAt: null };
 
     if (opts.date && /^\d{4}-\d{2}-\d{2}$/.test(opts.date)) {
       const pref = this.prefModel
