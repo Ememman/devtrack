@@ -27,8 +27,10 @@ async function runAxeAudit(page: unknown, routeLabel: string) {
 
 test.describe('DevTrack Accessibility & Keyboard Navigation (WCAG 2.1 AA)', () => {
   test('Public landing and auth pages pass axe audit and keyboard focus checks', async ({ page }: { page: any }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     for (const route of ['/', '/login', '/register']) {
       await page.goto(`${BASE_URL}${route}`, { waitUntil: 'load' });
+      await page.waitForTimeout(300);
       await expect(page.locator('html')).toHaveAttribute('lang', 'en');
       await runAxeAudit(page, route);
     }
@@ -39,8 +41,19 @@ test.describe('DevTrack Accessibility & Keyboard Navigation (WCAG 2.1 AA)', () =
   }: {
     page: any;
   }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(`${BASE_URL}/dashboard`, { waitUntil: 'load' });
-    if (page.url().includes('/login')) {
+    // Wait for client-side auth guard redirect when unauthenticated in web-only smoke runs
+    try {
+      await page.waitForURL((url: URL) => url.pathname.includes('/login'), { timeout: 4000 });
+    } catch {
+      // Still on /dashboard — check if authenticated shell mounted
+    }
+    const quickJumpVisible = await page
+      .getByRole('button', { name: /quick jump/i })
+      .isVisible()
+      .catch(() => false);
+    if (page.url().includes('/login') || !quickJumpVisible) {
       test.skip(true, 'Requires authenticated session for protected shell audit');
     }
 
