@@ -3,6 +3,9 @@ class MetricsRegistry {
   httpErrors5xxTotal = 0;
   authFailuresTotal = 0;
   githubRateLimitHitsTotal = 0;
+  syncFailuresTotal = 0;
+  consecutiveSyncFailures = 0;
+  deadLetterJobsTotal = 0;
   private readonly syncDurationsMs: number[] = [];
 
   recordHttp(statusCode: number, path: string): void {
@@ -14,10 +17,21 @@ class MetricsRegistry {
   }
 
   recordSyncDuration(durationMs: number): void {
+    this.consecutiveSyncFailures = 0;
     this.syncDurationsMs.push(Math.max(0, Math.round(durationMs)));
     if (this.syncDurationsMs.length > 50) {
       this.syncDurationsMs.shift();
     }
+  }
+
+  recordSyncFailure(): number {
+    this.syncFailuresTotal++;
+    this.consecutiveSyncFailures++;
+    return this.consecutiveSyncFailures;
+  }
+
+  recordDeadLetterJob(): void {
+    this.deadLetterJobsTotal++;
   }
 
   recordGitHubRateLimitHit(): void {
@@ -35,6 +49,9 @@ class MetricsRegistry {
       httpErrors5xxTotal: this.httpErrors5xxTotal,
       authFailuresTotal: this.authFailuresTotal,
       githubRateLimitHitsTotal: this.githubRateLimitHitsTotal,
+      syncFailuresTotal: this.syncFailuresTotal,
+      consecutiveSyncFailures: this.consecutiveSyncFailures,
+      deadLetterJobsTotal: this.deadLetterJobsTotal,
       recentSyncCount: count,
       avgSyncDurationMs,
     };

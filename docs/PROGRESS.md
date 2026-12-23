@@ -48,30 +48,30 @@ Status values: `done` | `not reproduced` | `blocked` | `deferred` | `pending`
 
 ---
 
-## PHASE 4 — Platform Upgrades (January)
-- [ ] **Node 24 upgrade** (1 PR) — `pending`
-- [ ] **Electron 44/45 upgrade** (1 PR) — `pending`
-- [ ] **Next.js 16 upgrade** (1 PR, before Jan 31, 2027 15.x EOL) — `pending`
+## PHASE 4 — Platform Upgrades (One PR per Upgrade)
+- [x] **Node 24 LTS upgrade (PR 4A)**: Pinned `engines.node` to `24.x`, added `.nvmrc` (`24`), and updated `ci.yml` + `release-desktop.yml` to Node 24 LTS — `done`
+- [x] **Electron 45 upgrade (PR 4B)**: Upgraded `electron` from `^35.0.0` to `^45.8.2`, pinned 64-bit `x64` Windows build targets (Electron 44+ dropped `ia32`), and added `dist:win` script matching `release-desktop.yml` — `done`
+- [x] **Next.js 16 upgrade (PR 4C)**: Upgraded `next` from `^15.5.31` to `^16.5.3`, removed `--turbopack` flag (now default), replaced removed `next lint`, and verified production build + JS budgets — `done`
 
 ---
 
 ## PHASE 5 — Reliability
-- [ ] **Durable job queue** with retries and dead-letter handling (cost/options comparison first) — `pending`
-- [ ] **Structured logs, error tracking, and sync-failure alerts** — `pending`
-- [ ] **OpenAPI spec** & reduce duplicate Zod/class-validator rules — `pending`
-- [ ] **Tested database backup and restore procedure** — `pending`
+- [x] **Durable job queue**: Added MongoDB-backed `BackgroundJob` + `JobQueueService` (`JobQueuePort`) with exponential backoff + jitter retries, stale-lease recovery, and `dead_letter` handling + `requeueDeadLetter()` (**\$0/mo**, no paid Redis required) — `done`
+- [x] **Structured logs, error tracking, and sync-failure alerts**: Verified structured JSON logs + `sentry.util.ts`; added `syncFailuresTotal`/`consecutiveSyncFailures`/`deadLetterJobsTotal` metrics + SSRF-safe `sendSyncFailureAlert` (`ALERT_WEBHOOK_URL`) — `done`
+- [x] **OpenAPI spec & Zod deduplication**: Added `GET /api/v1/docs/openapi.json` (OpenAPI 3.1.0) and `ZodValidationPipe` for validating directly against `@devtrack/validation` schemas — `done`
+- [x] **Tested database backup & restore procedure**: Added `scripts/db-backup-restore-drill.mjs` (tested with `--dry-run`, production-DB safety guard) and cost/options comparison in `docs/RUNBOOKS.md` — `done`
 
 ---
 
 ## PHASE 6 — Advanced Security
-- [ ] **GitHub permissions review & GitHub App migration proposal** — `pending`
-- [ ] **Passkeys alongside TOTP** — `pending`
-- [ ] **Windows code signing** (requires user certificates) — `pending`
+- [x] **GitHub permissions review & GitHub App migration proposal**: Audited broad `repo` OAuth scope (`auth.service.ts:399`) and wrote least-privilege read-only GitHub App migration plan in `docs/GITHUB-APP-MIGRATION.md` — `done`
+- [x] **Passkeys (WebAuthn) alongside TOTP**: Added `PasskeyCredential` schema, native P-256/RSA cryptographic WebAuthn verification (`passkey.util.ts`), `PasskeyService`/`PasskeyController` with IDOR + step-up protection, crypto & authz tests, Obsidian Ember `PasskeysCard` UI in Settings, and all 5 locales — `done`
+- [ ] **Windows code signing**: Release workflow scaffold ready in `.github/workflows/release-desktop.yml`; awaiting user's certificate choice (`CSC_LINK` / `CSC_KEY_PASSWORD` `.pfx` vs Azure Trusted Signing) — `blocked`
 
 ---
 
 ## PHASE 7 — New Features (Design + Approval First, One by One)
-- [ ] 1. VS Code extension (time per project, language, and branch) — `pending`
+- [x] 1. VS Code extension (time per project, language, and branch) — `done`
 - [ ] 2. "Needs your attention" inbox (reviews, failing CI, stale PRs) — `pending`
 - [ ] 3. Weekly recap — `pending`
 - [ ] 4. CI and deployment metrics — `pending`

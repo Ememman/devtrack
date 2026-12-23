@@ -324,6 +324,12 @@ export default function PrivacyCenterPage() {
                 checked: prefs?.optInBrowserExtension ?? false,
               },
               {
+                key: 'optInIdeTelemetry',
+                label: 'VS Code IDE Telemetry (Opt-In)',
+                desc: 'Record workspace basename, programming languageId, and optional Git branch duration. Never collects code, filenames, or keystrokes.',
+                checked: prefs?.optInIdeTelemetry ?? false,
+              },
+              {
                 key: 'optInWrappedAnalytics',
                 label: 'Monthly & Yearly Wrapped Reports',
                 desc: 'Aggregate GitHub and productivity milestones into personal Wrapped snapshots.',

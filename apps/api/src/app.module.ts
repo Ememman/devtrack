@@ -14,8 +14,11 @@ import { databaseConfig } from './config/database.config';
 import { validateEnv } from './config/env.validation';
 import { DatabaseModule } from './database/database.module';
 import { DesktopTrackingModule } from './desktop-tracking/desktop-tracking.module';
+import { DocsModule } from './docs/docs.module';
 import { GitHubModule } from './github/github.module';
 import { HealthModule } from './health/health.module';
+import { IdeTelemetryModule } from './ide-telemetry/ide-telemetry.module';
+import { JobsModule } from './jobs/jobs.module';
 import { JourneyModule } from './journey/journey.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { ProductivityModule } from './productivity/productivity.module';
@@ -39,12 +42,15 @@ import { WrappedModule } from './wrapped/wrapped.module';
     ]),
     DatabaseModule,
     AuditModule,
+    DocsModule,
+    JobsModule,
     HealthModule,
     NotificationsModule,
     UsersModule,
     AuthModule,
     GitHubModule,
     DesktopTrackingModule,
+    IdeTelemetryModule,
     ProductivityModule,
     JourneyModule,
     WrappedModule,

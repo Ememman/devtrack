@@ -12,6 +12,7 @@ import { useQuery } from '@tanstack/react-query';
 import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
+import { IdeTelemetryCard } from '@/components/shared/ide-telemetry-card';
 import { PageHeader } from '@/components/shared/page-header';
 import { ProductivityInsightsPanel } from '@/components/shared/productivity-insights-panel';
 import { StatisticCard } from '@/components/shared/statistic-card';
@@ -211,6 +212,8 @@ export default function ProductivityPage() {
               )}
             </CardContent>
           </Card>
+
+          <IdeTelemetryCard days={period === 'daily' ? 1 : period === 'weekly' ? 7 : 30} />
         </>
       )}
     </div>

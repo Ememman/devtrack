@@ -145,7 +145,18 @@
     "productivity": {
       "kicker": "Overview",
       "title": "Productivity Analytics",
-      "description": "Foreground active time, focus score & distractions."
+      "description": "Foreground active time, focus score & distractions.",
+      "ideCard": {
+        "title": "VS Code IDE Breakdown",
+        "subtitle": "Active coding time by project workspace, programming language, and Git branch.",
+        "optInOff": "Opt-in off",
+        "enableHint": "IDE telemetry is strictly opt-in. Enable it in Privacy Center and pair the VS Code extension with a write:ide PAT.",
+        "openPrivacy": "Open Privacy Center",
+        "empty": "No VS Code IDE telemetry recorded in this window yet.",
+        "byProject": "By Project",
+        "byLanguage": "By Language",
+        "byBranch": "By Git Branch"
+      }
     },
     "repositories": {
       "kicker": "GitHub",
@@ -260,6 +271,17 @@
         "calibrationTitle": "Focus & Idle Calibration",
         "calibrationSubtitle": "Calibrate idle timeout detection",
         "saveCalibration": "Save Calibration"
+      },
+      "passkeys": {
+        "title": "Passkeys (WebAuthn)",
+        "subtitle": "Sign in passwordlessly with Windows Hello, Touch ID, or a FIDO2 security key alongside TOTP 2FA.",
+        "namePlaceholder": "Passkey label (e.g. Windows Hello Laptop)",
+        "addButton": "Add Passkey",
+        "registering": "Registering...",
+        "empty": "No passkeys registered yet.",
+        "registeredToast": "Passkey registered",
+        "removedToast": "Passkey removed",
+        "errorToast": "Passkey error"
       }
     },
     "privacy": {

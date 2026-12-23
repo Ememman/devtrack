@@ -145,7 +145,18 @@
     "productivity": {
       "kicker": "개요",
       "title": "생산성 분석",
-      "description": "활성 작업 시간, 집중 점수 및 방해 요소 분석."
+      "description": "활성 작업 시간, 집중 점수 및 방해 요소 분석.",
+      "ideCard": {
+        "title": "VS Code IDE 분석",
+        "subtitle": "프로젝트 워크스페이스, 프로그래밍 언어, Git 브랜치별 활성 코딩 시간.",
+        "optInOff": "옵트인 꺼짐",
+        "enableHint": "IDE 텔레메트리는 엄격한 옵트인 방식입니다. 개인정보 센터에서 활성화하고 write:ide 권한 PAT로 VS Code 확장을 연결하세요.",
+        "openPrivacy": "개인정보 센터 열기",
+        "empty": "이 기간에 기록된 VS Code IDE 텔레메트리가 아직 없습니다.",
+        "byProject": "프로젝트별",
+        "byLanguage": "언어별",
+        "byBranch": "Git 브랜치별"
+      }
     },
     "repositories": {
       "kicker": "GitHub",
@@ -260,6 +271,17 @@
         "calibrationTitle": "집중 및 유휴 보정",
         "calibrationSubtitle": "유휴 시간 감지 임계값을 조정합니다",
         "saveCalibration": "보정 저장"
+      },
+      "passkeys": {
+        "title": "패스키 (WebAuthn)",
+        "subtitle": "TOTP 2FA와 함께 Windows Hello, Touch ID 또는 FIDO2 보안 키로 비밀번호 없이 로그인하세요.",
+        "namePlaceholder": "패스키 이름(예: Windows Hello 노트북)",
+        "addButton": "패스키 추가",
+        "registering": "등록 중...",
+        "empty": "등록된 패스키가 아직 없습니다.",
+        "registeredToast": "패스키가 등록되었습니다",
+        "removedToast": "패스키가 삭제되었습니다",
+        "errorToast": "패스키 오류"
       }
     },
     "privacy": {

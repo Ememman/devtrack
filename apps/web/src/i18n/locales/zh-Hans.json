@@ -145,7 +145,18 @@
     "productivity": {
       "kicker": "总览",
       "title": "生产力分析",
-      "description": "前台活跃时间、专注评分与干扰分析。"
+      "description": "前台活跃时间、专注评分与干扰分析。",
+      "ideCard": {
+        "title": "VS Code IDE 编程分布",
+        "subtitle": "按项目工作区、编程语言与 Git 分支统计活跃编码时长。",
+        "optInOff": "未开启授权",
+        "enableHint": "IDE 遥测为严格可选功能。请在隐私中心启用，并使用带 write:ide 权限的个人令牌配对 VS Code 扩展。",
+        "openPrivacy": "打开隐私中心",
+        "empty": "当前时间范围内尚未记录 VS Code IDE 遥测数据。",
+        "byProject": "按项目",
+        "byLanguage": "按语言",
+        "byBranch": "按 Git 分支"
+      }
     },
     "repositories": {
       "kicker": "GitHub",
@@ -260,6 +271,17 @@
         "calibrationTitle": "专注与空闲校准",
         "calibrationSubtitle": "调整空闲超时检测阈值",
         "saveCalibration": "保存校准"
+      },
+      "passkeys": {
+        "title": "通行密钥 (WebAuthn)",
+        "subtitle": "配合 TOTP 双重验证，使用 Windows Hello、Touch ID 或 FIDO2 安全密钥无密码登录。",
+        "namePlaceholder": "密钥名称（如 Windows Hello 笔记本）",
+        "addButton": "添加通行密钥",
+        "registering": "注册中...",
+        "empty": "尚未注册任何通行密钥。",
+        "registeredToast": "通行密钥已注册",
+        "removedToast": "通行密钥已移除",
+        "errorToast": "通行密钥错误"
       }
     },
     "privacy": {
