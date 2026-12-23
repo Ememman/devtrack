@@ -145,7 +145,18 @@
     "productivity": {
       "kicker": "概要",
       "title": "生産性アナリティクス",
-      "description": "アクティブ時間、集中スコア、気が散る要因を分析。"
+      "description": "アクティブ時間、集中スコア、気が散る要因を分析。",
+      "ideCard": {
+        "title": "VS Code IDE 内訳",
+        "subtitle": "プロジェクト、プログラミング言語、Git ブランチ別のアクティブなコーディング時間。",
+        "optInOff": "オプトイン無効",
+        "enableHint": "IDE テレメトリは厳密にオプトイン制です。プライバシーセンターで有効にし、write:ide 権限の PAT で VS Code 拡張を連携してください。",
+        "openPrivacy": "プライバシーセンターを開く",
+        "empty": "この期間の VS Code IDE テレメトリはまだありません。",
+        "byProject": "プロジェクト別",
+        "byLanguage": "言語別",
+        "byBranch": "Git ブランチ別"
+      }
     },
     "repositories": {
       "kicker": "GitHub",
