@@ -260,6 +260,17 @@
         "calibrationTitle": "Kalibrasyon ng Focus at Idle",
         "calibrationSubtitle": "Ayusin ang idle timeout detection",
         "saveCalibration": "I-save ang Kalibrasyon"
+      },
+      "passkeys": {
+        "title": "Mga Passkey (WebAuthn)",
+        "subtitle": "Mag-sign in nang walang password gamit ang Windows Hello, Touch ID, o FIDO2 security key kasama ng TOTP 2FA.",
+        "namePlaceholder": "Pangalan ng passkey (hal. Windows Hello Laptop)",
+        "addButton": "Magdagdag ng Passkey",
+        "registering": "Nagrerehistro...",
+        "empty": "Wala pang nakarehistrong passkey.",
+        "registeredToast": "Nakarehistro na ang passkey",
+        "removedToast": "Naalis na ang passkey",
+        "errorToast": "May error sa passkey"
       }
     },
     "privacy": {

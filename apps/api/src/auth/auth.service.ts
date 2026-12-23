@@ -870,6 +870,22 @@ export class AuthService {
     return this.usersService.unlinkOAuthProvider(userId, provider);
   }
 
+  async issueSessionForUserId(
+    userId: string,
+    meta?: { userAgent?: string; ipAddress?: string },
+  ): Promise<AuthResponse> {
+    const user = await this.usersService.findById(userId);
+    if (!user || !user.isActive) {
+      throw new UnauthorizedException('Account is inactive or not found');
+    }
+    await this.usersService.markLastLogin(user._id);
+    const tokens = await this.issueSessionTokens(user, meta);
+    return {
+      user: this.usersService.toUserProfile(user),
+      tokens,
+    };
+  }
+
   private hashToken(token: string): string {
     return createHash('sha256').update(token).digest('hex');
   }

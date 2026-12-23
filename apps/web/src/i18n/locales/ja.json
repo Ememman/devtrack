@@ -260,6 +260,17 @@
         "calibrationTitle": "集中・アイドル調整",
         "calibrationSubtitle": "アイドル検出のしきい値を調整します",
         "saveCalibration": "設定を保存"
+      },
+      "passkeys": {
+        "title": "パスキー (WebAuthn)",
+        "subtitle": "TOTP 2FA と併用し、Windows Hello・Touch ID・FIDO2 セキュリティキーでパスワードレスログインできます。",
+        "namePlaceholder": "パスキー名（例: Windows Hello ノートPC）",
+        "addButton": "パスキーを追加",
+        "registering": "登録中...",
+        "empty": "登録済みのパスキーはまだありません。",
+        "registeredToast": "パスキーを登録しました",
+        "removedToast": "パスキーを削除しました",
+        "errorToast": "パスキーエラー"
       }
     },
     "privacy": {

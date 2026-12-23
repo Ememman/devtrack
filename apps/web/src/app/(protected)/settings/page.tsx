@@ -29,6 +29,7 @@ import {
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { PageHeader } from '@/components/shared/page-header';
+import { PasskeysCard } from '@/components/shared/passkeys-card';
 import { SecuritySessionsCard } from '@/components/shared/security-sessions-card';
 import { AnimatedSelect } from '@/components/ui/animated-select';
 import { Badge } from '@/components/ui/badge';
@@ -1041,7 +1042,12 @@ export default function SettingsPage() {
             </>
           ) : null}
 
-          {activeTab === 'security' ? <SecuritySessionsCard /> : null}
+          {activeTab === 'security' ? (
+            <div className="space-y-6">
+              <PasskeysCard />
+              <SecuritySessionsCard />
+            </div>
+          ) : null}
 
           {activeTab === 'tracking' ? (
             <>

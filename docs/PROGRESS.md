@@ -64,9 +64,9 @@ Status values: `done` | `not reproduced` | `blocked` | `deferred` | `pending`
 ---
 
 ## PHASE 6 — Advanced Security
-- [ ] **GitHub permissions review & GitHub App migration proposal** — `pending`
-- [ ] **Passkeys alongside TOTP** — `pending`
-- [ ] **Windows code signing** (requires user certificates) — `pending`
+- [x] **GitHub permissions review & GitHub App migration proposal**: Audited broad `repo` OAuth scope (`auth.service.ts:399`) and wrote least-privilege read-only GitHub App migration plan in `docs/GITHUB-APP-MIGRATION.md` — `done`
+- [x] **Passkeys (WebAuthn) alongside TOTP**: Added `PasskeyCredential` schema, native P-256/RSA cryptographic WebAuthn verification (`passkey.util.ts`), `PasskeyService`/`PasskeyController` with IDOR + step-up protection, crypto & authz tests, Obsidian Ember `PasskeysCard` UI in Settings, and all 5 locales — `done`
+- [ ] **Windows code signing**: Release workflow scaffold ready in `.github/workflows/release-desktop.yml`; awaiting user's certificate choice (`CSC_LINK` / `CSC_KEY_PASSWORD` `.pfx` vs Azure Trusted Signing) — `blocked`
 
 ---
 

@@ -260,6 +260,17 @@
         "calibrationTitle": "집중 및 유휴 보정",
         "calibrationSubtitle": "유휴 시간 감지 임계값을 조정합니다",
         "saveCalibration": "보정 저장"
+      },
+      "passkeys": {
+        "title": "패스키 (WebAuthn)",
+        "subtitle": "TOTP 2FA와 함께 Windows Hello, Touch ID 또는 FIDO2 보안 키로 비밀번호 없이 로그인하세요.",
+        "namePlaceholder": "패스키 이름(예: Windows Hello 노트북)",
+        "addButton": "패스키 추가",
+        "registering": "등록 중...",
+        "empty": "등록된 패스키가 아직 없습니다.",
+        "registeredToast": "패스키가 등록되었습니다",
+        "removedToast": "패스키가 삭제되었습니다",
+        "errorToast": "패스키 오류"
       }
     },
     "privacy": {
