@@ -1,0 +1,58 @@
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { Badge } from './badge';
+import { createTranslator } from '@/i18n/messages';
+import en from '@/i18n/locales/en.json';
+import fil from '@/i18n/locales/fil.json';
+import ja from '@/i18n/locales/ja.json';
+import ko from '@/i18n/locales/ko.json';
+import zhHans from '@/i18n/locales/zh-Hans.json';
+
+function flattenKeys(obj: Record<string, unknown>, prefix = ''): string[] {
+  const keys: string[] = [];
+  for (const [k, v] of Object.entries(obj)) {
+    const full = prefix ? `${prefix}.${k}` : k;
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      keys.push(...flattenKeys(v as Record<string, unknown>, full));
+    } else {
+      keys.push(full);
+    }
+  }
+  return keys.sort();
+}
+
+describe('Web UI primitives & 5-locale i18n parity', () => {
+  it('renders Badge component with variant styles and children', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(Badge, { variant: 'productive' }, 'Deep Focus'),
+    );
+    expect(html).toContain('Deep Focus');
+    expect(html).toContain('rounded-full');
+  });
+
+  it('maintains 100% key parity across en, fil, zh-Hans, ja, and ko locale files', () => {
+    const enKeys = flattenKeys(en as Record<string, unknown>);
+    expect(enKeys.length).toBeGreaterThan(100);
+
+    const locales: Array<[string, Record<string, unknown>]> = [
+      ['fil', fil as Record<string, unknown>],
+      ['zh-Hans', zhHans as Record<string, unknown>],
+      ['ja', ja as Record<string, unknown>],
+      ['ko', ko as Record<string, unknown>],
+    ];
+
+    for (const [code, dict] of locales) {
+      const keys = flattenKeys(dict);
+      expect(keys, `Locale ${code} key mismatch vs en.json`).toEqual(enKeys);
+    }
+  });
+
+  it('resolves translations and falls back cleanly for unknown keys', () => {
+    const tEn = createTranslator('en');
+    const tJa = createTranslator('ja');
+    expect(tEn('pages.settings.title')).toBe('Settings');
+    expect(tJa('pages.settings.title')).toBeTruthy();
+    expect(tEn('nonexistent.key.fallback')).toBe('nonexistent.key.fallback');
+  });
+});
