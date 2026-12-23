@@ -37,7 +37,7 @@
   },
   "devDependencies": {
     "@devtrack/config": "workspace:*",
-    "@nestjs/cli": "^11.0.5",
+    "@nestjs/cli": "^12.0.15",
     "@nestjs/schematics": "^11.0.3",
     "@nestjs/testing": "^11.0.12",
     "@swc/core": "^1.11.5",
