@@ -53,7 +53,7 @@
   "devDependencies": {
     "@devtrack/config": "workspace:*",
     "@types/node": "^26.6.12",
-    "electron": "^35.0.0",
+    "electron": "^45.8.2",
     "typescript": "^5.8.2",
     "vitest": "^3.0.9"
   }
