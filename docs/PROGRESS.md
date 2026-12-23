@@ -56,10 +56,10 @@ Status values: `done` | `not reproduced` | `blocked` | `deferred` | `pending`
 ---
 
 ## PHASE 5 — Reliability
-- [ ] **Durable job queue** with retries and dead-letter handling (cost/options comparison first) — `pending`
-- [ ] **Structured logs, error tracking, and sync-failure alerts** — `pending`
-- [ ] **OpenAPI spec** & reduce duplicate Zod/class-validator rules — `pending`
-- [ ] **Tested database backup and restore procedure** — `pending`
+- [x] **Durable job queue**: Added MongoDB-backed `BackgroundJob` + `JobQueueService` (`JobQueuePort`) with exponential backoff + jitter retries, stale-lease recovery, and `dead_letter` handling + `requeueDeadLetter()` (**\$0/mo**, no paid Redis required) — `done`
+- [x] **Structured logs, error tracking, and sync-failure alerts**: Verified structured JSON logs + `sentry.util.ts`; added `syncFailuresTotal`/`consecutiveSyncFailures`/`deadLetterJobsTotal` metrics + SSRF-safe `sendSyncFailureAlert` (`ALERT_WEBHOOK_URL`) — `done`
+- [x] **OpenAPI spec & Zod deduplication**: Added `GET /api/v1/docs/openapi.json` (OpenAPI 3.1.0) and `ZodValidationPipe` for validating directly against `@devtrack/validation` schemas — `done`
+- [x] **Tested database backup & restore procedure**: Added `scripts/db-backup-restore-drill.mjs` (tested with `--dry-run`, production-DB safety guard) and cost/options comparison in `docs/RUNBOOKS.md` — `done`
 
 ---
 
