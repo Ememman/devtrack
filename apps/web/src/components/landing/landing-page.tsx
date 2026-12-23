@@ -51,12 +51,54 @@ import { TypewriterHeading } from './typewriter-heading';
 const LANDING_LIKED_KEY = 'devtrack_landing_liked';
 
 const ECOSYSTEM_BADGES = [
-  { label: 'GitHub GraphQL', icon: Github },
-  { label: 'MongoDB Atlas', icon: Layers },
-  { label: 'Electron 45 Companion', icon: Terminal },
-  { label: 'Chrome / Edge MV3', icon: Rocket },
-  { label: 'AES-256-GCM Keyring', icon: Lock },
-  { label: 'WebAuthn Passkeys', icon: ShieldCheck },
+  {
+    label: 'GitHub GraphQL',
+    icon: Github,
+    activeClass: 'border-foreground/50 text-foreground bg-card shadow-[0_8px_22px_-12px_rgba(255,255,255,0.35)]',
+    hoverClass: 'hover:border-foreground/45 hover:text-foreground',
+    iconActive: 'text-foreground',
+    iconHover: 'group-hover:text-foreground',
+  },
+  {
+    label: 'MongoDB Atlas',
+    icon: Layers,
+    activeClass: 'border-emerald-400/55 text-emerald-400 bg-card shadow-[0_8px_22px_-12px_rgba(52,211,153,0.45)]',
+    hoverClass: 'hover:border-emerald-400/50 hover:text-emerald-400',
+    iconActive: 'text-emerald-400',
+    iconHover: 'group-hover:text-emerald-400',
+  },
+  {
+    label: 'Electron 45 Companion',
+    icon: Terminal,
+    activeClass: 'border-sky-400/55 text-sky-400 bg-card shadow-[0_8px_22px_-12px_rgba(56,189,248,0.45)]',
+    hoverClass: 'hover:border-sky-400/50 hover:text-sky-400',
+    iconActive: 'text-sky-400',
+    iconHover: 'group-hover:text-sky-400',
+  },
+  {
+    label: 'Chrome / Edge MV3',
+    icon: Rocket,
+    activeClass: 'border-primary/60 text-primary bg-card shadow-[0_8px_22px_-12px_rgba(255,113,51,0.5)]',
+    hoverClass: 'hover:border-primary/55 hover:text-primary',
+    iconActive: 'text-primary',
+    iconHover: 'group-hover:text-primary',
+  },
+  {
+    label: 'AES-256-GCM Keyring',
+    icon: Lock,
+    activeClass: 'border-amber-400/55 text-amber-400 bg-card shadow-[0_8px_22px_-12px_rgba(251,191,36,0.45)]',
+    hoverClass: 'hover:border-amber-400/50 hover:text-amber-400',
+    iconActive: 'text-amber-400',
+    iconHover: 'group-hover:text-amber-400',
+  },
+  {
+    label: 'WebAuthn Passkeys',
+    icon: ShieldCheck,
+    activeClass: 'border-violet-400/55 text-violet-400 bg-card shadow-[0_8px_22px_-12px_rgba(167,139,250,0.45)]',
+    hoverClass: 'hover:border-violet-400/50 hover:text-violet-400',
+    iconActive: 'text-violet-400',
+    iconHover: 'group-hover:text-violet-400',
+  },
 ];
 
 const FLIP_CARDS = [
@@ -94,6 +136,7 @@ export function LandingPage() {
   const [confettiTrigger, setConfettiTrigger] = useState(0);
   const [liked, setLiked] = useState(false);
   const [selectedTech, setSelectedTech] = useState<string | null>(null);
+  const [selectedEcosystem, setSelectedEcosystem] = useState<string | null>(null);
   const [activeArchLayer, setActiveArchLayer] = useState(0);
 
   // Quietly wake hosted Render API while visitor explores the landing page.
@@ -579,21 +622,29 @@ export function LandingPage() {
                       <button
                         key={tab.idx}
                         type="button"
+                        data-no-btn-hover
                         onClick={() => setActiveArchLayer(tab.idx)}
                         className={cn(
-                          'cursor-pointer rounded-lg px-2.5 py-1 font-mono text-[10px] font-semibold transition-all',
+                          'relative cursor-pointer rounded-lg px-2.5 py-1 font-mono text-[10px] font-semibold transition-colors',
                           active
-                            ? 'bg-primary text-primary-foreground shadow-sm shadow-primary/35'
+                            ? 'text-primary-foreground'
                             : 'text-muted-foreground hover:text-foreground',
                         )}
                       >
-                        {tab.label}
+                        {active ? (
+                          <motion.span
+                            layoutId="arch-layer-pill"
+                            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                            className="absolute inset-0 rounded-lg bg-primary shadow-sm shadow-primary/35"
+                          />
+                        ) : null}
+                        <span className="relative z-10">{tab.label}</span>
                       </button>
                     );
                   })}
                 </div>
                 <span className="font-mono text-[10px] tracking-wide text-muted-foreground">
-                  Hover to fan · Click deck to cycle
+                  Click page to turn · 0{activeArchLayer + 1} / 03
                 </span>
               </div>
 
@@ -679,15 +730,43 @@ export function LandingPage() {
           </p>
 
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
-            {ECOSYSTEM_BADGES.map(({ label, icon: BadgeIcon }) => (
-              <span
-                key={label}
-                className="dt-btn dt-btn-outline inline-flex items-center gap-2 rounded-full border border-border/80 bg-card/75 px-3.5 py-1.5 font-mono text-[11px] font-semibold tracking-tight text-muted-foreground backdrop-blur-md hover:text-foreground sm:px-4 sm:py-2 sm:text-xs"
-              >
-                <BadgeIcon className="h-3.5 w-3.5 text-primary" />
-                <span>{label}</span>
-              </span>
-            ))}
+            {ECOSYSTEM_BADGES.map(
+              ({ label, icon: BadgeIcon, activeClass, hoverClass, iconActive, iconHover }) => {
+                const isSelected = selectedEcosystem === label;
+                return (
+                  <button
+                    key={label}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() =>
+                      setSelectedEcosystem((prev) => (prev === label ? null : label))
+                    }
+                    className={cn(
+                      'dt-btn group inline-flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 font-mono text-[11px] font-semibold tracking-tight backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 sm:px-4 sm:py-2 sm:text-xs',
+                      isSelected
+                        ? cn('-translate-y-0.5', activeClass)
+                        : cn(
+                            'border-border/80 bg-card/75 text-muted-foreground/85 hover:bg-card',
+                            hoverClass,
+                          ),
+                    )}
+                  >
+                    <BadgeIcon
+                      className={cn(
+                        'h-3.5 w-3.5 transition-all duration-200',
+                        isSelected
+                          ? cn('scale-110 opacity-100 grayscale-0', iconActive)
+                          : cn(
+                              'text-muted-foreground/75 opacity-75 grayscale group-hover:scale-110 group-hover:opacity-100 group-hover:grayscale-0',
+                              iconHover,
+                            ),
+                      )}
+                    />
+                    <span>{label}</span>
+                  </button>
+                );
+              },
+            )}
           </div>
         </ScrollReveal>
       </section>
