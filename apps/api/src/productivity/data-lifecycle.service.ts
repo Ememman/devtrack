@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import { DEFAULT_TIMEZONE, formatDateKeyInTimeZone, safeTimeZone } from '@devtrack/shared-utils';
 import { Model, Types } from 'mongoose';
+import { SyncLockService } from '../github/sync-lock.service';
 import {
   ActivitySegment,
   ActivitySegmentDocument,
@@ -12,6 +13,11 @@ import {
   UserPreferenceDocument,
 } from '../schemas';
 import { resolveForegroundOverlaps, splitSegmentByLocalDay } from './time-engine';
+
+const COMPACTION_LOCK_KEY = 'compaction:global';
+const COMPACTION_LOCK_TTL_MS = 15 * 60_000;
+const COMPACTION_HEARTBEAT_INTERVAL_MS = 5 * 60_000;
+const SCHEDULED_SOFT_DELETE_GRACE_DAYS = 7;
 
 export interface CompactionResult {
   skipped: boolean;
@@ -40,6 +46,7 @@ export class DataLifecycleService implements OnModuleInit, OnModuleDestroy {
     private readonly rollupModel: Model<DailyProductivityRollupDocument>,
     @InjectModel(UserPreference.name)
     private readonly prefModel: Model<UserPreferenceDocument>,
+    private readonly syncLock: SyncLockService,
   ) {}
 
   onModuleInit(): void {
@@ -61,19 +68,60 @@ export class DataLifecycleService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  async compactAllUsers(): Promise<{ usersProcessed: number; deletedSegments: number }> {
-    const prefs = await this.prefModel
-      .find({ rawSegmentRetentionDays: { $gt: 0 } })
-      .select({ userId: 1 })
-      .lean()
-      .exec();
-
-    let deletedSegments = 0;
-    for (const pref of prefs) {
-      const res = await this.compactUserSegments(pref.userId.toString());
-      deletedSegments += res.deletedSegments;
+  async compactAllUsers(): Promise<{
+    usersProcessed: number;
+    deletedSegments: number;
+    softDeletedSegments: number;
+    skippedDueToLock: boolean;
+  }> {
+    const ownerId = await this.syncLock.acquireLease(COMPACTION_LOCK_KEY, COMPACTION_LOCK_TTL_MS);
+    if (!ownerId) {
+      this.logger.log('Skipping scheduled compaction: compaction:global lease is already held');
+      return {
+        usersProcessed: 0,
+        deletedSegments: 0,
+        softDeletedSegments: 0,
+        skippedDueToLock: true,
+      };
     }
-    return { usersProcessed: prefs.length, deletedSegments };
+
+    const heartbeat = setInterval(() => {
+      void this.syncLock
+        .renewLease(COMPACTION_LOCK_KEY, ownerId, COMPACTION_LOCK_TTL_MS)
+        .catch((err: unknown) => {
+          this.logger.warn(
+            `Failed to renew compaction lease: ${err instanceof Error ? err.message : 'unknown'}`,
+          );
+        });
+    }, COMPACTION_HEARTBEAT_INTERVAL_MS);
+
+    try {
+      const prefs = await this.prefModel
+        .find({ rawSegmentRetentionDays: { $gt: 0 } })
+        .select({ userId: 1 })
+        .lean()
+        .exec();
+
+      let deletedSegments = 0;
+      let softDeletedSegments = 0;
+      const now = new Date();
+      for (const pref of prefs) {
+        const res = await this.compactUserSegments(pref.userId.toString(), now, {
+          softDeleteGraceDays: SCHEDULED_SOFT_DELETE_GRACE_DAYS,
+        });
+        deletedSegments += res.deletedSegments;
+        softDeletedSegments += res.softDeletedSegments ?? 0;
+      }
+      return {
+        usersProcessed: prefs.length,
+        deletedSegments,
+        softDeletedSegments,
+        skippedDueToLock: false,
+      };
+    } finally {
+      clearInterval(heartbeat);
+      await this.syncLock.releaseLease(COMPACTION_LOCK_KEY, ownerId);
+    }
   }
 
   async invalidateRollupsForDates(userId: string, dates: Date[]): Promise<number> {

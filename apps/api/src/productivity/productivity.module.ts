@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+import { SyncLockService } from '../github/sync-lock.service';
 import {
   Activity,
   ActivitySchema,
@@ -11,6 +12,8 @@ import {
   FocusSessionSchema,
   JournalEntry,
   JournalEntrySchema,
+  SyncLock,
+  SyncLockSchema,
   UserPreference,
   UserPreferenceSchema,
 } from '../schemas';
@@ -26,11 +29,12 @@ import { ProductivityService } from './productivity.service';
       { name: FocusSession.name, schema: FocusSessionSchema },
       { name: Activity.name, schema: ActivitySchema },
       { name: JournalEntry.name, schema: JournalEntrySchema },
+      { name: SyncLock.name, schema: SyncLockSchema },
       { name: UserPreference.name, schema: UserPreferenceSchema },
     ]),
   ],
   controllers: [ProductivityController],
-  providers: [ProductivityService, DataLifecycleService],
+  providers: [ProductivityService, DataLifecycleService, SyncLockService],
   exports: [ProductivityService, DataLifecycleService],
 })
 export class ProductivityModule {}

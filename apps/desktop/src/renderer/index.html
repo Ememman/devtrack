@@ -145,10 +145,11 @@
         <button id="copyBridgeBtn" class="secondary">Copy Secret</button>
         <button id="rotateBridgeBtn" class="secondary">Rotate Secret</button>
       </div>
-      <label for="extIds">Pinned Extension ID (optional, 32-char Chrome/Edge ID)</label>
-      <input id="extIds" placeholder="Leave blank to allow any paired extension" />
+      <label for="extIds">Pinned Extension ID (auto-pinned on first pair)</label>
+      <input id="extIds" placeholder="Auto-pinned on first authenticated extension pair" />
       <div class="row">
         <button id="saveExtBtn" class="secondary">Save Extension ID</button>
+        <button id="resetExtBtn" class="secondary">Reset Pinned ID</button>
       </div>
       <p id="bridgeFeedback" style="margin-top: 8px; color: var(--success)"></p>
     </div>

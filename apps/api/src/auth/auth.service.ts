@@ -838,6 +838,16 @@ export class AuthService {
       if (!valid) {
         throw new UnauthorizedException('Invalid current password');
       }
+      return;
+    }
+
+    // OAuth-only account without TOTP 2FA: require a fresh OAuth sign-in within the last 15 minutes
+    const OAUTH_STEP_UP_WINDOW_MS = 15 * 60_000;
+    const lastLoginMs = user.lastLoginAt ? new Date(user.lastLoginAt).getTime() : 0;
+    if (!lastLoginMs || Date.now() - lastLoginMs > OAUTH_STEP_UP_WINDOW_MS) {
+      throw new UnauthorizedException(
+        'Step-up verification required: please sign in again with your OAuth provider (or enable 2FA) within the last 15 minutes',
+      );
     }
   }
 

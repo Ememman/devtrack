@@ -121,6 +121,8 @@ describe('Privacy Compliance — Cascade Deletion, Export Completeness & CSV Saf
       invalidateAllRollupsForUser: vi.fn().mockResolvedValue(undefined),
     } as any;
 
+    const authService = { verifyStepUp: vi.fn().mockResolvedValue(undefined) } as any;
+
     const controller = new SettingsController(
       connection,
       models.User as any,
@@ -139,6 +141,7 @@ describe('Privacy Compliance — Cascade Deletion, Export Completeness & CSV Saf
       models.TrackedApplication as any,
       auditService,
       dataLifecycleService,
+      authService,
     );
 
     return { controller, models, auditService, dataLifecycleService };
@@ -147,13 +150,14 @@ describe('Privacy Compliance — Cascade Deletion, Export Completeness & CSV Saf
   it('rejects account deletion when DELETE confirmation is missing or wrong', async () => {
     const { controller, models } = buildController();
     const res = { clearCookie: vi.fn() } as any;
+    const req = { headers: {}, query: {} } as any;
 
     await expect(
-      controller.deleteAccount({ userId: userAId.toString() } as any, {}, res),
+      controller.deleteAccount({ userId: userAId.toString() } as any, {}, req, res),
     ).rejects.toBeInstanceOf(BadRequestException);
 
     await expect(
-      controller.deleteAccount({ userId: userAId.toString() } as any, { confirmation: 'delete' }, res),
+      controller.deleteAccount({ userId: userAId.toString() } as any, { confirmation: 'delete' }, req, res),
     ).rejects.toBeInstanceOf(BadRequestException);
 
     expect(models.User.docs).toHaveLength(2);
@@ -163,10 +167,12 @@ describe('Privacy Compliance — Cascade Deletion, Export Completeness & CSV Saf
   it('cascade-deletes all User A collections (segments, rollups, journal, projects, audit logs, devices, keys, sessions, share links) while leaving User B intact', async () => {
     const { controller, models } = buildController();
     const res = { clearCookie: vi.fn() } as any;
+    const req = { headers: {}, query: {} } as any;
 
     const result = await controller.deleteAccount(
       { userId: userAId.toString() } as any,
       { confirmation: 'DELETE' },
+      req,
       res,
     );
 
@@ -199,7 +205,10 @@ describe('Privacy Compliance — Cascade Deletion, Export Completeness & CSV Saf
 
   it('exports all user datasets completely and strips secret fields from account', async () => {
     const { controller } = buildController();
-    const exported = await controller.exportData({ userId: userAId.toString() } as any);
+    const exported = await controller.exportData(
+      { userId: userAId.toString() } as any,
+      { headers: {}, query: {} } as any,
+    );
 
     expect(exported.exportSchemaVersion).toBe('1.1');
     expect(exported.account).toBeTruthy();
@@ -241,5 +250,47 @@ describe('Privacy Compliance — Cascade Deletion, Export Completeness & CSV Saf
     expect(escapeCsvCell(' +1+2')).toBe("' +1+2");
     const csv = buildCsv(['title'], [{ title: '\t@SUM(A1:A9)' }]);
     expect(csv).toBe(`title\r\n'\t@SUM(A1:A9)`);
+  });
+
+  it('PRIV-01: marks JSON export truncation metadata when total rows exceed cap', async () => {
+    const { controller, models } = buildController();
+    (models.ActivitySegment as unknown as { countDocuments: ReturnType<typeof vi.fn> }).countDocuments =
+      vi.fn().mockResolvedValue(6200);
+    (models.AuditLog as unknown as { countDocuments: ReturnType<typeof vi.fn> }).countDocuments =
+      vi.fn().mockResolvedValue(1);
+
+    const exported = (await controller.exportData(
+      { userId: userAId.toString() } as any,
+    )) as Record<string, unknown>;
+
+    expect(exported.truncation).toEqual({
+      truncated: true,
+      activitySegments: { returned: 1, total: 6200, limit: 5000, truncated: true },
+      auditLogs: { returned: 1, total: 1, limit: 500, truncated: false },
+    });
+  });
+
+  it('PRIV-01: sets X-Export-Truncated, X-Export-Returned, and X-Export-Total headers on CSV export', async () => {
+    const { controller, models } = buildController();
+    (models.ActivitySegment as unknown as { countDocuments: ReturnType<typeof vi.fn> }).countDocuments =
+      vi.fn().mockResolvedValue(7500);
+
+    const headers: Record<string, string> = {};
+    const res = {
+      setHeader: vi.fn((k: string, v: string) => {
+        headers[k.toLowerCase()] = v;
+      }),
+      send: vi.fn(),
+    } as any;
+
+    await controller.exportCsv(
+      { userId: userAId.toString() } as any,
+      'segments',
+      res,
+    );
+
+    expect(headers['x-export-truncated']).toBe('true');
+    expect(headers['x-export-returned']).toBe('1');
+    expect(headers['x-export-total']).toBe('7500');
   });
 });

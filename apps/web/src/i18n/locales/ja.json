@@ -266,7 +266,11 @@
       "kicker": "システム",
       "title": "プライバシーセンター",
       "description": "同意管理、データ圧縮保持、エクスポート、アカウント制御。",
-      "backLabel": "設定へ戻る"
+      "backLabel": "設定へ戻る",
+      "stepUpLabel": "ステップアップ認証",
+      "stepUpHint": "データエクスポートとアカウント削除には再認証が必要です。現在のパスワードまたは6桁の2FAコードを入力してください（OAuth専用アカウントは15分以内の再ログインが必要です）。",
+      "stepUpPasswordPlaceholder": "現在のパスワード（該当する場合）",
+      "stepUpTotpPlaceholder": "6桁の2FAコード（有効な場合）"
     },
     "privacyPolicy": {
       "title": "プライバシーポリシー",

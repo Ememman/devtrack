@@ -89,6 +89,7 @@ export class ProductivityService {
       this.segmentModel
         .find({
           userId: userObjId,
+          softDeletedAt: null,
           startedAt: { $lt: end },
           endedAt: { $gt: start },
         })
@@ -278,7 +279,7 @@ export class ProductivityService {
   async getApplicationsBreakdown(userId: string) {
     const userObjId = new Types.ObjectId(userId);
     const segments = await this.segmentModel
-      .find({ userId: userObjId, isIdle: false })
+      .find({ userId: userObjId, softDeletedAt: null, isIdle: false })
       .sort({ startedAt: -1 })
       .limit(2000)
       .lean()
@@ -319,6 +320,7 @@ export class ProductivityService {
     const segments = await this.segmentModel
       .find({
         userId: userObjId,
+        softDeletedAt: null,
         classification: 'distracting',
         isIdle: false,
         isBackgroundAudio: false,
@@ -372,6 +374,7 @@ export class ProductivityService {
         ? this.segmentModel
             .find({
               userId: userObjId,
+              softDeletedAt: null,
               ...(source ? { source } : {}),
               ...(dateStr ? { startedAt: dateFilter } : {}),
             })
@@ -582,6 +585,7 @@ export class ProductivityService {
     const rawSegments = await this.segmentModel
       .find({
         userId: userObjId,
+        softDeletedAt: null,
         startedAt: { $lt: now },
         endedAt: { $gt: fourteenDaysAgo },
       })

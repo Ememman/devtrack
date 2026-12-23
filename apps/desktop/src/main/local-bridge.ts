@@ -17,6 +17,7 @@ export interface LocalBridgeOptions {
   getSecret: () => string;
   getAllowedWebOrigins?: () => string[];
   getAllowedExtensionIds?: () => string[];
+  onExtensionPaired?: (extensionId: string) => void;
   rateLimitMax?: number;
   rateLimitWindowMs?: number;
   maxBodyBytes?: number;
@@ -191,6 +192,19 @@ export class LocalBridgeServer {
     if (!expectedSecret || !safeCompare(secretStr, expectedSecret)) {
       this.sendJson(res, 401, { error: 'Invalid or missing bridge secret' });
       return;
+    }
+
+    // DESK-01: Auto-pin the first authenticated browser extension ID when none is pinned yet
+    if (originHeader && this.options.onExtensionPaired) {
+      const extMatch = originHeader.trim().match(EXTENSION_ORIGIN_REGEX);
+      if (extMatch) {
+        const pinnedIds = (this.options.getAllowedExtensionIds?.() ?? [])
+          .map((id) => id.trim().toLowerCase())
+          .filter(Boolean);
+        if (pinnedIds.length === 0) {
+          this.options.onExtensionPaired(extMatch[2].toLowerCase());
+        }
+      }
     }
 
     if (req.method === 'GET' && req.url === '/bridge-health') {

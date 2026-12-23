@@ -8,14 +8,16 @@ import {
   Patch,
   Post,
   Query,
+  Req,
   Res,
 } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { IsBoolean, IsIn, IsNumber, IsOptional, IsString, MaxLength } from 'class-validator';
 import { randomBytes } from 'crypto';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { Connection, Model, Types } from 'mongoose';
 import { AuditService } from '../audit/audit.service';
+import { AuthService } from '../auth/auth.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { CSRF_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE } from '../auth/csrf.util';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -144,7 +146,34 @@ export class SettingsController {
     private readonly appRuleModel: Model<TrackedApplicationDocument>,
     private readonly auditService: AuditService,
     private readonly dataLifecycleService: DataLifecycleService,
+    private readonly authService: AuthService,
   ) {}
+
+  private extractStepUpProof(
+    req?: Request,
+    body?: { currentPassword?: string; totpCode?: string },
+  ): { currentPassword?: string; totpCode?: string } {
+    const query = (req?.query ?? {}) as Record<string, unknown>;
+    if (
+      query.password !== undefined ||
+      query.currentPassword !== undefined ||
+      query.totpCode !== undefined ||
+      query.totp !== undefined
+    ) {
+      throw new BadRequestException(
+        'Step-up credentials must not be sent in URL query parameters; use X-Step-Up-Password or X-Step-Up-Totp headers',
+      );
+    }
+    const headers = (req?.headers ?? {}) as Record<string, string | string[] | undefined>;
+    const headerVal = (key: string): string | undefined => {
+      const raw = headers[key];
+      return Array.isArray(raw) ? raw[0] : raw;
+    };
+    return {
+      currentPassword: headerVal('x-step-up-password') ?? body?.currentPassword,
+      totpCode: headerVal('x-step-up-totp') ?? body?.totpCode,
+    };
+  }
 
   @Get('setup-health')
   async getSetupHealth(@CurrentUser() user: AuthenticatedUser) {
@@ -328,11 +357,18 @@ export class SettingsController {
   }
 
   @Get('export')
-  async exportData(@CurrentUser() user: AuthenticatedUser) {
+  async exportData(
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() req: Request,
+  ) {
+    await this.authService.verifyStepUp(user.userId, this.extractStepUpProof(req));
     const userObjId = new Types.ObjectId(user.userId);
     const rollupModel = this.connection.models['DailyProductivityRollup'];
     const auditModel = this.connection.models['AuditLog'];
     const shareLinkModel = this.connection.models['WrappedShareLink'];
+
+    const SEGMENTS_EXPORT_LIMIT = 5000;
+    const AUDIT_EXPORT_LIMIT = 500;
 
     const [
       rawAccount,
@@ -342,10 +378,12 @@ export class SettingsController {
       journalEntries,
       goals,
       activitySegments,
+      totalActivitySegments,
       dailyRollups,
       devices,
       apiKeys,
       auditLogs,
+      totalAuditLogs,
       wrappedShareLinks,
     ] = await Promise.all([
       this.userModel.findById(userObjId).lean().exec(),
@@ -354,7 +392,10 @@ export class SettingsController {
       this.projectModel.find({ userId: userObjId }).lean().exec(),
       this.journalModel.find({ userId: userObjId }).lean().exec(),
       this.goalModel.find({ userId: userObjId }).lean().exec(),
-      this.segmentModel.find({ userId: userObjId }).limit(5000).lean().exec(),
+      this.segmentModel.find({ userId: userObjId }).limit(SEGMENTS_EXPORT_LIMIT).lean().exec(),
+      typeof this.segmentModel.countDocuments === 'function'
+        ? this.segmentModel.countDocuments({ userId: userObjId })
+        : Promise.resolve(-1),
       rollupModel ? rollupModel.find({ userId: userObjId }).lean().exec() : Promise.resolve([]),
       this.deviceModel
         .find({ userId: userObjId })
@@ -367,12 +408,22 @@ export class SettingsController {
         .lean()
         .exec(),
       auditModel
-        ? auditModel.find({ userId: userObjId }).sort({ createdAt: -1 }).limit(500).lean().exec()
+        ? auditModel.find({ userId: userObjId }).sort({ createdAt: -1 }).limit(AUDIT_EXPORT_LIMIT).lean().exec()
         : Promise.resolve([]),
+      auditModel && typeof auditModel.countDocuments === 'function'
+        ? auditModel.countDocuments({ userId: userObjId })
+        : Promise.resolve(-1),
       shareLinkModel
         ? shareLinkModel.find({ userId: userObjId }).select({ tokenHash: 0 }).lean().exec()
         : Promise.resolve([]),
     ]);
+
+    const resolvedTotalSegments =
+      totalActivitySegments >= 0 ? totalActivitySegments : activitySegments.length;
+    const resolvedTotalAudit =
+      totalAuditLogs >= 0 ? totalAuditLogs : auditLogs.length;
+    const segmentsTruncated = resolvedTotalSegments > activitySegments.length;
+    const auditTruncated = resolvedTotalAudit > auditLogs.length;
 
     const account = rawAccount ? { ...rawAccount } : null;
     if (account) {
@@ -389,6 +440,21 @@ export class SettingsController {
     return {
       exportedAt: new Date().toISOString(),
       exportSchemaVersion: '1.1',
+      truncation: {
+        truncated: segmentsTruncated || auditTruncated,
+        activitySegments: {
+          returned: activitySegments.length,
+          total: resolvedTotalSegments,
+          limit: SEGMENTS_EXPORT_LIMIT,
+          truncated: segmentsTruncated,
+        },
+        auditLogs: {
+          returned: auditLogs.length,
+          total: resolvedTotalAudit,
+          limit: AUDIT_EXPORT_LIMIT,
+          truncated: auditTruncated,
+        },
+      },
       account,
       preferences,
       repositories,
@@ -408,42 +474,71 @@ export class SettingsController {
   async exportCsv(
     @CurrentUser() user: AuthenticatedUser,
     @Query('dataset') dataset: string = 'segments',
+    @Req() req: Request,
     @Res() res: Response,
   ) {
+    await this.authService.verifyStepUp(user.userId, this.extractStepUpProof(req));
     const userObjId = new Types.ObjectId(user.userId);
     let csv = '';
     const allowed = new Set(['segments', 'commits', 'journal', 'projects']);
     const target = allowed.has(dataset) ? dataset : 'segments';
+    let returnedCount = 0;
+    let totalCount = 0;
+    let limit = 0;
 
     if (target === 'segments') {
-      const rows = await this.segmentModel
-        .find({ userId: userObjId })
-        .sort({ startedAt: -1 })
-        .limit(5000)
-        .lean()
-        .exec();
+      limit = 5000;
+      const [rows, total] = await Promise.all([
+        this.segmentModel
+          .find({ userId: userObjId })
+          .sort({ startedAt: -1 })
+          .limit(limit)
+          .lean()
+          .exec(),
+        typeof this.segmentModel.countDocuments === 'function'
+          ? this.segmentModel.countDocuments({ userId: userObjId })
+          : Promise.resolve(-1),
+      ]);
+      returnedCount = rows.length;
+      totalCount = total >= 0 ? total : rows.length;
       csv = buildCsv(
         ['startedAt', 'endedAt', 'durationSeconds', 'source', 'appName', 'domain', 'classification', 'isManual'],
         rows as unknown as Array<Record<string, unknown>>,
       );
     } else if (target === 'commits') {
-      const rows = await this.commitModel
-        .find({ userId: userObjId })
-        .sort({ committedAt: -1 })
-        .limit(5000)
-        .lean()
-        .exec();
+      limit = 5000;
+      const [rows, total] = await Promise.all([
+        this.commitModel
+          .find({ userId: userObjId })
+          .sort({ committedAt: -1 })
+          .limit(limit)
+          .lean()
+          .exec(),
+        typeof this.commitModel.countDocuments === 'function'
+          ? this.commitModel.countDocuments({ userId: userObjId })
+          : Promise.resolve(-1),
+      ]);
+      returnedCount = rows.length;
+      totalCount = total >= 0 ? total : rows.length;
       csv = buildCsv(
         ['committedAt', 'repositoryName', 'sha', 'branch', 'authorName', 'message', 'url'],
         rows as unknown as Array<Record<string, unknown>>,
       );
     } else if (target === 'journal') {
-      const rows = await this.journalModel
-        .find({ userId: userObjId })
-        .sort({ date: -1 })
-        .limit(2000)
-        .lean()
-        .exec();
+      limit = 2000;
+      const [rows, total] = await Promise.all([
+        this.journalModel
+          .find({ userId: userObjId })
+          .sort({ date: -1 })
+          .limit(limit)
+          .lean()
+          .exec(),
+        typeof this.journalModel.countDocuments === 'function'
+          ? this.journalModel.countDocuments({ userId: userObjId })
+          : Promise.resolve(-1),
+      ]);
+      returnedCount = rows.length;
+      totalCount = total >= 0 ? total : rows.length;
       csv = buildCsv(
         ['date', 'category', 'title', 'timeSpentMinutes', 'description'],
         rows as unknown as Array<Record<string, unknown>>,
@@ -454,19 +549,33 @@ export class SettingsController {
         .sort({ createdAt: -1 })
         .lean()
         .exec();
+      returnedCount = rows.length;
+      totalCount = rows.length;
       csv = buildCsv(
         ['name', 'status', 'progressPercentage', 'workspaceName', 'description'],
         rows as unknown as Array<Record<string, unknown>>,
       );
     }
 
+    const truncated = totalCount > returnedCount;
+
     void this.auditService.record({
       userId: userObjId,
       action: 'settings.csv_exported',
-      metadata: { dataset: target },
+      metadata: { dataset: target, returnedCount, totalCount, truncated },
     });
 
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('X-Export-Truncated', String(truncated));
+    res.setHeader('X-Export-Returned', String(returnedCount));
+    res.setHeader('X-Export-Total', String(totalCount));
+    if (limit > 0) {
+      res.setHeader('X-Export-Limit', String(limit));
+    }
+    res.setHeader(
+      'Access-Control-Expose-Headers',
+      'X-Export-Truncated, X-Export-Returned, X-Export-Total, X-Export-Limit',
+    );
     res.setHeader(
       'Content-Disposition',
       `attachment; filename="devtrack-${target}-${new Date().toISOString().slice(0, 10)}.csv"`,
@@ -494,8 +603,17 @@ export class SettingsController {
   @Post('api-keys')
   async createApiKey(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() body: { name?: string; scopes?: ApiKeyScope[]; expiresInDays?: number },
+    @Body()
+    body: {
+      name?: string;
+      scopes?: ApiKeyScope[];
+      expiresInDays?: number;
+      currentPassword?: string;
+      totpCode?: string;
+    },
+    @Req() req: Request,
   ) {
+    await this.authService.verifyStepUp(user.userId, this.extractStepUpProof(req, body));
     const name = (body?.name ?? '').trim();
     if (!name || name.length > 80) {
       throw new BadRequestException('API key name is required (max 80 chars)');
@@ -551,7 +669,9 @@ export class SettingsController {
   async revokeApiKey(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
+    @Req() req: Request,
   ) {
+    await this.authService.verifyStepUp(user.userId, this.extractStepUpProof(req));
     if (!Types.ObjectId.isValid(id)) {
       throw new BadRequestException('Invalid API key ID');
     }
@@ -571,12 +691,14 @@ export class SettingsController {
   @Delete('account')
   async deleteAccount(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() body: { confirmation?: string },
+    @Body() body: { confirmation?: string; currentPassword?: string; totpCode?: string },
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
     if (body?.confirmation !== 'DELETE') {
       throw new BadRequestException('Type DELETE to confirm permanent account deletion');
     }
+    await this.authService.verifyStepUp(user.userId, this.extractStepUpProof(req, body));
     const userObjId = new Types.ObjectId(user.userId);
 
     const userScopedModels = Object.values(this.connection.models).filter((model) =>
