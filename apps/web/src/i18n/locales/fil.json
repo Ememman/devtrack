@@ -145,7 +145,18 @@
     "productivity": {
       "kicker": "Pangkalahatan",
       "title": "Analitika ng Produktibidad",
-      "description": "Aktibong oras, focus score at mga abala."
+      "description": "Aktibong oras, focus score at mga abala.",
+      "ideCard": {
+        "title": "VS Code IDE Breakdown",
+        "subtitle": "Aktibong oras ng pag-code bawat project workspace, wika, at Git branch.",
+        "optInOff": "Naka-off ang opt-in",
+        "enableHint": "Mahigpit na opt-in ang IDE telemetry. I-enable ito sa Privacy Center at i-pair ang VS Code extension gamit ang write:ide PAT.",
+        "openPrivacy": "Buksan ang Privacy Center",
+        "empty": "Wala pang naitalang VS Code IDE telemetry sa panahong ito.",
+        "byProject": "Bawat Project",
+        "byLanguage": "Bawat Wika",
+        "byBranch": "Bawat Git Branch"
+      }
     },
     "repositories": {
       "kicker": "GitHub",

@@ -2,7 +2,7 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
 import { User } from './user.schema';
 
-export type ApiKeyScope = 'read:stats' | 'read:activity' | 'write:journal';
+export type ApiKeyScope = 'read:stats' | 'read:activity' | 'write:journal' | 'write:ide';
 export type ApiKeyDocument = HydratedDocument<ApiKey>;
 
 @Schema({ collection: 'apikeys', timestamps: true })

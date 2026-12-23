@@ -15,6 +15,7 @@
 | `githubaccounts` | `GitHubAccount` | GitHub user ID, username, sync cursor/ETag, contribution calendar cache | OAuth/PAT encrypted with versioned AES-256-GCM keyring (`kid`) | Deleted on disconnect or account deletion |
 | `repositories`, `commits`, `issues`, `pullrequests`, `reviews`, `releases`, `activities` | GitHub Models | Repository & contribution metadata (no source code) | Private repo names masked in public Wrapped shares | Cascade-deleted on account deletion |
 | `activitysegments` | `ActivitySegment` | Foreground app name, executable, redacted title, allowed domain, duration, classification, `isManual`, `projectId` | Server-side `enforceServerPrivacy` + local Electron blocklist/title-stripping | User-configurable (`90`/`180`/`365`d/`Forever`), 7d soft-delete grace before purge; cascade-deleted |
+| `idetelemetrysegments` | `IdeTelemetrySegment` | Opt-in VS Code workspace basename, `languageId`, optional Git branch, duration | Strictly opt-in (`optInIdeTelemetry: false` default); full local paths stripped to basename; never collects code, filenames, or keystrokes | Covered by JSON export & cascade-deleted on account deletion |
 | `dailyproductivityrollups` | `DailyProductivityRollup` | Pre-aggregated per-day productive/distracting/neutral/idle totals & Focus Score | Aggregate numbers only (no window titles) | Retained across raw compaction; cascade-deleted on account deletion |
 | `applicationsessions`, `browsersessions`, `distractionsessions`, `trackingschedules`, `trackedapplications` | Desktop Models | App/browser/distraction summaries, schedule windows, classification rules | No secrets | Cascade-deleted on account deletion |
 | `projects`, `milestones`, `journalentries`, `technologies`, `goals`, `achievements`, `focussessions` | Journey Models | User-authored projects, notes, goals, focus timers | User-scoped (`userId`) | Cascade-deleted on account deletion |
@@ -30,6 +31,7 @@
 | **Web App (`apps/web`)** | In-memory JS + HttpOnly `dt_refresh_token` + `dt_csrf_token` cookies | Access token (memory only — never in `localStorage`), theme preference (`localStorage`) | Cleared on logout / cookie expiry |
 | **Electron Companion (`apps/desktop`)** | Electron `safeStorage` (Windows DPAPI) + `%APPDATA%/devtrack/offline-queue.json` & `quarantine.json` | Device token, bridge secret, unsynced segment batches (v1 schema) | Queue capped at 5,000 segments / 30 days; cleared on uninstall |
 | **Browser Extension (`apps/browser-extension`)** | `chrome.storage.local` | Bridge pairing secret, user-configured domain allow-list | Cleared when extension is removed |
+| **VS Code Extension (`apps/vscode-extension`)** | `ExtensionContext.secrets` (OS keychain/DPAPI) + `globalState` | Scoped `dt_pat_*` (`write:ide`) token, unsent metadata heartbeat buffer (FIFO cap 500) | Cleared when extension is uninstalled |
 
 ## 3. Backup-Retention Caveat
 - Deleting an account immediately executes hard `deleteMany` across all live MongoDB Atlas collections.

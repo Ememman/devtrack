@@ -7,6 +7,7 @@ import type {
   FocusSessionRecord,
   GitHubAccountInfo,
   GoalRecord,
+  IdeTelemetrySummary,
   InsightItem,
   IssueRecord,
   JournalEntryRecord,
@@ -470,6 +471,7 @@ export const devtrackService = {
         optInGitHubSync?: boolean;
         optInDesktopTracking?: boolean;
         optInBrowserExtension?: boolean;
+        optInIdeTelemetry?: boolean;
         optInWrappedAnalytics?: boolean;
       } | null;
     }>('/settings'),
@@ -658,4 +660,6 @@ export const devtrackService = {
       method: 'DELETE',
       headers: buildStepUpHeaders(proof),
     }),
+  getIdeTelemetrySummary: (days = 7) =>
+    apiRequest<IdeTelemetrySummary>(`/ide-telemetry/summary?days=${days}`),
 };

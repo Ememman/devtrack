@@ -114,6 +114,10 @@ class UpdateSettingsDto {
 
   @IsBoolean()
   @IsOptional()
+  optInIdeTelemetry?: boolean;
+
+  @IsBoolean()
+  @IsOptional()
   optInWrappedAnalytics?: boolean;
 }
 
@@ -313,6 +317,9 @@ export class SettingsController {
     if (dto.optInBrowserExtension !== undefined) {
       prefUpdate.optInBrowserExtension = dto.optInBrowserExtension;
     }
+    if (dto.optInIdeTelemetry !== undefined) {
+      prefUpdate.optInIdeTelemetry = dto.optInIdeTelemetry;
+    }
     if (dto.optInWrappedAnalytics !== undefined) {
       prefUpdate.optInWrappedAnalytics = dto.optInWrappedAnalytics;
     }
@@ -366,6 +373,7 @@ export class SettingsController {
     const rollupModel = this.connection.models['DailyProductivityRollup'];
     const auditModel = this.connection.models['AuditLog'];
     const shareLinkModel = this.connection.models['WrappedShareLink'];
+    const ideTelemetryModel = this.connection.models['IdeTelemetrySegment'];
 
     const SEGMENTS_EXPORT_LIMIT = 5000;
     const AUDIT_EXPORT_LIMIT = 500;
@@ -385,6 +393,7 @@ export class SettingsController {
       auditLogs,
       totalAuditLogs,
       wrappedShareLinks,
+      ideTelemetrySegments,
     ] = await Promise.all([
       this.userModel.findById(userObjId).lean().exec(),
       this.prefModel.findOne({ userId: userObjId }).lean().exec(),
@@ -415,6 +424,9 @@ export class SettingsController {
         : Promise.resolve(-1),
       shareLinkModel
         ? shareLinkModel.find({ userId: userObjId }).select({ tokenHash: 0 }).lean().exec()
+        : Promise.resolve([]),
+      ideTelemetryModel
+        ? ideTelemetryModel.find({ userId: userObjId }).sort({ startedAt: -1 }).limit(5000).lean().exec()
         : Promise.resolve([]),
     ]);
 
@@ -467,6 +479,7 @@ export class SettingsController {
       apiKeys,
       auditLogs,
       wrappedShareLinks,
+      ideTelemetrySegments,
     };
   }
 
@@ -618,7 +631,7 @@ export class SettingsController {
     if (!name || name.length > 80) {
       throw new BadRequestException('API key name is required (max 80 chars)');
     }
-    const validScopes: ApiKeyScope[] = ['read:stats', 'read:activity', 'write:journal'];
+    const validScopes: ApiKeyScope[] = ['read:stats', 'read:activity', 'write:journal', 'write:ide'];
     const requested = Array.isArray(body?.scopes)
       ? body.scopes.filter((s): s is ApiKeyScope => validScopes.includes(s))
       : ['read:stats' as ApiKeyScope];

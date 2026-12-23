@@ -17,6 +17,7 @@ import { DesktopTrackingModule } from './desktop-tracking/desktop-tracking.modul
 import { DocsModule } from './docs/docs.module';
 import { GitHubModule } from './github/github.module';
 import { HealthModule } from './health/health.module';
+import { IdeTelemetryModule } from './ide-telemetry/ide-telemetry.module';
 import { JobsModule } from './jobs/jobs.module';
 import { JourneyModule } from './journey/journey.module';
 import { NotificationsModule } from './notifications/notifications.module';
@@ -49,6 +50,7 @@ import { WrappedModule } from './wrapped/wrapped.module';
     AuthModule,
     GitHubModule,
     DesktopTrackingModule,
+    IdeTelemetryModule,
     ProductivityModule,
     JourneyModule,
     WrappedModule,
