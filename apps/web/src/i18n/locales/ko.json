@@ -59,6 +59,7 @@
       "dashboard": "대시보드",
       "activity": "활동",
       "productivity": "생산성 분석",
+      "inbox": "확인 필요함",
       "repositories": "저장소",
       "commits": "커밋",
       "pullRequests": "풀 리퀘스트",
@@ -162,6 +163,20 @@
       "kicker": "GitHub",
       "title": "저장소",
       "description": "개인 및 협업 저장소 목록."
+    },
+    "inbox": {
+      "kicker": "GitHub",
+      "title": "확인이 필요한 항목",
+      "description": "저장소 전반의 대기 중인 리뷰, 실패한 CI, 오래된 PR을 한눈에 확인하세요.",
+      "staleThreshold": "오래된 PR 기준",
+      "failingCi": "CI 실패",
+      "reviewsNeeded": "리뷰 필요",
+      "stalePrs": "오래된 PR",
+      "filterAll": "전체",
+      "openPr": "PR 열기",
+      "viewAll": "받은함 열기",
+      "allClearTitle": "모든 항목 확인 완료",
+      "allClearDesc": "현재 실패한 CI, 대기 중인 리뷰 또는 오래된 PR이 없습니다."
     },
     "repositoryDetail": {
       "kicker": "저장소",

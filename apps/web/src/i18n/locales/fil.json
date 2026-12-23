@@ -59,6 +59,7 @@
       "dashboard": "Dashboard",
       "activity": "Aktibidad",
       "productivity": "Produktibidad",
+      "inbox": "Attention Inbox",
       "repositories": "Mga Repository",
       "commits": "Mga Commit",
       "pullRequests": "Mga Pull Request",
@@ -162,6 +163,20 @@
       "kicker": "GitHub",
       "title": "Mga Repository",
       "description": "Mga personal at collaborator na repository."
+    },
+    "inbox": {
+      "kicker": "GitHub",
+      "title": "Kailangan ng Pansin",
+      "description": "Mga bukas na review, nabigong CI check, at lumang pull request sa iyong mga repository.",
+      "staleThreshold": "Luma pagkatapos ng",
+      "failingCi": "Nabigong CI",
+      "reviewsNeeded": "Kailangan ng Review",
+      "stalePrs": "Mga Lumang PR",
+      "filterAll": "Lahat",
+      "openPr": "Buksan ang PR",
+      "viewAll": "Buksan ang Inbox",
+      "allClearTitle": "Inbox Zero — walang apurahan",
+      "allClearDesc": "Walang nabigong CI check, nakabinbing review, o lumang PR sa ngayon."
     },
     "repositoryDetail": {
       "kicker": "Repository",

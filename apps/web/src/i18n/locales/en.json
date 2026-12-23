@@ -59,6 +59,7 @@
       "dashboard": "Dashboard",
       "activity": "Activity",
       "productivity": "Productivity",
+      "inbox": "Attention Inbox",
       "repositories": "Repositories",
       "commits": "Commits",
       "pullRequests": "Pull Requests",
@@ -162,6 +163,20 @@
       "kicker": "GitHub",
       "title": "Repositories",
       "description": "Personal and collaborator repositories."
+    },
+    "inbox": {
+      "kicker": "GitHub",
+      "title": "Needs Your Attention",
+      "description": "Open reviews, failing CI checks, and stale pull requests across your repositories.",
+      "staleThreshold": "Stale after",
+      "failingCi": "Failing CI",
+      "reviewsNeeded": "Reviews Needed",
+      "stalePrs": "Stale PRs",
+      "filterAll": "All",
+      "openPr": "Open PR",
+      "viewAll": "Open Inbox",
+      "allClearTitle": "Inbox Zero — nothing urgent",
+      "allClearDesc": "No failing CI checks, pending reviews, or stale PRs right now."
     },
     "repositoryDetail": {
       "kicker": "Repository",

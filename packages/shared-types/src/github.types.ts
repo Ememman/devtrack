@@ -97,3 +97,32 @@ export interface ActivityEventRecord {
   url?: string;
   occurredAt: string;
 }
+
+export type AttentionCategory = 'failing_ci' | 'review_needed' | 'stale_pr';
+export type AttentionSeverity = 'critical' | 'high' | 'medium';
+
+export interface AttentionInboxItem {
+  id: string;
+  category: AttentionCategory;
+  severity: AttentionSeverity;
+  repositoryName: string;
+  prNumber: number;
+  title: string;
+  url: string;
+  ageDays: number;
+  reviewStatus: 'pending' | 'approved' | 'changes_requested' | 'commented';
+  ciStatus: 'passing' | 'failing' | 'pending' | 'unknown';
+  reason: string;
+  openedAt: string;
+}
+
+export interface AttentionInboxResponse {
+  staleDaysThreshold: number;
+  totalCount: number;
+  counts: {
+    failingCi: number;
+    reviewNeeded: number;
+    stalePr: number;
+  };
+  items: AttentionInboxItem[];
+}

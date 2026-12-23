@@ -59,6 +59,7 @@
       "dashboard": "ダッシュボード",
       "activity": "アクティビティ",
       "productivity": "生産性分析",
+      "inbox": "要対応インボックス",
       "repositories": "リポジトリ",
       "commits": "コミット",
       "pullRequests": "プルリクエスト",
@@ -162,6 +163,20 @@
       "kicker": "GitHub",
       "title": "リポジトリ",
       "description": "個人リポジトリとコラボレーターリポジトリ。"
+    },
+    "inbox": {
+      "kicker": "GitHub",
+      "title": "対応が必要",
+      "description": "レビュー待ち・CI 失敗・滞留中のプルリクエストを一覧表示します。",
+      "staleThreshold": "滞留しきい値",
+      "failingCi": "CI 失敗",
+      "reviewsNeeded": "レビュー待ち",
+      "stalePrs": "滞留 PR",
+      "filterAll": "すべて",
+      "openPr": "PR を開く",
+      "viewAll": "インボックスを開く",
+      "allClearTitle": "インボックスゼロ — 緊急の対応はありません",
+      "allClearDesc": "失敗中の CI、保留中のレビュー、滞留中の PR はありません。"
     },
     "repositoryDetail": {
       "kicker": "リポジトリ",
