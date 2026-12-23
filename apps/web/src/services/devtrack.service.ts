@@ -3,6 +3,8 @@ import type {
   ActivityClassification,
   ActivityEventRecord,
   AttentionInboxResponse,
+  CalendarSourceRecord,
+  CalendarSummaryResponse,
   CiDeploymentMetricsResponse,
   CommitRecord,
   DailyScheduleWindow,
@@ -475,6 +477,7 @@ export const devtrackService = {
         optInDesktopTracking?: boolean;
         optInBrowserExtension?: boolean;
         optInIdeTelemetry?: boolean;
+        optInCalendarSync?: boolean;
         optInWrappedAnalytics?: boolean;
       } | null;
     }>('/settings'),
@@ -671,4 +674,22 @@ export const devtrackService = {
     apiRequest<CiDeploymentMetricsResponse>(`/github/ci-metrics?days=${days}`),
   getWeeklyRecap: (weekOffset = 0) =>
     apiRequest<WeeklyRecapRecord>(`/wrapped/weekly?weekOffset=${weekOffset}`),
+  getCalendarSummary: (days = 14) =>
+    apiRequest<CalendarSummaryResponse>(`/calendar/summary?days=${days}`),
+  addCalendarUrlSource: (body: { name: string; feedUrl: string; storeTitles?: boolean }) =>
+    apiRequest<{ source: CalendarSourceRecord; importedCount: number }>('/calendar/sources', {
+      method: 'POST',
+      body,
+    }),
+  importCalendarIcs: (body: { name: string; icsContent: string; storeTitles?: boolean }) =>
+    apiRequest<{ source: CalendarSourceRecord; importedCount: number }>('/calendar/import-ics', {
+      method: 'POST',
+      body,
+    }),
+  syncCalendarSource: (id: string) =>
+    apiRequest<{ importedCount: number; syncedAt: string }>(`/calendar/sources/${id}/sync`, {
+      method: 'POST',
+    }),
+  deleteCalendarSource: (id: string) =>
+    apiRequest<{ deleted: true }>(`/calendar/sources/${id}`, { method: 'DELETE' }),
 };

@@ -55,6 +55,9 @@ export class UserPreference {
   @Prop({ type: Boolean, default: false })
   optInIdeTelemetry!: boolean;
 
+  @Prop({ type: Boolean, default: false })
+  optInCalendarSync!: boolean;
+
   @Prop({ type: Boolean, default: true })
   optInWrappedAnalytics!: boolean;
 

@@ -51,6 +51,7 @@ export const NAVIGATION_GROUPS: NavGroup[] = [
       { label: 'Projects', labelKey: 'nav.items.projects', href: '/projects', icon: 'Kanban', phase: 7, available: true },
       { label: 'Developer Journal', labelKey: 'nav.items.journal', href: '/journal', icon: 'BookOpen', phase: 7, available: true },
       { label: 'Focus Sessions', labelKey: 'nav.items.focusSessions', href: '/focus-sessions', icon: 'Timer', phase: 6, available: true },
+      { label: 'Calendar', labelKey: 'nav.items.calendar', href: '/calendar', icon: 'CalendarClock', phase: 7, available: true },
       { label: 'Standup & Digest', labelKey: 'nav.items.standup', href: '/standup', icon: 'ClipboardList', phase: 8, available: true },
       { label: 'Goals', labelKey: 'nav.items.goals', href: '/goals', icon: 'Target', phase: 7, available: true },
       { label: 'Achievements', labelKey: 'nav.items.achievements', href: '/achievements', icon: 'Award', phase: 7, available: true },
