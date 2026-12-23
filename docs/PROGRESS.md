@@ -76,4 +76,4 @@ Status values: `done` | `not reproduced` | `blocked` | `deferred` | `pending`
 - [x] 3. Weekly recap — `done`
 - [x] 4. CI and deployment metrics — `done`
 - [x] 5. Calendar integration — `done`
-- [ ] 6. Opt-in AI summaries with preview of data sent — `pending`
+- [x] 6. Opt-in AI summaries with preview of data sent — `done`

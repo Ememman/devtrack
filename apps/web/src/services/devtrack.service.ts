@@ -2,6 +2,11 @@ import type {
   AchievementRecord,
   ActivityClassification,
   ActivityEventRecord,
+  AiSummaryListResponse,
+  AiSummaryPreviewResponse,
+  AiSummaryProviderMode,
+  AiSummaryRecord,
+  AiSummaryScope,
   AttentionInboxResponse,
   CalendarSourceRecord,
   CalendarSummaryResponse,
@@ -478,6 +483,7 @@ export const devtrackService = {
         optInBrowserExtension?: boolean;
         optInIdeTelemetry?: boolean;
         optInCalendarSync?: boolean;
+        optInAiSummaries?: boolean;
         optInWrappedAnalytics?: boolean;
       } | null;
     }>('/settings'),
@@ -692,4 +698,31 @@ export const devtrackService = {
     }),
   deleteCalendarSource: (id: string) =>
     apiRequest<{ deleted: true }>(`/calendar/sources/${id}`, { method: 'DELETE' }),
+  listAiSummaries: () => apiRequest<AiSummaryListResponse>('/ai-summaries'),
+  previewAiSummary: (body: {
+    scope: AiSummaryScope;
+    days: number;
+    maskRepoNames: boolean;
+    includeLanguages: boolean;
+    includeCalendarMetrics: boolean;
+  }) =>
+    apiRequest<AiSummaryPreviewResponse>('/ai-summaries/preview', {
+      method: 'POST',
+      body,
+    }),
+  generateAiSummary: (body: {
+    scope: AiSummaryScope;
+    days: number;
+    maskRepoNames: boolean;
+    includeLanguages: boolean;
+    includeCalendarMetrics: boolean;
+    confirmPreviewHash: string;
+    providerMode?: AiSummaryProviderMode;
+  }) =>
+    apiRequest<AiSummaryRecord>('/ai-summaries/generate', {
+      method: 'POST',
+      body,
+    }),
+  deleteAiSummary: (id: string) =>
+    apiRequest<{ deleted: true }>(`/ai-summaries/${id}`, { method: 'DELETE' }),
 };

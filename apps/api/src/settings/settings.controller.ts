@@ -122,6 +122,10 @@ class UpdateSettingsDto {
 
   @IsBoolean()
   @IsOptional()
+  optInAiSummaries?: boolean;
+
+  @IsBoolean()
+  @IsOptional()
   optInWrappedAnalytics?: boolean;
 }
 
@@ -327,6 +331,9 @@ export class SettingsController {
     if (dto.optInCalendarSync !== undefined) {
       prefUpdate.optInCalendarSync = dto.optInCalendarSync;
     }
+    if (dto.optInAiSummaries !== undefined) {
+      prefUpdate.optInAiSummaries = dto.optInAiSummaries;
+    }
     if (dto.optInWrappedAnalytics !== undefined) {
       prefUpdate.optInWrappedAnalytics = dto.optInWrappedAnalytics;
     }
@@ -384,6 +391,7 @@ export class SettingsController {
     const ciEventModel = this.connection.models['CiDeploymentEvent'];
     const calendarSourceModel = this.connection.models['CalendarSource'];
     const calendarEventModel = this.connection.models['CalendarEvent'];
+    const aiSummaryModel = this.connection.models['AiSummary'];
 
     const SEGMENTS_EXPORT_LIMIT = 5000;
     const AUDIT_EXPORT_LIMIT = 500;
@@ -407,6 +415,7 @@ export class SettingsController {
       ciDeploymentEvents,
       calendarSources,
       calendarEvents,
+      aiSummaries,
     ] = await Promise.all([
       this.userModel.findById(userObjId).lean().exec(),
       this.prefModel.findOne({ userId: userObjId }).lean().exec(),
@@ -449,6 +458,9 @@ export class SettingsController {
         : Promise.resolve([]),
       calendarEventModel
         ? calendarEventModel.find({ userId: userObjId }).sort({ startedAt: -1 }).limit(5000).lean().exec()
+        : Promise.resolve([]),
+      aiSummaryModel
+        ? aiSummaryModel.find({ userId: userObjId }).sort({ createdAt: -1 }).limit(200).lean().exec()
         : Promise.resolve([]),
     ]);
 
@@ -505,6 +517,7 @@ export class SettingsController {
       ciDeploymentEvents,
       calendarSources,
       calendarEvents,
+      aiSummaries,
     };
   }
 
