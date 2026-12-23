@@ -262,4 +262,98 @@ describe('LocalBridgeServer security hardening', () => {
     expect(r3.status).toBe(429);
     expect(r3.headers['retry-after']).toBeDefined();
   });
+
+  it('DESK-01: auto-pins the first authenticated extension ID, blocks other IDs, and allows re-pairing after reset', async () => {
+    let pinned: string[] = [];
+    const OTHER_EXT_ID = 'pppppppppppppppppppppppppppppppp';
+
+    bridge = new LocalBridgeServer({
+      port: 0,
+      getSecret: () => SECRET,
+      getAllowedExtensionIds: () => pinned,
+      onExtensionPaired: (extId) => {
+        pinned = [extId];
+      },
+      onBrowserEvent: vi.fn(),
+    });
+    const port = await bridge.start();
+
+    // First authenticated request from EXT_ID auto-pins it
+    const first = await rawRequest({
+      port,
+      method: 'GET',
+      path: '/bridge-health',
+      headers: {
+        Origin: `chrome-extension://${EXT_ID}`,
+        [DEVTRACK_BRIDGE_SECRET_HEADER]: SECRET,
+      },
+    });
+    expect(first.status).toBe(200);
+    expect(pinned).toEqual([EXT_ID]);
+
+    // Second request from a different extension ID is rejected (403)
+    const intruder = await rawRequest({
+      port,
+      method: 'GET',
+      path: '/bridge-health',
+      headers: {
+        Origin: `chrome-extension://${OTHER_EXT_ID}`,
+        [DEVTRACK_BRIDGE_SECRET_HEADER]: SECRET,
+      },
+    });
+    expect(intruder.status).toBe(403);
+
+    // Resetting pinned extension IDs allows pairing a replacement extension
+    pinned = [];
+    const replaced = await rawRequest({
+      port,
+      method: 'GET',
+      path: '/bridge-health',
+      headers: {
+        Origin: `chrome-extension://${OTHER_EXT_ID}`,
+        [DEVTRACK_BRIDGE_SECRET_HEADER]: SECRET,
+      },
+    });
+    expect(replaced.status).toBe(200);
+    expect(pinned).toEqual([OTHER_EXT_ID]);
+  });
+
+  it('invalidates the old pairing secret immediately upon rotation and accepts the new secret', async () => {
+    let activeSecret = SECRET;
+    const NEW_SECRET = 'dt_br_fedcba9876543210fedcba9876543210fedcba9876543210';
+
+    bridge = new LocalBridgeServer({
+      port: 0,
+      getSecret: () => activeSecret,
+      onBrowserEvent: vi.fn(),
+    });
+    const port = await bridge.start();
+
+    const beforeRotate = await rawRequest({
+      port,
+      method: 'GET',
+      path: '/bridge-health',
+      headers: { [DEVTRACK_BRIDGE_SECRET_HEADER]: SECRET },
+    });
+    expect(beforeRotate.status).toBe(200);
+
+    // Rotate secret
+    activeSecret = NEW_SECRET;
+
+    const oldAfterRotate = await rawRequest({
+      port,
+      method: 'GET',
+      path: '/bridge-health',
+      headers: { [DEVTRACK_BRIDGE_SECRET_HEADER]: SECRET },
+    });
+    expect(oldAfterRotate.status).toBe(401);
+
+    const newAfterRotate = await rawRequest({
+      port,
+      method: 'GET',
+      path: '/bridge-health',
+      headers: { [DEVTRACK_BRIDGE_SECRET_HEADER]: NEW_SECRET },
+    });
+    expect(newAfterRotate.status).toBe(200);
+  });
 });

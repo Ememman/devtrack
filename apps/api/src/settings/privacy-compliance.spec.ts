@@ -251,4 +251,46 @@ describe('Privacy Compliance — Cascade Deletion, Export Completeness & CSV Saf
     const csv = buildCsv(['title'], [{ title: '\t@SUM(A1:A9)' }]);
     expect(csv).toBe(`title\r\n'\t@SUM(A1:A9)`);
   });
+
+  it('PRIV-01: marks JSON export truncation metadata when total rows exceed cap', async () => {
+    const { controller, models } = buildController();
+    (models.ActivitySegment as unknown as { countDocuments: ReturnType<typeof vi.fn> }).countDocuments =
+      vi.fn().mockResolvedValue(6200);
+    (models.AuditLog as unknown as { countDocuments: ReturnType<typeof vi.fn> }).countDocuments =
+      vi.fn().mockResolvedValue(1);
+
+    const exported = (await controller.exportData(
+      { userId: userAId.toString() } as any,
+    )) as Record<string, unknown>;
+
+    expect(exported.truncation).toEqual({
+      truncated: true,
+      activitySegments: { returned: 1, total: 6200, limit: 5000, truncated: true },
+      auditLogs: { returned: 1, total: 1, limit: 500, truncated: false },
+    });
+  });
+
+  it('PRIV-01: sets X-Export-Truncated, X-Export-Returned, and X-Export-Total headers on CSV export', async () => {
+    const { controller, models } = buildController();
+    (models.ActivitySegment as unknown as { countDocuments: ReturnType<typeof vi.fn> }).countDocuments =
+      vi.fn().mockResolvedValue(7500);
+
+    const headers: Record<string, string> = {};
+    const res = {
+      setHeader: vi.fn((k: string, v: string) => {
+        headers[k.toLowerCase()] = v;
+      }),
+      send: vi.fn(),
+    } as any;
+
+    await controller.exportCsv(
+      { userId: userAId.toString() } as any,
+      'segments',
+      res,
+    );
+
+    expect(headers['x-export-truncated']).toBe('true');
+    expect(headers['x-export-returned']).toBe('1');
+    expect(headers['x-export-total']).toBe('7500');
+  });
 });
