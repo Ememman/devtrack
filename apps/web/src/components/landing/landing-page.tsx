@@ -51,12 +51,12 @@ import { TypewriterHeading } from './typewriter-heading';
 const LANDING_LIKED_KEY = 'devtrack_landing_liked';
 
 const ECOSYSTEM_BADGES = [
-  { label: 'GitHub GraphQL', icon: Github, activeColor: 'text-foreground' },
-  { label: 'MongoDB Atlas', icon: Layers, activeColor: 'text-emerald-400' },
-  { label: 'Electron 45 Companion', icon: Terminal, activeColor: 'text-sky-400' },
-  { label: 'Chrome / Edge MV3', icon: Rocket, activeColor: 'text-primary' },
-  { label: 'AES-256-GCM Keyring', icon: Lock, activeColor: 'text-amber-400' },
-  { label: 'WebAuthn Passkeys', icon: ShieldCheck, activeColor: 'text-violet-400' },
+  { label: 'GitHub GraphQL', icon: Github },
+  { label: 'MongoDB Atlas', icon: Layers },
+  { label: 'Electron 45 Companion', icon: Terminal },
+  { label: 'Chrome / Edge MV3', icon: Rocket },
+  { label: 'AES-256-GCM Keyring', icon: Lock },
+  { label: 'WebAuthn Passkeys', icon: ShieldCheck },
 ];
 
 const FLIP_CARDS = [
@@ -94,7 +94,6 @@ export function LandingPage() {
   const [confettiTrigger, setConfettiTrigger] = useState(0);
   const [liked, setLiked] = useState(false);
   const [selectedTech, setSelectedTech] = useState<string | null>(null);
-  const [selectedEcosystem, setSelectedEcosystem] = useState<string | null>(null);
   const [activeArchLayer, setActiveArchLayer] = useState(0);
 
   // Quietly wake hosted Render API while visitor explores the landing page.
@@ -594,7 +593,7 @@ export function LandingPage() {
                   })}
                 </div>
                 <span className="font-mono text-[10px] tracking-wide text-muted-foreground">
-                  Click page to turn · 0{activeArchLayer + 1} / 03
+                  Hover to fan · Click deck to cycle
                 </span>
               </div>
 
@@ -679,59 +678,16 @@ export function LandingPage() {
             Built on a modern, verifiable full-stack architecture
           </p>
 
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 sm:gap-x-9 sm:gap-y-4">
-            {ECOSYSTEM_BADGES.map(({ label, icon: BadgeIcon, activeColor }) => {
-              const isSelected = selectedEcosystem === label;
-              return (
-                <button
-                  key={label}
-                  type="button"
-                  data-no-btn-hover
-                  aria-pressed={isSelected}
-                  onClick={() =>
-                    setSelectedEcosystem((prev) => (prev === label ? null : label))
-                  }
-                  className={cn(
-                    'group inline-flex cursor-pointer items-center gap-2 font-mono text-xs font-bold tracking-tight transition-all duration-200 sm:text-sm',
-                    isSelected
-                      ? activeColor
-                      : 'text-muted-foreground/75 hover:text-foreground',
-                  )}
-                >
-                  <BadgeIcon
-                    className={cn(
-                      'h-3.5 w-3.5 transition-all duration-200',
-                      isSelected
-                        ? cn(activeColor, 'scale-110 opacity-100')
-                        : cn(
-                            'text-muted-foreground/65 opacity-75 grayscale group-hover:scale-110 group-hover:opacity-100 group-hover:grayscale-0',
-                            activeColor === 'text-emerald-400' && 'group-hover:text-emerald-400',
-                            activeColor === 'text-sky-400' && 'group-hover:text-sky-400',
-                            activeColor === 'text-primary' && 'group-hover:text-primary',
-                            activeColor === 'text-amber-400' && 'group-hover:text-amber-400',
-                            activeColor === 'text-violet-400' && 'group-hover:text-violet-400',
-                            activeColor === 'text-foreground' && 'group-hover:text-foreground',
-                          ),
-                    )}
-                  />
-                  <span
-                    className={cn(
-                      'transition-colors duration-200',
-                      !isSelected &&
-                        cn(
-                          activeColor === 'text-emerald-400' && 'group-hover:text-emerald-400',
-                          activeColor === 'text-sky-400' && 'group-hover:text-sky-400',
-                          activeColor === 'text-primary' && 'group-hover:text-primary',
-                          activeColor === 'text-amber-400' && 'group-hover:text-amber-400',
-                          activeColor === 'text-violet-400' && 'group-hover:text-violet-400',
-                        ),
-                    )}
-                  >
-                    {label}
-                  </span>
-                </button>
-              );
-            })}
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+            {ECOSYSTEM_BADGES.map(({ label, icon: BadgeIcon }) => (
+              <span
+                key={label}
+                className="dt-btn dt-btn-outline inline-flex items-center gap-2 rounded-full border border-border/80 bg-card/75 px-3.5 py-1.5 font-mono text-[11px] font-semibold tracking-tight text-muted-foreground backdrop-blur-md hover:text-foreground sm:px-4 sm:py-2 sm:text-xs"
+              >
+                <BadgeIcon className="h-3.5 w-3.5 text-primary" />
+                <span>{label}</span>
+              </span>
+            ))}
           </div>
         </ScrollReveal>
       </section>
