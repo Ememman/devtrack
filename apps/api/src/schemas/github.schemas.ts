@@ -284,6 +284,16 @@ export class PullRequest {
   })
   reviewStatus!: 'pending' | 'approved' | 'changes_requested' | 'commented';
 
+  @Prop({
+    type: String,
+    enum: ['passing', 'failing', 'pending', 'unknown'],
+    default: 'unknown',
+  })
+  ciStatus?: 'passing' | 'failing' | 'pending' | 'unknown';
+
+  @Prop({ required: false })
+  headSha?: string;
+
   @Prop({ required: true })
   url!: string;
 
@@ -396,4 +406,49 @@ export class Activity {
 export const ActivitySchema = SchemaFactory.createForClass(Activity);
 ActivitySchema.index({ userId: 1, externalEventId: 1 }, { unique: true });
 ActivitySchema.index({ userId: 1, occurredAt: -1 });
+
+export type CiDeploymentEventDocument = HydratedDocument<CiDeploymentEvent>;
+
+@Schema({ collection: 'cideploymentevents', timestamps: true })
+export class CiDeploymentEvent {
+  @Prop({ type: Types.ObjectId, ref: User.name, required: true, index: true })
+  userId!: Types.ObjectId;
+
+  @Prop({ required: true })
+  externalId!: string;
+
+  @Prop({ type: String, enum: ['ci_run', 'deployment'], required: true })
+  kind!: 'ci_run' | 'deployment';
+
+  @Prop({ required: true })
+  repositoryName!: string;
+
+  @Prop({ required: true })
+  name!: string;
+
+  @Prop({ required: false })
+  branch?: string;
+
+  @Prop({ required: false })
+  environment?: string;
+
+  @Prop({
+    type: String,
+    enum: ['success', 'failure', 'cancelled', 'in_progress'],
+    required: true,
+  })
+  status!: 'success' | 'failure' | 'cancelled' | 'in_progress';
+
+  @Prop({ required: false })
+  durationSeconds?: number;
+
+  @Prop({ required: true })
+  url!: string;
+
+  @Prop({ required: true, index: true })
+  occurredAt!: Date;
+}
+export const CiDeploymentEventSchema = SchemaFactory.createForClass(CiDeploymentEvent);
+CiDeploymentEventSchema.index({ userId: 1, externalId: 1 }, { unique: true });
+CiDeploymentEventSchema.index({ userId: 1, occurredAt: -1 });
 ActivitySchema.index({ userId: 1, source: 1, occurredAt: -1 });

@@ -1,0 +1,104 @@
+name: Dependabot Auto-Merge (dev -> main)
+
+on:
+  pull_request_target:
+    branches:
+      - dev
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+  statuses: read
+
+concurrency:
+  group: dependabot-auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  auto-merge-and-promote:
+    name: Approve, Wait for CI, Merge to dev & Promote to main
+    runs-on: ubuntu-latest
+    if: github.actor == 'dependabot[bot]'
+    steps:
+      - name: Fetch Dependabot metadata
+        id: metadata
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+        with:
+          github-token: "${{ secrets.GITHUB_TOKEN }}"
+
+      - name: Approve Dependabot PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          UPDATE_TYPE: ${{ steps.metadata.outputs.update-type }}
+        run: |
+          echo "Dependabot update type: ${UPDATE_TYPE}"
+          gh pr review --approve "$PR_URL"
+
+      - name: Wait for CI checks and merge into dev
+        id: merge_dev
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          # Allow CI workflows a moment to register on the PR head commit
+          sleep 15
+
+          # Wait for all CI checks on this PR to complete; fail if any required check fails
+          if ! gh pr checks "$PR_URL" --watch --interval 15; then
+            echo "CI checks failed on Dependabot PR #${PR_NUMBER}; leaving PR open for manual review."
+            exit 1
+          fi
+
+          # Squash-merge the Dependabot PR into dev (fallback to --auto if branch protection delays merge)
+          if gh pr merge "$PR_URL" --squash --delete-branch; then
+            echo "merged=true" >> "$GITHUB_OUTPUT"
+          elif gh pr merge "$PR_URL" --auto --squash --delete-branch; then
+            echo "Auto-merge enabled on PR #${PR_NUMBER}; promote-dev-to-main workflow will handle main promotion after merge."
+            echo "merged=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Unable to merge Dependabot PR #${PR_NUMBER}."
+            exit 1
+          fi
+
+      - name: Promote dev to main via PR
+        if: steps.merge_dev.outputs.merged == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          DEP_PR_NUMBER: ${{ github.event.pull_request.number }}
+          DEP_PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          # Check if dev actually has commits ahead of main
+          AHEAD_BY=$(gh api "repos/${REPO}/compare/main...dev" --jq '.ahead_by')
+          echo "dev is ahead of main by ${AHEAD_BY} commit(s)."
+          if [ "${AHEAD_BY}" -eq 0 ]; then
+            echo "main is already up to date with dev."
+            exit 0
+          fi
+
+          # Reuse an existing open dev -> main PR if one already exists
+          PROMO_URL=$(gh pr list --repo "$REPO" --base main --head dev --state open --json url --jq '.[0].url // ""')
+          if [ -z "$PROMO_URL" ]; then
+            PROMO_URL=$(gh pr create \
+              --repo "$REPO" \
+              --base main \
+              --head dev \
+              --title "chore(deps): promote dev to main (${DEP_PR_TITLE})" \
+              --body "Automated promotion after Dependabot PR #${DEP_PR_NUMBER} passed CI and merged into \`dev\`.")
+          fi
+          echo "Promotion PR: ${PROMO_URL}"
+
+          # Approve and merge dev -> main using a regular merge commit to keep dev/main history aligned
+          gh pr review --approve "$PROMO_URL" || true
+          if ! gh pr merge "$PROMO_URL" --merge; then
+            gh pr merge "$PROMO_URL" --auto --merge
+          fi

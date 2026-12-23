@@ -97,3 +97,74 @@ export interface ActivityEventRecord {
   url?: string;
   occurredAt: string;
 }
+
+export type AttentionCategory = 'failing_ci' | 'review_needed' | 'stale_pr';
+export type AttentionSeverity = 'critical' | 'high' | 'medium';
+
+export interface AttentionInboxItem {
+  id: string;
+  category: AttentionCategory;
+  severity: AttentionSeverity;
+  repositoryName: string;
+  prNumber: number;
+  title: string;
+  url: string;
+  ageDays: number;
+  reviewStatus: 'pending' | 'approved' | 'changes_requested' | 'commented';
+  ciStatus: 'passing' | 'failing' | 'pending' | 'unknown';
+  reason: string;
+  openedAt: string;
+}
+
+export interface AttentionInboxResponse {
+  staleDaysThreshold: number;
+  totalCount: number;
+  counts: {
+    failingCi: number;
+    reviewNeeded: number;
+    stalePr: number;
+  };
+  items: AttentionInboxItem[];
+}
+
+export type CiDeploymentStatus = 'success' | 'failure' | 'cancelled' | 'in_progress';
+
+export interface CiDeploymentEventRecord {
+  id: string;
+  kind: 'ci_run' | 'deployment';
+  repositoryName: string;
+  name: string;
+  branch?: string | null;
+  environment?: string | null;
+  status: CiDeploymentStatus;
+  durationSeconds?: number | null;
+  url: string;
+  occurredAt: string;
+}
+
+export interface CiRepoBreakdown {
+  repositoryName: string;
+  ciRuns: number;
+  passRatePercent: number | null;
+  deployments: number;
+}
+
+export interface CiDeploymentMetricsResponse {
+  days: number;
+  ci: {
+    totalRuns: number;
+    passedRuns: number;
+    failedRuns: number;
+    passRatePercent: number | null;
+    medianDurationSeconds: number | null;
+  };
+  deployments: {
+    totalDeployments: number;
+    deploymentsPerWeek: number;
+    failedDeployments: number;
+    changeFailureRatePercent: number | null;
+    mttrHours: number | null;
+  };
+  byRepository: CiRepoBreakdown[];
+  recentEvents: CiDeploymentEventRecord[];
+}

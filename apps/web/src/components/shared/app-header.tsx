@@ -61,14 +61,14 @@ export function AppHeader({
               type="button"
               onClick={onOpenCommandPalette}
               aria-label={t('header.quickJump')}
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-border bg-elevated/60 text-muted-foreground transition-all hover:border-primary/50 hover:bg-elevated hover:text-foreground md:hidden"
+              className="dt-btn dt-btn-outline flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-border bg-elevated/60 text-muted-foreground hover:bg-elevated hover:text-foreground md:hidden"
             >
               <Magnifier className="h-4 w-4" />
             </button>
             <button
               type="button"
               onClick={onOpenCommandPalette}
-              className="hidden h-9 cursor-pointer items-center gap-2 rounded-lg border border-border bg-elevated/60 px-3 text-xs text-muted-foreground transition-all hover:border-primary/50 hover:bg-elevated hover:text-foreground md:flex"
+              className="dt-btn dt-btn-outline hidden h-9 cursor-pointer items-center gap-2 rounded-lg border border-border bg-elevated/60 px-3 text-xs text-muted-foreground hover:bg-elevated hover:text-foreground md:flex"
             >
               <Magnifier className="h-3.5 w-3.5" />
               <span>{t('header.quickJump')}</span>

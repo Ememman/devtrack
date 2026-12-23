@@ -68,6 +68,28 @@ export class GitHubController {
     return this.githubService.getSyncStatus(user.userId);
   }
 
+  @Get('github/attention-inbox')
+  getAttentionInbox(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('staleDays') staleDays?: string,
+  ) {
+    return this.githubService.getAttentionInbox(
+      user.userId,
+      staleDays ? Number(staleDays) : 5,
+    );
+  }
+
+  @Get('github/ci-metrics')
+  getCiMetrics(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('days') days?: string,
+  ) {
+    return this.githubService.getCiDeploymentMetrics(
+      user.userId,
+      days ? Number(days) : 30,
+    );
+  }
+
   @Get('repositories')
   listRepositories(
     @CurrentUser() user: AuthenticatedUser,

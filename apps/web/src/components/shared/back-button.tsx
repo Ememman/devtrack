@@ -31,7 +31,7 @@ export function BackButton({
   const router = useRouter();
 
   const baseClass = cn(
-    'group inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border bg-card/85 text-muted-foreground transition-all duration-150 hover:border-primary/50 hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
+    'dt-btn dt-btn-outline group inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border bg-card/85 text-muted-foreground hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
     className,
   );
 

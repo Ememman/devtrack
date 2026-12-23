@@ -2,6 +2,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { Badge } from './badge';
+import { Button } from './button';
 import { createTranslator } from '@/i18n/messages';
 import en from '@/i18n/locales/en.json';
 import fil from '@/i18n/locales/fil.json';
@@ -29,6 +30,30 @@ describe('Web UI primitives & 5-locale i18n parity', () => {
     );
     expect(html).toContain('Deep Focus');
     expect(html).toContain('rounded-full');
+  });
+
+  it('applies enhanced Obsidian Ember hover classes across Button variants', () => {
+    const primaryHtml = renderToStaticMarkup(
+      React.createElement(Button, { variant: 'default' }, 'Get Started'),
+    );
+    const outlineHtml = renderToStaticMarkup(
+      React.createElement(Button, { variant: 'outline' }, 'Log in'),
+    );
+    const ghostHtml = renderToStaticMarkup(
+      React.createElement(Button, { variant: 'ghost' }, 'Cancel'),
+    );
+    const destructiveHtml = renderToStaticMarkup(
+      React.createElement(Button, { variant: 'destructive' }, 'Delete'),
+    );
+    const linkHtml = renderToStaticMarkup(
+      React.createElement(Button, { variant: 'link' }, 'Learn more'),
+    );
+
+    expect(primaryHtml).toContain('dt-btn dt-btn-primary');
+    expect(outlineHtml).toContain('dt-btn dt-btn-outline');
+    expect(ghostHtml).toContain('dt-btn dt-btn-ghost');
+    expect(destructiveHtml).toContain('dt-btn dt-btn-destructive');
+    expect(linkHtml).toContain('dt-btn-link');
   });
 
   it('maintains 100% key parity across en, fil, zh-Hans, ja, and ko locale files', () => {

@@ -124,6 +124,18 @@ export class EnvironmentVariables {
   @IsString()
   @IsOptional()
   APP_RELEASE?: string;
+
+  @IsString()
+  @IsOptional()
+  AI_SUMMARY_API_URL?: string;
+
+  @IsString()
+  @IsOptional()
+  AI_SUMMARY_API_KEY?: string;
+
+  @IsString()
+  @IsOptional()
+  AI_SUMMARY_MODEL?: string;
 }
 
 export function validateEnv(config: Record<string, unknown>): EnvironmentVariables {

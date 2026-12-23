@@ -2,6 +2,15 @@ import type {
   AchievementRecord,
   ActivityClassification,
   ActivityEventRecord,
+  AiSummaryListResponse,
+  AiSummaryPreviewResponse,
+  AiSummaryProviderMode,
+  AiSummaryRecord,
+  AiSummaryScope,
+  AttentionInboxResponse,
+  CalendarSourceRecord,
+  CalendarSummaryResponse,
+  CiDeploymentMetricsResponse,
   CommitRecord,
   DailyScheduleWindow,
   FocusSessionRecord,
@@ -16,6 +25,7 @@ import type {
   PullRequestRecord,
   RepositorySummary,
   TrackingStatus,
+  WeeklyRecapRecord,
   WrappedReportRecord,
 } from '@devtrack/shared-types';
 import { apiRequest } from '@/lib/api-client';
@@ -472,6 +482,8 @@ export const devtrackService = {
         optInDesktopTracking?: boolean;
         optInBrowserExtension?: boolean;
         optInIdeTelemetry?: boolean;
+        optInCalendarSync?: boolean;
+        optInAiSummaries?: boolean;
         optInWrappedAnalytics?: boolean;
       } | null;
     }>('/settings'),
@@ -662,4 +674,55 @@ export const devtrackService = {
     }),
   getIdeTelemetrySummary: (days = 7) =>
     apiRequest<IdeTelemetrySummary>(`/ide-telemetry/summary?days=${days}`),
+  getAttentionInbox: (staleDays = 5) =>
+    apiRequest<AttentionInboxResponse>(`/github/attention-inbox?staleDays=${staleDays}`),
+  getCiMetrics: (days = 30) =>
+    apiRequest<CiDeploymentMetricsResponse>(`/github/ci-metrics?days=${days}`),
+  getWeeklyRecap: (weekOffset = 0) =>
+    apiRequest<WeeklyRecapRecord>(`/wrapped/weekly?weekOffset=${weekOffset}`),
+  getCalendarSummary: (days = 14) =>
+    apiRequest<CalendarSummaryResponse>(`/calendar/summary?days=${days}`),
+  addCalendarUrlSource: (body: { name: string; feedUrl: string; storeTitles?: boolean }) =>
+    apiRequest<{ source: CalendarSourceRecord; importedCount: number }>('/calendar/sources', {
+      method: 'POST',
+      body,
+    }),
+  importCalendarIcs: (body: { name: string; icsContent: string; storeTitles?: boolean }) =>
+    apiRequest<{ source: CalendarSourceRecord; importedCount: number }>('/calendar/import-ics', {
+      method: 'POST',
+      body,
+    }),
+  syncCalendarSource: (id: string) =>
+    apiRequest<{ importedCount: number; syncedAt: string }>(`/calendar/sources/${id}/sync`, {
+      method: 'POST',
+    }),
+  deleteCalendarSource: (id: string) =>
+    apiRequest<{ deleted: true }>(`/calendar/sources/${id}`, { method: 'DELETE' }),
+  listAiSummaries: () => apiRequest<AiSummaryListResponse>('/ai-summaries'),
+  previewAiSummary: (body: {
+    scope: AiSummaryScope;
+    days: number;
+    maskRepoNames: boolean;
+    includeLanguages: boolean;
+    includeCalendarMetrics: boolean;
+  }) =>
+    apiRequest<AiSummaryPreviewResponse>('/ai-summaries/preview', {
+      method: 'POST',
+      body,
+    }),
+  generateAiSummary: (body: {
+    scope: AiSummaryScope;
+    days: number;
+    maskRepoNames: boolean;
+    includeLanguages: boolean;
+    includeCalendarMetrics: boolean;
+    confirmPreviewHash: string;
+    providerMode?: AiSummaryProviderMode;
+  }) =>
+    apiRequest<AiSummaryRecord>('/ai-summaries/generate', {
+      method: 'POST',
+      body,
+    }),
+  deleteAiSummary: (id: string) =>
+    apiRequest<{ deleted: true }>(`/ai-summaries/${id}`, { method: 'DELETE' }),
 };

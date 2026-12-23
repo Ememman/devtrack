@@ -5,3 +5,6 @@ export * from './tracking.types';
 export * from './github.types';
 export * from './domain.types';
 export * from './ide-telemetry.types';
+export * from './weekly-recap.types';
+export * from './calendar.types';
+export * from './ai-summary.types';

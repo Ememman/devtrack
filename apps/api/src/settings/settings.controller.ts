@@ -118,6 +118,14 @@ class UpdateSettingsDto {
 
   @IsBoolean()
   @IsOptional()
+  optInCalendarSync?: boolean;
+
+  @IsBoolean()
+  @IsOptional()
+  optInAiSummaries?: boolean;
+
+  @IsBoolean()
+  @IsOptional()
   optInWrappedAnalytics?: boolean;
 }
 
@@ -320,6 +328,12 @@ export class SettingsController {
     if (dto.optInIdeTelemetry !== undefined) {
       prefUpdate.optInIdeTelemetry = dto.optInIdeTelemetry;
     }
+    if (dto.optInCalendarSync !== undefined) {
+      prefUpdate.optInCalendarSync = dto.optInCalendarSync;
+    }
+    if (dto.optInAiSummaries !== undefined) {
+      prefUpdate.optInAiSummaries = dto.optInAiSummaries;
+    }
     if (dto.optInWrappedAnalytics !== undefined) {
       prefUpdate.optInWrappedAnalytics = dto.optInWrappedAnalytics;
     }
@@ -374,6 +388,10 @@ export class SettingsController {
     const auditModel = this.connection.models['AuditLog'];
     const shareLinkModel = this.connection.models['WrappedShareLink'];
     const ideTelemetryModel = this.connection.models['IdeTelemetrySegment'];
+    const ciEventModel = this.connection.models['CiDeploymentEvent'];
+    const calendarSourceModel = this.connection.models['CalendarSource'];
+    const calendarEventModel = this.connection.models['CalendarEvent'];
+    const aiSummaryModel = this.connection.models['AiSummary'];
 
     const SEGMENTS_EXPORT_LIMIT = 5000;
     const AUDIT_EXPORT_LIMIT = 500;
@@ -394,6 +412,10 @@ export class SettingsController {
       totalAuditLogs,
       wrappedShareLinks,
       ideTelemetrySegments,
+      ciDeploymentEvents,
+      calendarSources,
+      calendarEvents,
+      aiSummaries,
     ] = await Promise.all([
       this.userModel.findById(userObjId).lean().exec(),
       this.prefModel.findOne({ userId: userObjId }).lean().exec(),
@@ -427,6 +449,18 @@ export class SettingsController {
         : Promise.resolve([]),
       ideTelemetryModel
         ? ideTelemetryModel.find({ userId: userObjId }).sort({ startedAt: -1 }).limit(5000).lean().exec()
+        : Promise.resolve([]),
+      ciEventModel
+        ? ciEventModel.find({ userId: userObjId }).sort({ occurredAt: -1 }).limit(5000).lean().exec()
+        : Promise.resolve([]),
+      calendarSourceModel
+        ? calendarSourceModel.find({ userId: userObjId }).select({ feedUrlEncrypted: 0 }).lean().exec()
+        : Promise.resolve([]),
+      calendarEventModel
+        ? calendarEventModel.find({ userId: userObjId }).sort({ startedAt: -1 }).limit(5000).lean().exec()
+        : Promise.resolve([]),
+      aiSummaryModel
+        ? aiSummaryModel.find({ userId: userObjId }).sort({ createdAt: -1 }).limit(200).lean().exec()
         : Promise.resolve([]),
     ]);
 
@@ -480,6 +514,10 @@ export class SettingsController {
       auditLogs,
       wrappedShareLinks,
       ideTelemetrySegments,
+      ciDeploymentEvents,
+      calendarSources,
+      calendarEvents,
+      aiSummaries,
     };
   }
 

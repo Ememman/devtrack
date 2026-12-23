@@ -3,6 +3,7 @@
 import { motion } from 'framer-motion';
 import { Eye, EyeOff, SlidersHorizontal } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { AttentionInboxWidget } from '@/components/shared/attention-inbox-widget';
 import { SetupHealthChecklist } from '@/components/shared/setup-health-checklist';
 import { cn } from '@/lib/utils';
 import { FoundationOverview } from './_components/foundation-overview';
@@ -102,6 +103,7 @@ export default function DashboardPage() {
       </div>
 
       {prefs.showChecklist && <SetupHealthChecklist />}
+      <AttentionInboxWidget />
       <FoundationOverview />
     </div>
   );

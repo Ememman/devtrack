@@ -12,3 +12,5 @@ export * from './wrapped.schemas';
 export * from './background-job.schema';
 export * from './passkey.schema';
 export * from './ide-telemetry.schema';
+export * from './calendar.schemas';
+export * from './ai-summary.schema';

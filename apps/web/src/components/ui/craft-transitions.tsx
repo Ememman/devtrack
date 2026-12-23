@@ -356,33 +356,189 @@ export function AvatarGroupHover({
 export function CardStackHover({
   cards,
   className,
+  activeIndex,
+  onSelect,
 }: {
   cards: Array<{ id: string; content: ReactNode }>;
   className?: string;
+  activeIndex?: number;
+  onSelect?: (nextIndex: number) => void;
 }) {
   const [hovered, setHovered] = useState(false);
+  const [internalIdx, setInternalIdx] = useState(0);
+  const visible = cards.slice(0, 3);
+  const currentIdx =
+    activeIndex !== undefined ? activeIndex % visible.length : internalIdx % visible.length;
+  const [prevIdx, setPrevIdx] = useState(currentIdx);
+
+  useEffect(() => {
+    if (prevIdx !== currentIdx) {
+      const timer = window.setTimeout(() => setPrevIdx(currentIdx), 620);
+      return () => window.clearTimeout(timer);
+    }
+  }, [currentIdx, prevIdx]);
+
+  const handleTurnNext = () => {
+    const next = (currentIdx + 1) % visible.length;
+    if (onSelect) {
+      onSelect(next);
+    } else {
+      setInternalIdx(next);
+    }
+  };
 
   return (
     <div
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className={cn('relative h-28 w-full', className)}
+      onClick={handleTurnNext}
+      role="button"
+      tabIndex={0}
+      aria-label="Turn book page to next architecture layer"
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handleTurnNext();
+        }
+      }}
+      data-no-btn-hover
+      style={{ perspective: 1800, perspectiveOrigin: '25% 50%' }}
+      className={cn(
+        'relative h-32 w-full cursor-pointer select-none focus-visible:outline-none',
+        className,
+      )}
     >
-      {cards.slice(0, 3).map((card, i) => (
-        <motion.div
-          key={card.id}
-          animate={{
-            y: hovered ? -i * 12 : i * 6,
-            scale: hovered ? 1 - i * 0.02 : 1 - i * 0.05,
-            rotate: hovered ? (i - 1) * 2.2 : 0,
-          }}
-          transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-          style={{ zIndex: 10 - i }}
-          className="absolute inset-0 rounded-xl border border-border bg-card p-3 shadow-md"
-        >
-          {card.content}
-        </motion.div>
-      ))}
+      {/* Book back cover (stays grounded at the bottom of the stack) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 translate-x-2.5 translate-y-2.5 rounded-2xl border border-border/45 bg-card/35 shadow-inner"
+      />
+
+      {/* Render all pages permanently as physical 3D sheets hinged on the left spine */}
+      {visible.map((card, i) => {
+        const isTurned = i < currentIdx;
+        const isActive = i === currentIdx;
+        const isJustTurnedAway = i < currentIdx && i >= prevIdx;
+        const isTurningBack = i >= currentIdx && i < prevIdx;
+        const depthBelow = Math.max(0, i - currentIdx);
+
+        // Ensure whichever sheet is actively mid-turn always stays on top
+        const zIndex = isJustTurnedAway
+          ? 40 + (visible.length - i)
+          : isTurningBack
+            ? 40 + (visible.length - i)
+            : isActive
+              ? 30
+              : isTurned
+                ? 5 + i
+                : 25 - depthBelow * 5;
+
+        const targetRotateY = isTurned ? -118 : isActive && hovered ? -9 : 0;
+        const targetX = isTurned ? 0 : depthBelow * 5;
+        const targetY = isTurned ? 0 : depthBelow * 5;
+        const targetScale = isTurned ? 0.99 : 1 - depthBelow * 0.018;
+        const targetOpacity = isTurned ? 0 : isActive ? 1 : Math.max(0.45, 0.85 - depthBelow * 0.2);
+
+        const staggerDelay = isTurningBack
+          ? Math.max(0, prevIdx - 1 - i) * 0.07
+          : isJustTurnedAway
+            ? Math.max(0, i - prevIdx) * 0.06
+            : 0;
+
+        return (
+          <motion.div
+            key={card.id}
+            initial={false}
+            animate={{
+              rotateY: targetRotateY,
+              x: targetX,
+              y: targetY,
+              scale: targetScale,
+              opacity: targetOpacity,
+            }}
+            transition={{
+              rotateY: {
+                duration: isTurned || isTurningBack ? 0.62 : 0.32,
+                delay: staggerDelay,
+                ease: [0.645, 0.045, 0.355, 1],
+              },
+              opacity: {
+                duration: isTurned ? 0.56 : 0.36,
+                delay: isTurned ? staggerDelay + 0.14 : staggerDelay,
+                ease: 'easeOut',
+              },
+              x: { type: 'spring', stiffness: 260, damping: 26, delay: staggerDelay },
+              y: { type: 'spring', stiffness: 260, damping: 26, delay: staggerDelay },
+              scale: { type: 'spring', stiffness: 260, damping: 26, delay: staggerDelay },
+            }}
+            style={{
+              transformOrigin: 'left center',
+              transformStyle: 'preserve-3d',
+              backfaceVisibility: 'hidden',
+              zIndex,
+              pointerEvents: isActive ? 'auto' : 'none',
+            }}
+            className={cn(
+              'absolute inset-0 overflow-hidden rounded-2xl border p-4 backdrop-blur-xl transition-colors duration-300',
+              isActive
+                ? 'border-primary/50 bg-card/95 shadow-[0_22px_48px_-18px_rgba(255,113,51,0.36),inset_0_1px_0_rgba(255,255,255,0.16)]'
+                : 'border-border/75 bg-card/80 shadow-md',
+            )}
+          >
+            {/* Left book binding spine + soft hinge crease */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 left-0 w-5 bg-gradient-to-r from-primary/25 via-black/20 to-transparent"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 left-0 w-[2px] bg-gradient-to-b from-primary/35 via-primary/85 to-primary/35"
+            />
+
+            {/* Dynamic cast shadow sweeping off the page as it becomes active */}
+            <motion.div
+              aria-hidden="true"
+              initial={false}
+              animate={{
+                opacity: isActive ? 0 : 0.45,
+                x: isActive ? '-100%' : '0%',
+              }}
+              transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/60 via-black/25 to-transparent"
+            />
+
+            {/* Specular page-bend highlight gliding across while turning */}
+            <motion.div
+              aria-hidden="true"
+              initial={false}
+              animate={{
+                opacity: isJustTurnedAway || isTurningBack ? 0.9 : isActive && hovered ? 0.55 : 0,
+              }}
+              transition={{ duration: 0.3 }}
+              className="pointer-events-none absolute inset-y-0 right-0 w-20 bg-gradient-to-l from-white/[0.14] via-primary/[0.08] to-transparent"
+            />
+
+            {/* Tactile bottom-right curled page-corner hint on hover */}
+            <div
+              aria-hidden="true"
+              className={cn(
+                'pointer-events-none absolute right-0 bottom-0 h-7 w-7 bg-gradient-to-tl from-primary/35 via-white/15 to-transparent transition-all duration-300 [clip-path:polygon(100%_0,100%_100%,0_100%)]',
+                isActive && hovered ? 'scale-100 opacity-100' : 'scale-75 opacity-0',
+              )}
+            />
+
+            {/* Subtle page number watermark */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute right-3.5 bottom-2 font-mono text-[9px] tracking-widest text-muted-foreground/50"
+            >
+              0{i + 1}
+            </span>
+
+            <div className="relative z-10 h-full pl-2.5">{card.content}</div>
+          </motion.div>
+        );
+      })}
     </div>
   );
 }
