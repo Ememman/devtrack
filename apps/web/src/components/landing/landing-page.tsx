@@ -51,11 +51,12 @@ import { TypewriterHeading } from './typewriter-heading';
 const LANDING_LIKED_KEY = 'devtrack_landing_liked';
 
 const ECOSYSTEM_BADGES = [
-  'GitHub GraphQL',
-  'MongoDB Atlas',
-  'Electron Companion',
-  'Chrome / Edge MV3',
-  'AES-256-GCM Keyring',
+  { label: 'GitHub GraphQL', icon: Github, activeColor: 'text-foreground' },
+  { label: 'MongoDB Atlas', icon: Layers, activeColor: 'text-emerald-400' },
+  { label: 'Electron 45 Companion', icon: Terminal, activeColor: 'text-sky-400' },
+  { label: 'Chrome / Edge MV3', icon: Rocket, activeColor: 'text-primary' },
+  { label: 'AES-256-GCM Keyring', icon: Lock, activeColor: 'text-amber-400' },
+  { label: 'WebAuthn Passkeys', icon: ShieldCheck, activeColor: 'text-violet-400' },
 ];
 
 const FLIP_CARDS = [
@@ -93,6 +94,8 @@ export function LandingPage() {
   const [confettiTrigger, setConfettiTrigger] = useState(0);
   const [liked, setLiked] = useState(false);
   const [selectedTech, setSelectedTech] = useState<string | null>(null);
+  const [selectedEcosystem, setSelectedEcosystem] = useState<string | null>(null);
+  const [activeArchLayer, setActiveArchLayer] = useState(0);
 
   // Quietly wake hosted Render API while visitor explores the landing page.
   useEffect(() => {
@@ -494,23 +497,34 @@ export function LandingPage() {
       {/* SECTION 5 — Native Smooth Sticky-Scroll Pillars Showcase */}
       <StickyPillarsShowcase />
 
-      {/* SECTION 6 — Enhanced Architecture Highlight Card (No Hardcoded Heart Count) */}
+      {/* SECTION 6 — Enhanced Glassmorphic Architecture & Security Showcase */}
       <section
         id="ecosystem"
         className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24"
       >
-        <ScrollReveal className="relative mx-auto max-w-lg overflow-hidden rounded-3xl border border-primary/25 bg-gradient-to-b from-card via-card to-primary/[0.06] p-5 shadow-2xl sm:p-7">
+        <ScrollReveal className="group/arch relative mx-auto max-w-4xl overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-card/90 via-card/80 to-primary/[0.08] p-5 shadow-[0_28px_70px_-24px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-2xl transition-colors duration-300 hover:border-primary/45 sm:p-8">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -top-20 right-0 h-44 w-44 rounded-full bg-primary/15 blur-3xl"
+            className="pointer-events-none absolute -top-24 -right-12 h-56 w-56 rounded-full bg-primary/20 blur-3xl transition-opacity duration-500 group-hover/arch:opacity-100"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-24 -left-12 h-52 w-52 rounded-full bg-sky-500/10 blur-3xl"
           />
 
-          <div className="relative flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-primary shadow-[0_0_8px_rgba(255,113,51,0.8)]" />
+          {/* Top Bar */}
+          <div className="relative flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-4">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="relative flex h-2.5 w-2.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
+                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-primary shadow-[0_0_10px_rgba(255,113,51,0.9)]" />
+              </span>
               <p className="font-mono text-[11px] font-bold tracking-[0.2em] text-primary uppercase">
                 SECURITY &amp; OWNERSHIP
               </p>
+              <span className="hidden rounded-full border border-border/80 bg-elevated/70 px-2.5 py-0.5 font-mono text-[10px] text-muted-foreground sm:inline-flex">
+                LOCAL-FIRST · OPEN ARCHITECTURE
+              </span>
             </div>
             {/* Honest toggleable heart button — no hardcoded count */}
             <CraftLikeButton
@@ -520,104 +534,204 @@ export function LandingPage() {
             />
           </div>
 
-          <p className="relative mt-4 font-mono text-xs leading-relaxed text-foreground/90 sm:text-[13px]">
-            &ldquo;DevTrack unites GitHub GraphQL velocity, local-first desktop focus tracking, and story-grade Monthly &amp; Yearly Wrapped in one verifiable, privacy-respecting developer suite.&rdquo;
-          </p>
+          {/* Two-column Architecture Body */}
+          <div className="relative mt-6 grid grid-cols-1 items-center gap-8 md:grid-cols-12">
+            {/* Left Column: Editorial Narrative + Verifiable Guarantees */}
+            <div className="space-y-5 md:col-span-5">
+              <p className="font-mono text-xs leading-relaxed text-foreground/90 sm:text-[13px]">
+                &ldquo;DevTrack unites GitHub GraphQL velocity, local-first desktop focus tracking, and story-grade Monthly &amp; Yearly Wrapped in one verifiable, privacy-respecting developer suite.&rdquo;
+              </p>
 
-          {/* Interactive CardStackHover */}
-          <div className="relative mt-6 sm:mt-7">
-            <CardStackHover
-              className="h-36 sm:h-32"
-              cards={[
-                {
-                  id: 'stack-1',
-                  content: (
-                    <div className="flex h-full items-center justify-between px-1">
-                      <div className="flex items-center gap-3.5">
-                        <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-primary/30 bg-primary/15 text-primary">
-                          <Terminal className="h-5 w-5" />
-                        </div>
-                        <div>
-                          <p className="text-xs font-semibold text-foreground sm:text-sm">
-                            Local-First Monorepo
-                          </p>
-                          <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
-                            Next.js · NestJS · Electron · MV3
-                          </p>
-                        </div>
-                      </div>
-                      <GitPullRequest className="h-4 w-4 text-primary" />
-                    </div>
-                  ),
-                },
-                {
-                  id: 'stack-2',
-                  content: (
-                    <div className="flex h-full items-center justify-between px-1">
-                      <div className="flex items-center gap-3.5">
-                        <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-sky-400/30 bg-sky-500/15 text-sky-400">
-                          <Lock className="h-5 w-5" />
-                        </div>
-                        <div>
-                          <p className="text-xs font-semibold text-foreground sm:text-sm">
-                            AES-256-GCM + TOTP 2FA
-                          </p>
-                          <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
-                            Rotating HttpOnly Refresh Cookies
-                          </p>
-                        </div>
-                      </div>
-                      <ShieldCheck className="h-4 w-4 text-sky-400" />
-                    </div>
-                  ),
-                },
-                {
-                  id: 'stack-3',
-                  content: (
-                    <div className="flex h-full items-center justify-between px-1">
-                      <div className="flex items-center gap-3.5">
-                        <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-emerald-400/30 bg-emerald-500/15 text-emerald-400">
-                          <Flame className="h-5 w-5" />
-                        </div>
-                        <div>
-                          <p className="text-xs font-semibold text-foreground sm:text-sm">
-                            Monthly &amp; Yearly Wrapped
-                          </p>
-                          <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
-                            1080×1920 PNG · Masked Share Links
-                          </p>
-                        </div>
-                      </div>
-                      <Rocket className="h-4 w-4 text-emerald-400" />
-                    </div>
-                  ),
-                },
-              ]}
-            />
-          </div>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  'Zero Source Code Stored',
+                  'Step-Up Auth & Passkeys',
+                  'Full JSON/CSV Export',
+                ].map((pill) => (
+                  <span
+                    key={pill}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-border/80 bg-elevated/60 px-2.5 py-1 font-mono text-[10px] font-medium text-muted-foreground"
+                  >
+                    <ShieldCheck className="h-3 w-3 text-primary" />
+                    {pill}
+                  </span>
+                ))}
+              </div>
 
-          <div className="relative mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-4">
-            <AvatarGroupHover items={showcaseAvatars} />
-            <span className="font-mono text-[10px] tracking-wide text-muted-foreground">
-              Hover stack to inspect layers
-            </span>
+              <div className="flex items-center gap-3 pt-1">
+                <AvatarGroupHover items={showcaseAvatars} />
+                <span className="font-mono text-[10px] leading-snug text-muted-foreground">
+                  Built for solo builders &amp; privacy-first engineers
+                </span>
+              </div>
+            </div>
+
+            {/* Right Column: Interactive Layer Switcher + Glassmorphic Deck */}
+            <div className="space-y-4 md:col-span-7">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1 rounded-xl border border-border/80 bg-elevated/50 p-1">
+                  {[
+                    { idx: 0, label: '01 Stack' },
+                    { idx: 1, label: '02 Security' },
+                    { idx: 2, label: '03 Wrapped' },
+                  ].map((tab) => {
+                    const active = activeArchLayer === tab.idx;
+                    return (
+                      <button
+                        key={tab.idx}
+                        type="button"
+                        onClick={() => setActiveArchLayer(tab.idx)}
+                        className={cn(
+                          'cursor-pointer rounded-lg px-2.5 py-1 font-mono text-[10px] font-semibold transition-all',
+                          active
+                            ? 'bg-primary text-primary-foreground shadow-sm shadow-primary/35'
+                            : 'text-muted-foreground hover:text-foreground',
+                        )}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <span className="font-mono text-[10px] tracking-wide text-muted-foreground">
+                  Click page to turn · 0{activeArchLayer + 1} / 03
+                </span>
+              </div>
+
+              <div className="pb-6">
+                <CardStackHover
+                  className="h-36 sm:h-32"
+                  activeIndex={activeArchLayer}
+                  onSelect={setActiveArchLayer}
+                  cards={[
+                    {
+                      id: 'stack-1',
+                      content: (
+                        <div className="flex h-full items-center justify-between gap-3">
+                          <div className="flex items-center gap-3.5">
+                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-primary/35 bg-primary/15 text-primary shadow-[0_0_20px_-6px_rgba(255,113,51,0.55)]">
+                              <Terminal className="h-5 w-5" />
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold text-foreground sm:text-sm">
+                                Local-First Monorepo
+                              </p>
+                              <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                                Next.js 16 · NestJS 11 · Electron 45 · MV3
+                              </p>
+                            </div>
+                          </div>
+                          <GitPullRequest className="h-4 w-4 shrink-0 text-primary" />
+                        </div>
+                      ),
+                    },
+                    {
+                      id: 'stack-2',
+                      content: (
+                        <div className="flex h-full items-center justify-between gap-3">
+                          <div className="flex items-center gap-3.5">
+                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-sky-400/35 bg-sky-500/15 text-sky-400 shadow-[0_0_20px_-6px_rgba(56,189,248,0.5)]">
+                              <Lock className="h-5 w-5" />
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold text-foreground sm:text-sm">
+                                AES-256-GCM + Passkeys &amp; 2FA
+                              </p>
+                              <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                                Rotating HttpOnly Cookies · Versioned Keyring
+                              </p>
+                            </div>
+                          </div>
+                          <ShieldCheck className="h-4 w-4 shrink-0 text-sky-400" />
+                        </div>
+                      ),
+                    },
+                    {
+                      id: 'stack-3',
+                      content: (
+                        <div className="flex h-full items-center justify-between gap-3">
+                          <div className="flex items-center gap-3.5">
+                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-emerald-400/35 bg-emerald-500/15 text-emerald-400 shadow-[0_0_20px_-6px_rgba(52,211,153,0.5)]">
+                              <Flame className="h-5 w-5" />
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold text-foreground sm:text-sm">
+                                Weekly, Monthly &amp; Yearly Wrapped
+                              </p>
+                              <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                                1080×1920 PNG · Masked Expiring Share Links
+                              </p>
+                            </div>
+                          </div>
+                          <Rocket className="h-4 w-4 shrink-0 text-emerald-400" />
+                        </div>
+                      ),
+                    },
+                  ]}
+                />
+              </div>
+            </div>
           </div>
         </ScrollReveal>
 
         <ScrollReveal delay={0.08}>
-          <p className="mt-12 text-center font-mono text-xs text-muted-foreground sm:mt-14">
+          <p className="mt-10 text-center font-mono text-xs text-muted-foreground sm:mt-12">
             Built on a modern, verifiable full-stack architecture
           </p>
 
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 sm:gap-x-10 sm:gap-y-4">
-            {ECOSYSTEM_BADGES.map((badge) => (
-              <span
-                key={badge}
-                className="font-mono text-xs font-bold tracking-tight text-muted-foreground/80 transition-colors hover:text-foreground sm:text-sm"
-              >
-                {badge}
-              </span>
-            ))}
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 sm:gap-x-9 sm:gap-y-4">
+            {ECOSYSTEM_BADGES.map(({ label, icon: BadgeIcon, activeColor }) => {
+              const isSelected = selectedEcosystem === label;
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  data-no-btn-hover
+                  aria-pressed={isSelected}
+                  onClick={() =>
+                    setSelectedEcosystem((prev) => (prev === label ? null : label))
+                  }
+                  className={cn(
+                    'group inline-flex cursor-pointer items-center gap-2 font-mono text-xs font-bold tracking-tight transition-all duration-200 sm:text-sm',
+                    isSelected
+                      ? activeColor
+                      : 'text-muted-foreground/75 hover:text-foreground',
+                  )}
+                >
+                  <BadgeIcon
+                    className={cn(
+                      'h-3.5 w-3.5 transition-all duration-200',
+                      isSelected
+                        ? cn(activeColor, 'scale-110 opacity-100')
+                        : cn(
+                            'text-muted-foreground/65 opacity-75 grayscale group-hover:scale-110 group-hover:opacity-100 group-hover:grayscale-0',
+                            activeColor === 'text-emerald-400' && 'group-hover:text-emerald-400',
+                            activeColor === 'text-sky-400' && 'group-hover:text-sky-400',
+                            activeColor === 'text-primary' && 'group-hover:text-primary',
+                            activeColor === 'text-amber-400' && 'group-hover:text-amber-400',
+                            activeColor === 'text-violet-400' && 'group-hover:text-violet-400',
+                            activeColor === 'text-foreground' && 'group-hover:text-foreground',
+                          ),
+                    )}
+                  />
+                  <span
+                    className={cn(
+                      'transition-colors duration-200',
+                      !isSelected &&
+                        cn(
+                          activeColor === 'text-emerald-400' && 'group-hover:text-emerald-400',
+                          activeColor === 'text-sky-400' && 'group-hover:text-sky-400',
+                          activeColor === 'text-primary' && 'group-hover:text-primary',
+                          activeColor === 'text-amber-400' && 'group-hover:text-amber-400',
+                          activeColor === 'text-violet-400' && 'group-hover:text-violet-400',
+                        ),
+                    )}
+                  >
+                    {label}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </ScrollReveal>
       </section>

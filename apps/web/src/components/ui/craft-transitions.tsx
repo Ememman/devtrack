@@ -356,33 +356,148 @@ export function AvatarGroupHover({
 export function CardStackHover({
   cards,
   className,
+  activeIndex,
+  onSelect,
 }: {
   cards: Array<{ id: string; content: ReactNode }>;
   className?: string;
+  activeIndex?: number;
+  onSelect?: (nextIndex: number) => void;
 }) {
   const [hovered, setHovered] = useState(false);
+  const [internalIdx, setInternalIdx] = useState(0);
+  const [direction, setDirection] = useState<1 | -1>(1);
+  const visible = cards.slice(0, 3);
+  const currentIdx =
+    activeIndex !== undefined ? activeIndex % visible.length : internalIdx % visible.length;
+  const prevIdxRef = useRef(currentIdx);
+
+  useEffect(() => {
+    if (prevIdxRef.current !== currentIdx) {
+      const forward =
+        currentIdx > prevIdxRef.current ||
+        (prevIdxRef.current === visible.length - 1 && currentIdx === 0);
+      setDirection(forward ? 1 : -1);
+      prevIdxRef.current = currentIdx;
+    }
+  }, [currentIdx, visible.length]);
+
+  const handleCycle = () => {
+    const next = (currentIdx + 1) % visible.length;
+    setDirection(1);
+    if (onSelect) {
+      onSelect(next);
+    } else {
+      setInternalIdx(next);
+    }
+  };
+
+  const activeCard = visible[currentIdx];
+  const nextCard = visible[(currentIdx + 1) % visible.length];
 
   return (
     <div
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className={cn('relative h-28 w-full', className)}
+      onClick={handleCycle}
+      role="button"
+      tabIndex={0}
+      aria-label="Turn notebook page to next architecture layer"
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handleCycle();
+        }
+      }}
+      data-no-btn-hover
+      style={{ perspective: 1400 }}
+      className={cn(
+        'relative h-32 w-full cursor-pointer select-none focus-visible:outline-none',
+        className,
+      )}
     >
-      {cards.slice(0, 3).map((card, i) => (
-        <motion.div
-          key={card.id}
-          animate={{
-            y: hovered ? -i * 12 : i * 6,
-            scale: hovered ? 1 - i * 0.02 : 1 - i * 0.05,
-            rotate: hovered ? (i - 1) * 2.2 : 0,
-          }}
-          transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-          style={{ zIndex: 10 - i }}
-          className="absolute inset-0 rounded-xl border border-border bg-card p-3 shadow-md"
-        >
-          {card.content}
-        </motion.div>
-      ))}
+      {/* Underlying stacked notebook sheets (depth edges on bottom-right) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 translate-x-2 translate-y-2 rounded-2xl border border-border/50 bg-card/45 shadow-sm"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 translate-x-1 translate-y-1 rounded-2xl border border-border/75 bg-card/75 p-4 opacity-80 shadow-md"
+      >
+        <div className="h-full opacity-35">{nextCard?.content}</div>
+      </div>
+
+      {/* Active turning notebook page hinged along the left spine */}
+      <AnimatePresence mode="popLayout" initial={false} custom={direction}>
+        {activeCard ? (
+          <motion.div
+            key={activeCard.id}
+            custom={direction}
+            variants={{
+              enter: (dir: 1 | -1) =>
+                dir > 0
+                  ? { rotateY: 14, opacity: 0.72, scale: 0.985 }
+                  : { rotateY: -108, opacity: 0.35, scale: 0.98 },
+              center: {
+                rotateY: hovered ? -7 : 0,
+                opacity: 1,
+                scale: 1,
+              },
+              exit: (dir: 1 | -1) =>
+                dir > 0
+                  ? {
+                      rotateY: -115,
+                      opacity: 0,
+                      scale: 0.98,
+                      transition: { duration: 0.5, ease: [0.4, 0, 0.2, 1] },
+                    }
+                  : {
+                      rotateY: 18,
+                      opacity: 0,
+                      scale: 0.97,
+                      transition: { duration: 0.36, ease: [0.22, 1, 0.36, 1] },
+                    },
+            }}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={{ type: 'spring', stiffness: 230, damping: 24, mass: 0.85 }}
+            style={{
+              transformOrigin: 'left center',
+              transformStyle: 'preserve-3d',
+              backfaceVisibility: 'hidden',
+              zIndex: 20,
+            }}
+            className="absolute inset-0 overflow-hidden rounded-2xl border border-primary/45 bg-card/95 p-4 shadow-[0_18px_42px_-16px_rgba(255,113,51,0.34),inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-xl"
+          >
+            {/* Left notebook binding spine accent + subtle fold shadow */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 left-0 w-3 bg-gradient-to-r from-primary/25 via-primary/5 to-transparent"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-3 left-1.5 flex flex-col justify-between opacity-55"
+            >
+              <span className="h-1 w-1 rounded-full bg-primary/70" />
+              <span className="h-1 w-1 rounded-full bg-primary/70" />
+              <span className="h-1 w-1 rounded-full bg-primary/70" />
+            </div>
+
+            {/* Subtle right-edge page-curl sheen on hover */}
+            <div
+              aria-hidden="true"
+              className={cn(
+                'pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-white/[0.08] to-transparent transition-opacity duration-300',
+                hovered ? 'opacity-100' : 'opacity-0',
+              )}
+            />
+
+            <div className="relative z-10 h-full pl-2">{activeCard.content}</div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }
