@@ -24,7 +24,7 @@ import {
   TargetDart,
   Xmark,
 } from '@gravity-ui/icons';
-import { Calendar, ClipboardList, Code2, Flame, Inbox, Wrench } from 'lucide-react';
+import { Calendar, ClipboardList, Code2, Flame, Inbox, Rocket, Wrench } from 'lucide-react';
 import { useGitHubSync } from '@/hooks/use-github-sync';
 import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
@@ -48,6 +48,7 @@ const ICON_MAP: Record<string, IconComponent> = {
   Gauge: ChartColumn,
   FolderGit2: FolderCode,
   Inbox,
+  Rocket,
   GitCommitHorizontal: CodeCommitHorizontal,
   GitPullRequest: CodePullRequest,
   CircleDot: Bug,

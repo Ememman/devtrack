@@ -374,6 +374,7 @@ export class SettingsController {
     const auditModel = this.connection.models['AuditLog'];
     const shareLinkModel = this.connection.models['WrappedShareLink'];
     const ideTelemetryModel = this.connection.models['IdeTelemetrySegment'];
+    const ciEventModel = this.connection.models['CiDeploymentEvent'];
 
     const SEGMENTS_EXPORT_LIMIT = 5000;
     const AUDIT_EXPORT_LIMIT = 500;
@@ -394,6 +395,7 @@ export class SettingsController {
       totalAuditLogs,
       wrappedShareLinks,
       ideTelemetrySegments,
+      ciDeploymentEvents,
     ] = await Promise.all([
       this.userModel.findById(userObjId).lean().exec(),
       this.prefModel.findOne({ userId: userObjId }).lean().exec(),
@@ -427,6 +429,9 @@ export class SettingsController {
         : Promise.resolve([]),
       ideTelemetryModel
         ? ideTelemetryModel.find({ userId: userObjId }).sort({ startedAt: -1 }).limit(5000).lean().exec()
+        : Promise.resolve([]),
+      ciEventModel
+        ? ciEventModel.find({ userId: userObjId }).sort({ occurredAt: -1 }).limit(5000).lean().exec()
         : Promise.resolve([]),
     ]);
 
@@ -480,6 +485,7 @@ export class SettingsController {
       auditLogs,
       wrappedShareLinks,
       ideTelemetrySegments,
+      ciDeploymentEvents,
     };
   }
 

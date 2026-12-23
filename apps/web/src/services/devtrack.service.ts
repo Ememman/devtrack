@@ -3,6 +3,7 @@ import type {
   ActivityClassification,
   ActivityEventRecord,
   AttentionInboxResponse,
+  CiDeploymentMetricsResponse,
   CommitRecord,
   DailyScheduleWindow,
   FocusSessionRecord,
@@ -666,6 +667,8 @@ export const devtrackService = {
     apiRequest<IdeTelemetrySummary>(`/ide-telemetry/summary?days=${days}`),
   getAttentionInbox: (staleDays = 5) =>
     apiRequest<AttentionInboxResponse>(`/github/attention-inbox?staleDays=${staleDays}`),
+  getCiMetrics: (days = 30) =>
+    apiRequest<CiDeploymentMetricsResponse>(`/github/ci-metrics?days=${days}`),
   getWeeklyRecap: (weekOffset = 0) =>
     apiRequest<WeeklyRecapRecord>(`/wrapped/weekly?weekOffset=${weekOffset}`),
 };

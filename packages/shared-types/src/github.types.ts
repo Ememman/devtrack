@@ -126,3 +126,45 @@ export interface AttentionInboxResponse {
   };
   items: AttentionInboxItem[];
 }
+
+export type CiDeploymentStatus = 'success' | 'failure' | 'cancelled' | 'in_progress';
+
+export interface CiDeploymentEventRecord {
+  id: string;
+  kind: 'ci_run' | 'deployment';
+  repositoryName: string;
+  name: string;
+  branch?: string | null;
+  environment?: string | null;
+  status: CiDeploymentStatus;
+  durationSeconds?: number | null;
+  url: string;
+  occurredAt: string;
+}
+
+export interface CiRepoBreakdown {
+  repositoryName: string;
+  ciRuns: number;
+  passRatePercent: number | null;
+  deployments: number;
+}
+
+export interface CiDeploymentMetricsResponse {
+  days: number;
+  ci: {
+    totalRuns: number;
+    passedRuns: number;
+    failedRuns: number;
+    passRatePercent: number | null;
+    medianDurationSeconds: number | null;
+  };
+  deployments: {
+    totalDeployments: number;
+    deploymentsPerWeek: number;
+    failedDeployments: number;
+    changeFailureRatePercent: number | null;
+    mttrHours: number | null;
+  };
+  byRepository: CiRepoBreakdown[];
+  recentEvents: CiDeploymentEventRecord[];
+}

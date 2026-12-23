@@ -34,6 +34,7 @@ export const NAVIGATION_GROUPS: NavGroup[] = [
     icon: 'LogoGithub',
     items: [
       { label: 'Attention Inbox', labelKey: 'nav.items.inbox', href: '/inbox', icon: 'Inbox', phase: 7, available: true },
+      { label: 'CI & Deployments', labelKey: 'nav.items.ciMetrics', href: '/ci-metrics', icon: 'Rocket', phase: 7, available: true },
       { label: 'Repositories', labelKey: 'nav.items.repositories', href: '/repositories', icon: 'FolderGit2', phase: 3, available: true },
       { label: 'Commits', labelKey: 'nav.items.commits', href: '/commits', icon: 'GitCommitHorizontal', phase: 3, available: true },
       { label: 'Pull Requests', labelKey: 'nav.items.pullRequests', href: '/pull-requests', icon: 'GitPullRequest', phase: 3, available: true },
