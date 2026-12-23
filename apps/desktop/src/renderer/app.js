@@ -75,6 +75,13 @@ document.getElementById('saveExtBtn')?.addEventListener('click', async () => {
   }
 });
 
+document.getElementById('resetExtBtn')?.addEventListener('click', async () => {
+  await window.devtrackDesktop.resetAllowedExtensionIds();
+  document.getElementById('extIds').value = '';
+  document.getElementById('bridgeFeedback').textContent =
+    'Pinned extension cleared. The next authenticated extension will auto-pin.';
+});
+
 void refresh();
 void loadBridge();
 setInterval(() => void refresh(), 3000);

@@ -10,4 +10,6 @@ contextBridge.exposeInMainWorld('devtrackDesktop', {
   rotateBridgeSecret: () => ipcRenderer.invoke('bridge:rotate-secret'),
   setAllowedExtensionIds: (ids: string[]) =>
     ipcRenderer.invoke('bridge:set-extension-ids', ids),
+  resetAllowedExtensionIds: () =>
+    ipcRenderer.invoke('bridge:reset-extension-ids'),
 });

@@ -477,7 +477,7 @@ export class DesktopTrackingService {
       }
     }
 
-    const [rules, pref] = await Promise.all([
+    const [rules, pref, projects, repos] = await Promise.all([
       this.ensureDefaultRules(userId),
       this.prefModel
         ? this.prefModel
@@ -490,7 +490,37 @@ export class DesktopTrackingService {
             .lean()
             .exec()
         : Promise.resolve(null),
+      this.projectModel && typeof this.projectModel.find === 'function'
+        ? this.projectModel.find({ userId: userObjId }).lean().exec()
+        : Promise.resolve([]),
+      this.repoModel && typeof this.repoModel.find === 'function'
+        ? this.repoModel.find({ userId: userObjId }).lean().exec()
+        : Promise.resolve([]),
     ]);
+
+    const repoNameById = new Map<string, string>();
+    for (const r of repos) {
+      if (r?._id && r?.name) {
+        repoNameById.set(r._id.toString(), String(r.name).toLowerCase());
+      }
+    }
+
+    const projectMatchers = projects.map((p) => {
+      const keywords = new Set<string>();
+      if (p.workspaceName?.trim()) keywords.add(p.workspaceName.trim().toLowerCase());
+      for (const rid of p.repositoryIds ?? []) {
+        const rname = repoNameById.get(rid);
+        if (rname) keywords.add(rname);
+      }
+      const domains = new Set<string>(
+        (p.domains ?? []).map((d) => d.trim().toLowerCase()).filter(Boolean),
+      );
+      return {
+        projectId: p._id.toString(),
+        keywords: Array.from(keywords),
+        domains,
+      };
+    });
 
     const normalizedRules = rules.map((r) => ({
       _id: r._id,
@@ -513,6 +543,20 @@ export class DesktopTrackingService {
       if (seg.source === 'desktop' && blockDesktop) continue;
       if (seg.source === 'browser' && blockBrowser) continue;
 
+      const ws = (seg.workspaceName ?? '').toLowerCase();
+      const title = (seg.windowTitle ?? '').toLowerCase();
+      const dom = (seg.domain ?? '').toLowerCase();
+      const matchedProject = projectMatchers.find((m) => {
+        if (dom && m.domains.has(dom)) return true;
+        return m.keywords.some((kw) => kw.length >= 2 && (ws.includes(kw) || title.includes(kw)));
+      });
+      const rawSegProjectId = (seg as unknown as { projectId?: unknown }).projectId;
+      const explicitProjectId =
+        typeof rawSegProjectId === 'string' && Types.ObjectId.isValid(rawSegProjectId)
+          ? rawSegProjectId
+          : null;
+      const resolvedProjectId = explicitProjectId ?? matchedProject?.projectId ?? null;
+
       const explained = classifyWithExplanation(
         {
           appName: seg.appName,
@@ -520,6 +564,7 @@ export class DesktopTrackingService {
           domain: seg.domain,
           isIdle: seg.isIdle,
           isBackgroundAudio: seg.isBackgroundAudio,
+          projectId: resolvedProjectId,
         },
         normalizedRules,
       );
@@ -548,6 +593,7 @@ export class DesktopTrackingService {
           $setOnInsert: {
             userId: userObjId,
             deviceId: deviceId ? new Types.ObjectId(deviceId) : undefined,
+            projectId: resolvedProjectId ? new Types.ObjectId(resolvedProjectId) : null,
             segmentId: seg.segmentId,
             source: seg.source,
             appName: privacy.appName,
