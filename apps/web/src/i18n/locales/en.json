@@ -260,6 +260,17 @@
         "calibrationTitle": "Focus & Idle Calibration",
         "calibrationSubtitle": "Calibrate idle timeout detection",
         "saveCalibration": "Save Calibration"
+      },
+      "passkeys": {
+        "title": "Passkeys (WebAuthn)",
+        "subtitle": "Sign in passwordlessly with Windows Hello, Touch ID, or a FIDO2 security key alongside TOTP 2FA.",
+        "namePlaceholder": "Passkey label (e.g. Windows Hello Laptop)",
+        "addButton": "Add Passkey",
+        "registering": "Registering...",
+        "empty": "No passkeys registered yet.",
+        "registeredToast": "Passkey registered",
+        "removedToast": "Passkey removed",
+        "errorToast": "Passkey error"
       }
     },
     "privacy": {

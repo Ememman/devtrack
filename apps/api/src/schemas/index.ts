@@ -10,3 +10,4 @@ export * from './productivity.schemas';
 export * from './journey.schemas';
 export * from './wrapped.schemas';
 export * from './background-job.schema';
+export * from './passkey.schema';

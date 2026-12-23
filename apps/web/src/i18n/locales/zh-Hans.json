@@ -260,6 +260,17 @@
         "calibrationTitle": "专注与空闲校准",
         "calibrationSubtitle": "调整空闲超时检测阈值",
         "saveCalibration": "保存校准"
+      },
+      "passkeys": {
+        "title": "通行密钥 (WebAuthn)",
+        "subtitle": "配合 TOTP 双重验证，使用 Windows Hello、Touch ID 或 FIDO2 安全密钥无密码登录。",
+        "namePlaceholder": "密钥名称（如 Windows Hello 笔记本）",
+        "addButton": "添加通行密钥",
+        "registering": "注册中...",
+        "empty": "尚未注册任何通行密钥。",
+        "registeredToast": "通行密钥已注册",
+        "removedToast": "通行密钥已移除",
+        "errorToast": "通行密钥错误"
       }
     },
     "privacy": {
