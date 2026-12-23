@@ -266,7 +266,11 @@
       "kicker": "System",
       "title": "Privacy Center",
       "description": "Consent, retention compaction, exports & account control.",
-      "backLabel": "Back to Settings"
+      "backLabel": "Back to Settings",
+      "stepUpLabel": "Step-Up Verification",
+      "stepUpHint": "Required for data export and account deletion. Enter your current password or 6-digit 2FA code (OAuth-only accounts must have signed in within the last 15 minutes).",
+      "stepUpPasswordPlaceholder": "Current password (if applicable)",
+      "stepUpTotpPlaceholder": "6-digit 2FA code (if 2FA enabled)"
     },
     "privacyPolicy": {
       "title": "Privacy Policy",

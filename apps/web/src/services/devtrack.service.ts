@@ -27,6 +27,19 @@ export interface PaginatedResult<T> {
   totalPages: number;
 }
 
+export interface StepUpProof {
+  currentPassword?: string;
+  totpCode?: string;
+}
+
+function buildStepUpHeaders(proof?: StepUpProof): Record<string, string> | undefined {
+  if (!proof) return undefined;
+  const headers: Record<string, string> = {};
+  if (proof.currentPassword) headers['X-Step-Up-Password'] = proof.currentPassword;
+  if (proof.totpCode) headers['X-Step-Up-Totp'] = proof.totpCode;
+  return Object.keys(headers).length > 0 ? headers : undefined;
+}
+
 export const devtrackService = {
   // GitHub
   getGitHubProfile: () => apiRequest<GitHubAccountInfo>('/github/profile'),
@@ -477,7 +490,10 @@ export const devtrackService = {
       deletedSegments: number;
     }>(`/settings/retention/compact${suffix}`, { method: 'POST' });
   },
-  exportData: () => apiRequest<Record<string, unknown>>('/settings/export'),
+  exportData: (proof?: StepUpProof) =>
+    apiRequest<Record<string, unknown>>('/settings/export', {
+      headers: buildStepUpHeaders(proof),
+    }),
   listAuditLogs: (limit = 25) =>
     apiRequest<
       Array<{
@@ -489,10 +505,15 @@ export const devtrackService = {
         createdAt: string;
       }>
     >(`/audit?limit=${limit}`),
-  deleteAccount: () =>
+  deleteAccount: (proof?: StepUpProof) =>
     apiRequest<{ deleted: true; collectionsCleared: number }>('/settings/account', {
       method: 'DELETE',
-      body: { confirmation: 'DELETE' },
+      headers: buildStepUpHeaders(proof),
+      body: {
+        confirmation: 'DELETE',
+        ...(proof?.currentPassword ? { currentPassword: proof.currentPassword } : {}),
+        ...(proof?.totpCode ? { totpCode: proof.totpCode } : {}),
+      },
     }),
   getSetupHealth: () =>
     apiRequest<{
@@ -618,11 +639,23 @@ export const devtrackService = {
         createdAt: string;
       }>
     >('/settings/api-keys'),
-  createApiKey: (body: { name: string; scopes: string[] }) =>
+  createApiKey: (body: {
+    name: string;
+    scopes: string[];
+    currentPassword?: string;
+    totpCode?: string;
+  }) =>
     apiRequest<{
       key: { id: string; name: string; prefix: string; scopes: string[]; createdAt: string };
       secret: string;
-    }>('/settings/api-keys', { method: 'POST', body }),
-  revokeApiKey: (id: string) =>
-    apiRequest<{ revoked: true }>(`/settings/api-keys/${id}`, { method: 'DELETE' }),
+    }>('/settings/api-keys', {
+      method: 'POST',
+      headers: buildStepUpHeaders(body),
+      body,
+    }),
+  revokeApiKey: (id: string, proof?: StepUpProof) =>
+    apiRequest<{ revoked: true }>(`/settings/api-keys/${id}`, {
+      method: 'DELETE',
+      headers: buildStepUpHeaders(proof),
+    }),
 };

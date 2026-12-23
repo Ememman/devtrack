@@ -45,9 +45,17 @@ export class HealthController {
   @Public()
   @Get('metrics')
   async metrics(@Headers('x-metrics-secret') providedSecret?: string) {
+    const isProduction = process.env.NODE_ENV === 'production';
     const expectedSecret =
       process.env.METRICS_SECRET?.trim() ||
-      (process.env.NODE_ENV === 'production' ? process.env.CRON_SYNC_SECRET?.trim() : '');
+      (isProduction ? process.env.CRON_SYNC_SECRET?.trim() : '');
+
+    if (isProduction && !expectedSecret) {
+      throw new UnauthorizedException(
+        'Metrics endpoint is disabled in production until METRICS_SECRET is configured',
+      );
+    }
+
     if (expectedSecret) {
       if (!providedSecret) {
         throw new UnauthorizedException('Missing X-Metrics-Secret header');

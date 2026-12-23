@@ -24,10 +24,10 @@ Status values: `done` | `not reproduced` | `blocked` | `deferred` | `pending`
 ---
 
 ## PHASE 1 — Security and Data Safety
-- [ ] **SEC-01**: Step-up re-auth for account deletion, API keys, and export (OAuth-only support, no credentials in URLs) — `pending`
-- [ ] **SEC-03**: `/api/v1/health/metrics` fails closed in production when secrets are unset — `pending`
-- [ ] **DATA-01**: `TrackedApplication` unique index migration + live index check & backup instructions (do not run on prod) — `pending`
-- [ ] **PRIV-02**: Require explicit tracking opt-in + impact analysis on existing users before changing behavior — `pending`
+- [x] **SEC-01**: Step-up re-auth for account deletion, API keys, and export via `X-Step-Up-Password`/`X-Step-Up-Totp` headers (URL query credentials rejected; OAuth-only accounts supported via 15-minute fresh-login window) — `done`
+- [x] **SEC-03**: `/api/v1/health/metrics` fails closed in production when `METRICS_SECRET` and `CRON_SYNC_SECRET` are unset — `done`
+- [x] **DATA-01**: `002-tracked-app-project-index.migration.ts` added with unit tests + live index inspection and backup instructions (not run on production) — `done`
+- [x] **PRIV-02**: `DesktopTrackingService.ingestBatch()` now requires explicit `trackingConsentAcceptedAt` + per-feature `optInDesktopTracking`/`optInBrowserExtension` (`true`); existing-user impact documented — `done`
 
 ---
 
