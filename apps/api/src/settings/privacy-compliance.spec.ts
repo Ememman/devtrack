@@ -261,6 +261,7 @@ describe('Privacy Compliance — Cascade Deletion, Export Completeness & CSV Saf
 
     const exported = (await controller.exportData(
       { userId: userAId.toString() } as any,
+      { headers: {}, query: {} } as any,
     )) as Record<string, unknown>;
 
     expect(exported.truncation).toEqual({
@@ -286,6 +287,7 @@ describe('Privacy Compliance — Cascade Deletion, Export Completeness & CSV Saf
     await controller.exportCsv(
       { userId: userAId.toString() } as any,
       'segments',
+      { headers: {}, query: {} } as any,
       res,
     );
 
