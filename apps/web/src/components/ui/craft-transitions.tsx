@@ -356,11 +356,27 @@ export function AvatarGroupHover({
 export function CardStackHover({
   cards,
   className,
+  activeIndex,
+  onSelect,
 }: {
   cards: Array<{ id: string; content: ReactNode }>;
   className?: string;
+  activeIndex?: number;
+  onSelect?: (nextIndex: number) => void;
 }) {
   const [hovered, setHovered] = useState(false);
+  const [internalIdx, setInternalIdx] = useState(0);
+  const visible = cards.slice(0, 3);
+  const currentIdx = activeIndex !== undefined ? activeIndex % visible.length : internalIdx % visible.length;
+
+  const handleCycle = () => {
+    const next = (currentIdx + 1) % visible.length;
+    if (onSelect) {
+      onSelect(next);
+    } else {
+      setInternalIdx(next);
+    }
+  };
 
   return (
     <div
