@@ -533,15 +533,19 @@ export class DesktopTrackingService {
       projectId: r.projectId ? r.projectId.toString() : null,
     }));
 
-    // Enforce explicit per-feature opt-out server-side when user has confirmed privacy preferences
-    const blockDesktop = Boolean(pref?.trackingConsentAcceptedAt && pref.optInDesktopTracking === false);
-    const blockBrowser = Boolean(pref?.trackingConsentAcceptedAt && pref.optInBrowserExtension === false);
+    // PRIV-02: Require explicit tracking consent and per-feature opt-in server-side
+    const desktopOptedIn = Boolean(
+      pref?.trackingConsentAcceptedAt && pref.optInDesktopTracking === true,
+    );
+    const browserOptedIn = Boolean(
+      pref?.trackingConsentAcceptedAt && pref.optInBrowserExtension === true,
+    );
 
     let inserted = 0;
     for (const seg of segments) {
       if (seg.durationSeconds <= 0) continue;
-      if (seg.source === 'desktop' && blockDesktop) continue;
-      if (seg.source === 'browser' && blockBrowser) continue;
+      if (seg.source === 'desktop' && !desktopOptedIn) continue;
+      if (seg.source === 'browser' && !browserOptedIn) continue;
 
       const ws = (seg.workspaceName ?? '').toLowerCase();
       const title = (seg.windowTitle ?? '').toLowerCase();
@@ -705,7 +709,7 @@ export class DesktopTrackingService {
     } = {},
   ) {
     const userObjId = new Types.ObjectId(userId);
-    const filter: Record<string, unknown> = { userId: userObjId };
+    const filter: Record<string, unknown> = { userId: userObjId, softDeletedAt: null };
 
     if (opts.date && /^\d{4}-\d{2}-\d{2}$/.test(opts.date)) {
       const pref = this.prefModel

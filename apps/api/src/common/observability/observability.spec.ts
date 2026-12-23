@@ -69,11 +69,18 @@ describe('Observability & Operational Safety', () => {
       }),
     };
 
+    const syncLock = {
+      acquireLease: vi.fn(async () => 'owner-test'),
+      renewLease: vi.fn(async () => true),
+      releaseLease: vi.fn(async () => undefined),
+    };
+
     const service = new DataLifecycleService(
       configService,
       segmentModel as never,
       rollupModel as never,
       prefModel as never,
+      syncLock as never,
     );
 
     const res = await service.compactUserSegments(

@@ -8,14 +8,16 @@ import {
   Patch,
   Post,
   Query,
+  Req,
   Res,
 } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { IsBoolean, IsIn, IsNumber, IsOptional, IsString, MaxLength } from 'class-validator';
 import { randomBytes } from 'crypto';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { Connection, Model, Types } from 'mongoose';
 import { AuditService } from '../audit/audit.service';
+import { AuthService } from '../auth/auth.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { CSRF_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE } from '../auth/csrf.util';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -144,7 +146,34 @@ export class SettingsController {
     private readonly appRuleModel: Model<TrackedApplicationDocument>,
     private readonly auditService: AuditService,
     private readonly dataLifecycleService: DataLifecycleService,
+    private readonly authService: AuthService,
   ) {}
+
+  private extractStepUpProof(
+    req?: Request,
+    body?: { currentPassword?: string; totpCode?: string },
+  ): { currentPassword?: string; totpCode?: string } {
+    const query = (req?.query ?? {}) as Record<string, unknown>;
+    if (
+      query.password !== undefined ||
+      query.currentPassword !== undefined ||
+      query.totpCode !== undefined ||
+      query.totp !== undefined
+    ) {
+      throw new BadRequestException(
+        'Step-up credentials must not be sent in URL query parameters; use X-Step-Up-Password or X-Step-Up-Totp headers',
+      );
+    }
+    const headers = (req?.headers ?? {}) as Record<string, string | string[] | undefined>;
+    const headerVal = (key: string): string | undefined => {
+      const raw = headers[key];
+      return Array.isArray(raw) ? raw[0] : raw;
+    };
+    return {
+      currentPassword: headerVal('x-step-up-password') ?? body?.currentPassword,
+      totpCode: headerVal('x-step-up-totp') ?? body?.totpCode,
+    };
+  }
 
   @Get('setup-health')
   async getSetupHealth(@CurrentUser() user: AuthenticatedUser) {
@@ -328,7 +357,11 @@ export class SettingsController {
   }
 
   @Get('export')
-  async exportData(@CurrentUser() user: AuthenticatedUser) {
+  async exportData(
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() req: Request,
+  ) {
+    await this.authService.verifyStepUp(user.userId, this.extractStepUpProof(req));
     const userObjId = new Types.ObjectId(user.userId);
     const rollupModel = this.connection.models['DailyProductivityRollup'];
     const auditModel = this.connection.models['AuditLog'];
@@ -441,8 +474,10 @@ export class SettingsController {
   async exportCsv(
     @CurrentUser() user: AuthenticatedUser,
     @Query('dataset') dataset: string = 'segments',
+    @Req() req: Request,
     @Res() res: Response,
   ) {
+    await this.authService.verifyStepUp(user.userId, this.extractStepUpProof(req));
     const userObjId = new Types.ObjectId(user.userId);
     let csv = '';
     const allowed = new Set(['segments', 'commits', 'journal', 'projects']);
@@ -568,8 +603,17 @@ export class SettingsController {
   @Post('api-keys')
   async createApiKey(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() body: { name?: string; scopes?: ApiKeyScope[]; expiresInDays?: number },
+    @Body()
+    body: {
+      name?: string;
+      scopes?: ApiKeyScope[];
+      expiresInDays?: number;
+      currentPassword?: string;
+      totpCode?: string;
+    },
+    @Req() req: Request,
   ) {
+    await this.authService.verifyStepUp(user.userId, this.extractStepUpProof(req, body));
     const name = (body?.name ?? '').trim();
     if (!name || name.length > 80) {
       throw new BadRequestException('API key name is required (max 80 chars)');
@@ -625,7 +669,9 @@ export class SettingsController {
   async revokeApiKey(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
+    @Req() req: Request,
   ) {
+    await this.authService.verifyStepUp(user.userId, this.extractStepUpProof(req));
     if (!Types.ObjectId.isValid(id)) {
       throw new BadRequestException('Invalid API key ID');
     }
@@ -645,12 +691,14 @@ export class SettingsController {
   @Delete('account')
   async deleteAccount(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() body: { confirmation?: string },
+    @Body() body: { confirmation?: string; currentPassword?: string; totpCode?: string },
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
     if (body?.confirmation !== 'DELETE') {
       throw new BadRequestException('Type DELETE to confirm permanent account deletion');
     }
+    await this.authService.verifyStepUp(user.userId, this.extractStepUpProof(req, body));
     const userObjId = new Types.ObjectId(user.userId);
 
     const userScopedModels = Object.values(this.connection.models).filter((model) =>
