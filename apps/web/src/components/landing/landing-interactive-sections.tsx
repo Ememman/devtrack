@@ -26,7 +26,14 @@ import {
   Zap,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from 'react';
 import {
   CraftCheckbox,
   DissolveClearInput,
@@ -403,7 +410,7 @@ export function StickyPillarsShowcase() {
 }
 
 /* ============================================================================
- * 2. CLICK-TO-FLIP CROSSHAIR CARD (FRONT = ICON ONLY, BACK = DETAILS)
+ * 2. CLICK-TO-REVEAL GLASSMORPHIC CROSSHAIR CARD (FRONT = ICON, BACK = DETAILS)
  * ========================================================================== */
 
 export function CrosshairFlipCard({
@@ -419,83 +426,129 @@ export function CrosshairFlipCard({
   tags: string[];
   delay?: number;
 }) {
-  const [hovered, setHovered] = useState(false);
-  const [pinned, setPinned] = useState(false);
-  const flipped = hovered || pinned;
+  const [flipped, setFlipped] = useState(false);
+  const [pointer, setPointer] = useState({ x: 50, y: 50, active: false });
+
+  const handlePointerMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType === 'touch') return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = Math.round(((e.clientX - rect.left) / rect.width) * 100);
+    const y = Math.round(((e.clientY - rect.top) / rect.height) * 100);
+    setPointer({ x, y, active: true });
+  };
+
+  const handlePointerLeave = () => {
+    setPointer((prev) => ({ ...prev, active: false }));
+  };
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 26, scale: 0.96 }}
       whileInView={{ opacity: 1, y: 0, scale: 1 }}
+      whileHover={{ y: -5 }}
       viewport={{ once: false, amount: 0.2 }}
       transition={{ duration: 0.48, delay, ease: [0.22, 1, 0.36, 1] }}
-      style={{ perspective: 1200 }}
-      className="h-[250px] w-full sm:h-[300px]"
+      style={{ perspective: 1300 }}
+      className="group relative h-[250px] w-full sm:h-[300px]"
     >
+      {/* Ambient ember glow behind the frosted glass card on hover */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -inset-1 rounded-2xl bg-gradient-to-br from-primary/25 via-amber-400/10 to-primary/20 opacity-0 blur-xl transition-opacity duration-500 group-hover:opacity-100"
+      />
+
       <motion.button
         type="button"
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => {
-          setHovered(false);
-          setPinned(false);
-        }}
-        onClick={() => setPinned((p) => !p)}
+        data-no-btn-hover
+        onClick={() => setFlipped((f) => !f)}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={handlePointerLeave}
         aria-pressed={flipped}
         aria-label={flipped ? `Hide ${title} details` : `Reveal ${title} details`}
         animate={{ rotateY: flipped ? 180 : 0 }}
-        transition={{ type: 'spring', stiffness: 220, damping: 24 }}
+        whileTap={{ scale: 0.985 }}
+        transition={{ type: 'spring', stiffness: 200, damping: 22, mass: 0.9 }}
         style={{ transformStyle: 'preserve-3d' }}
-        className="group relative h-full w-full cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+        className="relative h-full w-full cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
       >
-        {/* FRONT FACE — Icon Only + Architectural Crosshair Corners */}
+        {/* FRONT FACE — Icon Only + Glassmorphic Transformation on Hover */}
         <div
           style={{ backfaceVisibility: 'hidden' }}
-          className="absolute inset-0 flex flex-col items-center justify-center border border-border/80 bg-card/65 p-8 transition-colors group-hover:border-primary/55 group-hover:bg-card/90"
+          className="absolute inset-0 flex flex-col items-center justify-center border border-border/80 bg-card/70 p-8 transition-all duration-300 group-hover:border-primary/50 group-hover:bg-card/35 group-hover:shadow-[0_24px_54px_-18px_rgba(255,113,51,0.36),inset_0_1px_0_rgba(255,255,255,0.22)] group-hover:backdrop-blur-2xl"
         >
-          <span className="pointer-events-none absolute -top-2 -left-2 font-mono text-sm leading-none text-muted-foreground/70 transition-colors group-hover:text-primary">
+          {/* Frosted glass inner sheen & cursor-tracking specular reflection */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 overflow-hidden"
+          >
+            <div className="absolute inset-0 bg-gradient-to-br from-white/[0.14] via-white/[0.03] to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+            <div
+              className="absolute inset-0 transition-opacity duration-300"
+              style={{
+                opacity: pointer.active ? 1 : 0,
+                background: `radial-gradient(240px circle at ${pointer.x}% ${pointer.y}%, rgba(255,255,255,0.16), rgba(255,113,51,0.12) 42%, transparent 72%)`,
+              }}
+            />
+          </div>
+
+          <span className="pointer-events-none absolute -top-2 -left-2 z-10 font-mono text-sm leading-none text-muted-foreground/70 transition-colors duration-300 group-hover:text-primary">
             +
           </span>
-          <span className="pointer-events-none absolute -top-2 -right-2 font-mono text-sm leading-none text-muted-foreground/70 transition-colors group-hover:text-primary">
+          <span className="pointer-events-none absolute -top-2 -right-2 z-10 font-mono text-sm leading-none text-muted-foreground/70 transition-colors duration-300 group-hover:text-primary">
             +
           </span>
-          <span className="pointer-events-none absolute -bottom-2 -left-2 font-mono text-sm leading-none text-muted-foreground/70 transition-colors group-hover:text-primary">
+          <span className="pointer-events-none absolute -bottom-2 -left-2 z-10 font-mono text-sm leading-none text-muted-foreground/70 transition-colors duration-300 group-hover:text-primary">
             +
           </span>
-          <span className="pointer-events-none absolute -bottom-2 -right-2 font-mono text-sm leading-none text-muted-foreground/70 transition-colors group-hover:text-primary">
+          <span className="pointer-events-none absolute -bottom-2 -right-2 z-10 font-mono text-sm leading-none text-muted-foreground/70 transition-colors duration-300 group-hover:text-primary">
             +
           </span>
 
-          <div className="flex h-20 w-20 items-center justify-center rounded-2xl border border-border bg-elevated/85 text-foreground shadow-lg transition-colors group-hover:border-primary/60 group-hover:bg-primary/15 group-hover:text-primary">
-            <Icon className="h-10 w-10" />
+          <div className="relative z-10 flex h-20 w-20 items-center justify-center rounded-2xl border border-border bg-elevated/85 text-foreground shadow-lg transition-all duration-300 group-hover:scale-110 group-hover:border-primary/55 group-hover:bg-primary/15 group-hover:text-primary group-hover:shadow-[0_0_28px_-4px_rgba(255,113,51,0.55),inset_0_1px_0_rgba(255,255,255,0.22)] group-hover:backdrop-blur-md">
+            <Icon className="h-10 w-10 transition-transform duration-300 group-hover:scale-105" />
           </div>
         </div>
 
-        {/* BACK FACE — Revealed on Hover or Click (No "Flip" Text) */}
+        {/* BACK FACE — Revealed Strictly on Click with Frosted Glass Finish */}
         <div
           style={{
             backfaceVisibility: 'hidden',
             transform: 'rotateY(180deg)',
           }}
-          className="absolute inset-0 flex flex-col justify-between border border-primary/55 bg-gradient-to-br from-card via-card to-primary/12 p-6 shadow-2xl"
+          className="absolute inset-0 flex flex-col justify-between border border-primary/55 bg-gradient-to-br from-card/85 via-card/75 to-primary/15 p-6 shadow-[0_24px_54px_-18px_rgba(255,113,51,0.34),inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-2xl transition-all duration-300 group-hover:border-primary/70 group-hover:from-card/65 group-hover:via-card/55 group-hover:to-primary/20"
         >
-          <span className="pointer-events-none absolute -top-2 -left-2 font-mono text-sm leading-none text-primary">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 overflow-hidden"
+          >
+            <div className="absolute inset-0 bg-gradient-to-br from-white/[0.12] via-transparent to-primary/[0.06]" />
+            <div
+              className="absolute inset-0 transition-opacity duration-300"
+              style={{
+                opacity: pointer.active ? 1 : 0,
+                background: `radial-gradient(240px circle at ${100 - pointer.x}% ${pointer.y}%, rgba(255,255,255,0.14), rgba(255,113,51,0.10) 45%, transparent 72%)`,
+              }}
+            />
+          </div>
+
+          <span className="pointer-events-none absolute -top-2 -left-2 z-10 font-mono text-sm leading-none text-primary">
             +
           </span>
-          <span className="pointer-events-none absolute -top-2 -right-2 font-mono text-sm leading-none text-primary">
+          <span className="pointer-events-none absolute -top-2 -right-2 z-10 font-mono text-sm leading-none text-primary">
             +
           </span>
-          <span className="pointer-events-none absolute -bottom-2 -left-2 font-mono text-sm leading-none text-primary">
+          <span className="pointer-events-none absolute -bottom-2 -left-2 z-10 font-mono text-sm leading-none text-primary">
             +
           </span>
-          <span className="pointer-events-none absolute -bottom-2 -right-2 font-mono text-sm leading-none text-primary">
+          <span className="pointer-events-none absolute -bottom-2 -right-2 z-10 font-mono text-sm leading-none text-primary">
             +
           </span>
 
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-primary/40 bg-primary/15 text-primary">
+          <div className="relative z-10 flex h-10 w-10 items-center justify-center rounded-xl border border-primary/40 bg-primary/15 text-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]">
             <Icon className="h-5 w-5" />
           </div>
 
-          <div className="space-y-2">
+          <div className="relative z-10 space-y-2">
             <h3 className="font-mono text-base font-bold tracking-tight text-foreground">
               {title}
             </h3>
@@ -504,11 +557,11 @@ export function CrosshairFlipCard({
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-1.5">
+          <div className="relative z-10 flex flex-wrap gap-1.5">
             {tags.map((tag) => (
               <span
                 key={tag}
-                className="rounded-md border border-primary/30 bg-primary/10 px-2 py-0.5 font-mono text-[10px] font-medium text-primary"
+                className="rounded-md border border-primary/35 bg-primary/12 px-2 py-0.5 font-mono text-[10px] font-medium text-primary backdrop-blur-sm"
               >
                 {tag}
               </span>
