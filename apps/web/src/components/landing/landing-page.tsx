@@ -453,8 +453,11 @@ export function LandingPage() {
           </h2>
         </ScrollReveal>
 
-        <ScrollReveal delay={0.08} className="relative mt-10 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)] sm:mt-14 sm:[mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
-          <div className="devtrack-marquee-track gap-4 sm:gap-6">
+        <ScrollReveal
+          delay={0.08}
+          className="relative mt-6 overflow-x-clip overflow-y-visible py-4 [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)] sm:mt-10 sm:py-5 sm:[mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]"
+        >
+          <div className="devtrack-marquee-track items-center gap-4 sm:gap-6">
             {[...TECH_STACK_ITEMS, ...TECH_STACK_ITEMS].map((tech, idx) => {
               const isSelected = selectedTech === tech.id;
               return (
@@ -466,9 +469,9 @@ export function LandingPage() {
                   }
                   aria-pressed={isSelected}
                   className={cn(
-                    'group flex cursor-pointer items-center gap-3.5 rounded-2xl border bg-card/85 px-5 py-3.5 font-mono text-sm font-semibold transition-all duration-300 hover:-translate-y-1 hover:border-primary/55 hover:bg-card hover:text-foreground hover:shadow-lg sm:gap-4 sm:px-7 sm:py-5 sm:text-base',
+                    'dt-btn dt-btn-outline group flex cursor-pointer items-center gap-3.5 rounded-2xl border bg-card/85 px-5 py-3.5 font-mono text-sm font-semibold hover:bg-card hover:text-foreground sm:gap-4 sm:px-7 sm:py-5 sm:text-base',
                     isSelected
-                      ? 'border-primary/65 bg-card text-foreground shadow-lg'
+                      ? '-translate-y-1 border-primary/70 bg-card text-foreground shadow-[0_10px_26px_-12px_rgba(255,113,51,0.5)]'
                       : 'border-border/80 text-muted-foreground',
                   )}
                 >
