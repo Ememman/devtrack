@@ -45,11 +45,25 @@
 - **Backup Policy (Free-Tier M0 Compatible)**:
   - Weekly logical snapshot via `mongodump --uri="$MONGODB_URI" --archive=devtrack-YYYY-MM-DD.gz --gzip` stored in encrypted offline storage (or upgrade to Atlas M10+ for automated continuous cloud backups).
   - User self-service JSON/CSV export available anytime via `GET /api/v1/settings/export`.
-- **Quarterly Restore Drill**:
-  1. Provision a temporary staging database (`devtrack_restore_drill`).
-  2. Run `mongorestore --uri="$STAGING_URI" --archive=devtrack-YYYY-MM-DD.gz --gzip --nsFrom="devtrack.*" --nsTo="devtrack_restore_drill.*"`.
-  3. Point a local API instance at `devtrack_restore_drill`, verify `GET /api/v1/health/ready`, user login, and dashboard totals match production counts.
-  4. Drop `devtrack_restore_drill` after verification.
+- **Quarterly Restore Drill (Automated Script)**:
+  1. Dry-run preview (zero side effects):
+     `node scripts/db-backup-restore-drill.mjs --dry-run`
+  2. Logical backup:
+     `MONGODB_URI="$MONGODB_URI" node scripts/db-backup-restore-drill.mjs --backup --out=./backups/devtrack.gz`
+  3. Isolated staging restore drill (script refuses any target DB name not containing `drill`, `staging`, or `test`):
+     `STAGING_MONGODB_URI="$STAGING_URI" node scripts/db-backup-restore-drill.mjs --restore-drill --archive=./backups/devtrack.gz --target-db=devtrack_restore_drill`
+  4. Verify collection counts, point local API at `devtrack_restore_drill`, confirm `GET /api/v1/health/ready`, then drop `devtrack_restore_drill`.
+
+---
+
+## 7. Reliability Service Options & Cost Comparison (Free-Tier First)
+
+| Capability | Chosen Default (\$0/mo) | Paid / Managed Alternative | When to Upgrade |
+| --- | --- | --- | --- |
+| **Durable Job Queue** | MongoDB `BackgroundJob` collection (`JobQueueService` behind `JobQueuePort`) — **\$0/mo** on Atlas M0 | BullMQ + Upstash Redis (free tier 10k cmds/day, then ~\$10/mo) | When job volume exceeds ~500 jobs/hour or sub-second scheduling is needed |
+| **Error Tracking** | Zero-dep Sentry envelope client (`sentry.util.ts`) + Sentry Developer Free (**\$0/mo**, 5k errors/mo) | Sentry Team (\$26/mo) or self-hosted GlitchTip | If monthly error volume exceeds 5k events or multi-seat triage is needed |
+| **Sync-Failure Alerts** | `ALERT_WEBHOOK_URL` (`sync-alert.util.ts`) to Discord/Slack + `/health/metrics` — **\$0/mo** | PagerDuty / Opsgenie (~\$21/user/mo) | When multi-person on-call rotation is required |
+| **Database Backups** | `scripts/db-backup-restore-drill.mjs` (`mongodump`/`mongorestore`) — **\$0/mo** on Atlas M0 | MongoDB Atlas M10+ Continuous Cloud Backup (~\$57/mo+) | When RPO < 24h point-in-time recovery is required |
 
 ---
 
