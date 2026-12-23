@@ -73,6 +73,7 @@
       "achievements": "成就",
       "snippets": "代码片段库",
       "toolbox": "开发工具箱",
+      "weeklyRecap": "每周回顾",
       "monthlyWrapped": "月度总结",
       "yearlyWrapped": "年度总结",
       "settings": "设置"
@@ -249,6 +250,25 @@
       "kicker": "总结",
       "title": "月度总结",
       "description": "每月 GitHub 与生产力回顾。"
+    },
+    "weeklyRecap": {
+      "kicker": "总结",
+      "title": "每周回顾",
+      "description": "按个人时区统计每周提交、专注时长与环比变化。",
+      "prevWeek": "上一周",
+      "nextWeek": "下一周",
+      "thisWeek": "本周",
+      "lastWeek": "上周",
+      "copyMarkdown": "复制 Markdown",
+      "copiedToast": "已复制每周回顾 Markdown",
+      "commits": "提交次数",
+      "productiveHours": "自动追踪高效时长",
+      "prsMerged": "已合并 PR",
+      "focusAndReviews": "专注 / 评审",
+      "dailyActivity": "每日活动分布",
+      "topRepos": "最活跃仓库",
+      "highlights": "本周亮点",
+      "emptyWeek": "本周暂无活动记录。"
     },
     "yearlyWrapped": {
       "kicker": "总结",

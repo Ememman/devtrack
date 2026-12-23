@@ -73,6 +73,7 @@
       "achievements": "実績",
       "snippets": "スニペット保管庫",
       "toolbox": "開発ツールボックス",
+      "weeklyRecap": "週間リキャップ",
       "monthlyWrapped": "月間 Wrapped",
       "yearlyWrapped": "年間 Wrapped",
       "settings": "設定"
@@ -249,6 +250,25 @@
       "kicker": "Wrapped",
       "title": "月間 Wrapped",
       "description": "月間の GitHub と生産性の振り返り。"
+    },
+    "weeklyRecap": {
+      "kicker": "Wrapped",
+      "title": "週間リキャップ",
+      "description": "タイムゾーン対応の週間コミット・集中時間・前週比まとめ。",
+      "prevWeek": "前の週",
+      "nextWeek": "次の週",
+      "thisWeek": "今週",
+      "lastWeek": "先週",
+      "copyMarkdown": "Markdown をコピー",
+      "copiedToast": "週間リキャップをコピーしました",
+      "commits": "コミット数",
+      "productiveHours": "生産的な時間",
+      "prsMerged": "マージ済み PR",
+      "focusAndReviews": "集中 / レビュー",
+      "dailyActivity": "日別アクティビティ",
+      "topRepos": "トップリポジトリ",
+      "highlights": "今週のハイライト",
+      "emptyWeek": "この週のアクティビティ記録はありません。"
     },
     "yearlyWrapped": {
       "kicker": "Wrapped",

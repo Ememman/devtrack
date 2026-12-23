@@ -71,6 +71,7 @@ export const NAVIGATION_GROUPS: NavGroup[] = [
     titleKey: 'nav.groups.wrapped',
     icon: 'Flame',
     items: [
+      { label: 'Weekly Recap', labelKey: 'nav.items.weeklyRecap', href: '/wrapped/weekly', icon: 'Flame', phase: 7, available: true },
       { label: 'Monthly Wrapped', labelKey: 'nav.items.monthlyWrapped', href: '/wrapped/monthly', icon: 'Calendar', phase: 8, available: true },
       { label: 'Yearly Wrapped', labelKey: 'nav.items.yearlyWrapped', href: '/wrapped/yearly', icon: 'Trophy', phase: 9, available: true },
       { label: 'Settings', labelKey: 'nav.items.settings', href: '/settings', icon: 'Settings', phase: 2, available: true },

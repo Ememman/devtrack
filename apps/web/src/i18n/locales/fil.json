@@ -73,6 +73,7 @@
       "achievements": "Mga Tagumpay",
       "snippets": "Snippets Vault",
       "toolbox": "Dev Toolbox",
+      "weeklyRecap": "Lingguhang Recap",
       "monthlyWrapped": "Buwanang Wrapped",
       "yearlyWrapped": "Taunang Wrapped",
       "settings": "Mga Setting"
@@ -249,6 +250,25 @@
       "kicker": "Wrapped",
       "title": "Buwanang Wrapped",
       "description": "Buwanang buod ng GitHub at produktibidad."
+    },
+    "weeklyRecap": {
+      "kicker": "Wrapped",
+      "title": "Lingguhang Recap",
+      "description": "Lingguhang mga commit, oras ng focus at paghahambing sa nakaraang linggo.",
+      "prevWeek": "Nakaraang linggo",
+      "nextWeek": "Susunod na linggo",
+      "thisWeek": "Ngayong Linggo",
+      "lastWeek": "Nakaraang Linggo",
+      "copyMarkdown": "Kopyahin ang Markdown",
+      "copiedToast": "Nakopya ang lingguhang recap",
+      "commits": "Mga Commit",
+      "productiveHours": "Produktibong Oras",
+      "prsMerged": "Mga Na-merge na PR",
+      "focusAndReviews": "Focus / Mga Review",
+      "dailyActivity": "Araw-araw na Aktibidad",
+      "topRepos": "Nangungunang Repository",
+      "highlights": "Mga Tampok ngayong Linggo",
+      "emptyWeek": "Walang naitalang aktibidad sa linggong ito."
     },
     "yearlyWrapped": {
       "kicker": "Wrapped",

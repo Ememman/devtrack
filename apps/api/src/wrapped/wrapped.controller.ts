@@ -19,6 +19,17 @@ import { WrappedService } from './wrapped.service';
 export class WrappedController {
   constructor(private readonly wrappedService: WrappedService) {}
 
+  @Get('wrapped/weekly')
+  getWeekly(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('weekOffset') weekOffset?: string,
+  ) {
+    return this.wrappedService.getWeeklyRecap(
+      user.userId,
+      weekOffset ? Number(weekOffset) : 0,
+    );
+  }
+
   @Get('wrapped/monthly')
   getMonthly(
     @CurrentUser() user: AuthenticatedUser,
