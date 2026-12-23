@@ -254,25 +254,25 @@ export function LandingPage() {
               {isAuthenticated ? (
                 <Link
                   href="/dashboard"
-                  className="group inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-primary to-primary/85 px-3 text-xs font-semibold whitespace-nowrap text-primary-foreground shadow-sm shadow-primary/30 transition-all hover:opacity-95 sm:px-3.5"
+                  className="dt-btn dt-btn-primary group inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-primary to-primary-hover px-3 text-xs font-semibold whitespace-nowrap text-primary-foreground sm:px-3.5"
                 >
                   <span>{t('landing.openDashboard')}</span>
-                  <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
+                  <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1" />
                 </Link>
               ) : (
                 <>
                   <Link
                     href="/login"
-                    className="hidden h-9 shrink-0 items-center rounded-xl border border-border bg-card/85 px-3.5 text-xs font-medium whitespace-nowrap text-foreground transition-colors hover:border-primary/50 hover:bg-elevated sm:inline-flex"
+                    className="dt-btn dt-btn-outline hidden h-9 shrink-0 items-center rounded-xl border border-border bg-card/85 px-3.5 text-xs font-medium whitespace-nowrap text-foreground hover:bg-elevated sm:inline-flex"
                   >
                     {t('landing.login')}
                   </Link>
                   <Link
                     href="/register"
-                    className="group inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-primary to-primary/85 px-3.5 text-xs font-semibold whitespace-nowrap text-primary-foreground shadow-sm shadow-primary/35 transition-all hover:opacity-95"
+                    className="dt-btn dt-btn-primary group inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-primary to-primary-hover px-3.5 text-xs font-semibold whitespace-nowrap text-primary-foreground"
                   >
                     <span>{t('landing.signUp')}</span>
-                    <ArrowRight className="hidden h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5 sm:inline" />
+                    <ArrowRight className="hidden h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1 sm:inline" />
                   </Link>
                 </>
               )}
@@ -284,7 +284,7 @@ export function LandingPage() {
                   onClick={() => setMobileMenuOpen((v) => !v)}
                   aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
                   aria-expanded={mobileMenuOpen}
-                  className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-border bg-elevated/60 text-foreground transition-colors hover:border-primary/50"
+                  className="dt-btn dt-btn-outline flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-border bg-elevated/60 text-foreground"
                 >
                   <IconSwap iconKey={mobileMenuOpen ? 'close' : 'menu'}>
                     {mobileMenuOpen ? (
@@ -380,19 +380,19 @@ export function LandingPage() {
           >
             <Link
               href={isAuthenticated ? '/dashboard' : '/register'}
-              className="group inline-flex h-12 items-center justify-center gap-2 rounded-full border border-primary/70 bg-card/90 px-8 text-sm font-semibold whitespace-nowrap text-foreground shadow-[0_0_34px_-8px_rgba(255,113,51,0.58)] backdrop-blur-md transition-all hover:scale-[1.02] hover:border-primary hover:bg-primary hover:text-primary-foreground active:scale-[0.98]"
+              className="dt-btn dt-btn-primary group inline-flex h-12 items-center justify-center gap-2 rounded-full border border-primary/80 bg-gradient-to-r from-primary via-primary to-primary-hover px-8 text-sm font-semibold whitespace-nowrap text-primary-foreground"
             >
               <span>
                 {isAuthenticated ? t('landing.openDashboard') : t('landing.getStarted')}
               </span>
-              <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" />
+              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
             </Link>
             {!isAuthenticated ? (
               <Link
                 href="/login"
-                className="inline-flex h-12 items-center justify-center rounded-full border border-border bg-card/70 px-7 text-sm font-medium whitespace-nowrap text-muted-foreground backdrop-blur-md transition-colors hover:border-primary/45 hover:text-foreground"
+                className="dt-btn dt-btn-outline inline-flex h-12 items-center justify-center rounded-full border border-border/90 bg-card/90 px-7 text-sm font-medium whitespace-nowrap text-muted-foreground backdrop-blur-md hover:bg-elevated/95 hover:text-foreground"
               >
-                {t('landing.login')}
+                <span>{t('landing.login')}</span>
               </Link>
             ) : null}
           </motion.div>
@@ -436,10 +436,10 @@ export function LandingPage() {
           <div className="pt-5">
             <Link
               href={isAuthenticated ? '/dashboard' : '/register'}
-              className="group inline-flex h-11 items-center gap-2 rounded-full bg-primary px-7 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/30 transition-all hover:scale-[1.02] hover:opacity-95 active:scale-[0.98]"
+              className="dt-btn dt-btn-primary group inline-flex h-11 items-center gap-2 rounded-full bg-gradient-to-r from-primary to-primary-hover px-7 text-sm font-semibold text-primary-foreground"
             >
               <span>{t('landing.launchWorkspace')}</span>
-              <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" />
+              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
             </Link>
           </div>
         </ScrollReveal>
@@ -659,7 +659,7 @@ export function LandingPage() {
                   target="_blank"
                   rel="noreferrer"
                   aria-label="Ememman on GitHub"
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card transition-colors hover:border-primary/50 hover:text-primary"
+                  className="dt-btn dt-btn-outline flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card hover:text-primary"
                 >
                   <Github className="h-4 w-4" />
                 </a>

@@ -51,7 +51,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
         aria-label={t('language.switcherAria')}
         aria-expanded={open}
         className={cn(
-          'flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-border bg-elevated/60 px-2.5 text-xs font-medium text-foreground transition-all hover:border-primary/50 hover:bg-elevated',
+          'dt-btn dt-btn-outline flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-border bg-elevated/60 px-2.5 text-xs font-medium text-foreground hover:bg-elevated',
           open && 'border-primary/70 ring-2 ring-primary/15',
         )}
       >
