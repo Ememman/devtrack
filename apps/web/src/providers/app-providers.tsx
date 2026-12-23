@@ -3,6 +3,7 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { MotionConfig } from 'framer-motion';
 import { useState, type ReactNode } from 'react';
+import { ButtonHoverTracker } from '@/components/shared/button-hover-tracker';
 import { WebVitalsReporter } from '@/components/shared/web-vitals-reporter';
 import { createQueryClient } from '@/query-client';
 import { AuthProvider } from './auth-provider';
@@ -22,6 +23,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
             <ToastProvider>
               <AuthProvider>
                 <FocusTimerProvider>
+                  <ButtonHoverTracker />
                   <WebVitalsReporter />
                   {children}
                 </FocusTimerProvider>

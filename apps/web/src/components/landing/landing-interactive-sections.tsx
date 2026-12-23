@@ -593,10 +593,10 @@ export function SpotlightFinale({
         <div className="mt-9">
           <Link
             href={isAuthenticated ? '/dashboard' : '/register'}
-            className="group inline-flex h-12 items-center gap-2 rounded-full border border-primary/70 bg-card/90 px-8 text-sm font-semibold text-foreground shadow-[0_0_32px_-8px_rgba(255,113,51,0.65)] transition-all hover:scale-[1.02] hover:bg-primary hover:text-primary-foreground active:scale-[0.98]"
+            className="dt-btn dt-btn-primary group inline-flex h-12 items-center gap-2 rounded-full border border-primary/80 bg-gradient-to-r from-primary via-primary to-primary-hover px-8 text-sm font-semibold text-primary-foreground"
           >
             <span>{ctaLabel}</span>
-            <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" />
+            <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
           </Link>
         </div>
       </motion.div>
@@ -842,7 +842,7 @@ export function InteractiveWorkflowDemo({
           <button
             type="button"
             onClick={() => setAutoPlay((v) => !v)}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-card/85 px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
+            className="dt-btn dt-btn-outline inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-card/85 px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground"
           >
             <IconSwap iconKey={autoPlay ? 'pause' : 'play'}>
               {autoPlay ? (
@@ -858,7 +858,7 @@ export function InteractiveWorkflowDemo({
             type="button"
             onClick={handleSimulateSync}
             disabled={simulatingSync}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-border bg-card/85 px-3.5 py-2 text-xs font-medium text-foreground transition-colors hover:border-primary/50 hover:text-primary disabled:opacity-60"
+            className="dt-btn dt-btn-outline inline-flex cursor-pointer items-center gap-2 rounded-xl border border-border bg-card/85 px-3.5 py-2 text-xs font-medium text-foreground hover:text-primary disabled:opacity-60"
           >
             <IconSwap iconKey={simulatingSync ? 'spinning' : 'idle'}>
               <RefreshCw
@@ -1411,9 +1411,9 @@ export function InteractiveWorkflowDemo({
                     </Link>
                     <Link
                       href={isAuthenticated ? '/dashboard' : '/register'}
-                      className="rounded-full bg-foreground px-4 py-1.5 text-xs font-semibold text-background transition-opacity hover:opacity-90"
+                      className="dt-btn dt-btn-primary rounded-full bg-gradient-to-r from-primary to-primary-hover px-4 py-1.5 text-xs font-semibold text-primary-foreground"
                     >
-                      {isAuthenticated ? dashboardLabel : signUpLabel}
+                      <span>{isAuthenticated ? dashboardLabel : signUpLabel}</span>
                     </Link>
                   </div>
                 </div>

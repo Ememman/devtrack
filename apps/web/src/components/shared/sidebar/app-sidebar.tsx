@@ -332,7 +332,7 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
               <Link
                 href="/focus-sessions"
                 title="Start Focus Session"
-                className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/15 text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
+                className="dt-btn dt-btn-primary flex h-9 w-9 items-center justify-center rounded-xl bg-primary/15 text-primary hover:bg-primary hover:text-primary-foreground"
               >
                 <Stopwatch className="h-4 w-4" />
               </Link>
@@ -342,7 +342,7 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
                 onClick={requestSync}
                 aria-disabled={isSyncing}
                 className={cn(
-                  'flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-border bg-elevated text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground',
+                  'dt-btn dt-btn-outline flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-border bg-elevated text-muted-foreground hover:text-foreground',
                   isSyncing && 'cursor-not-allowed opacity-60',
                 )}
               >
@@ -365,7 +365,7 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
                 <Link
                   href="/focus-sessions"
                   onClick={onCloseMobile}
-                  className="flex items-center justify-center gap-1.5 rounded-lg bg-primary px-2.5 py-1.5 text-[11px] font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-primary-hover"
+                  className="dt-btn dt-btn-primary flex items-center justify-center gap-1.5 rounded-lg bg-gradient-to-b from-primary to-primary-hover px-2.5 py-1.5 text-[11px] font-semibold text-primary-foreground"
                 >
                   <Stopwatch className="h-3.5 w-3.5" />
                   {t('nav.sidebar.focus')}
@@ -376,7 +376,7 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
                   aria-disabled={isSyncing}
                   title={isSyncing ? t('nav.sidebar.syncing') : t('nav.sidebar.syncGh')}
                   className={cn(
-                    'flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-[11px] font-medium text-foreground transition-colors hover:border-primary/50 hover:bg-elevated',
+                    'dt-btn dt-btn-outline flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-[11px] font-medium text-foreground hover:bg-elevated',
                     isSyncing && 'cursor-not-allowed opacity-60',
                   )}
                 >
