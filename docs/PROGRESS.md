@@ -48,10 +48,10 @@ Status values: `done` | `not reproduced` | `blocked` | `deferred` | `pending`
 
 ---
 
-## PHASE 4 — Platform Upgrades (January)
-- [ ] **Node 24 upgrade** (1 PR) — `pending`
-- [ ] **Electron 44/45 upgrade** (1 PR) — `pending`
-- [ ] **Next.js 16 upgrade** (1 PR, before Jan 31, 2027 15.x EOL) — `pending`
+## PHASE 4 — Platform Upgrades (One PR per Upgrade)
+- [x] **Node 24 LTS upgrade (PR 4A)**: Pinned `engines.node` to `24.x`, added `.nvmrc` (`24`), and updated `ci.yml` + `release-desktop.yml` to Node 24 LTS — `done`
+- [ ] **Electron 45 upgrade (PR 4B)** (target `45.8.2`, 64-bit, sandboxed preload compatible) — `pending`
+- [ ] **Next.js 16 upgrade (PR 4C)** (target `16.5.3`, before Jan 31, 2027 15.x EOL) — `pending`
 
 ---
 
