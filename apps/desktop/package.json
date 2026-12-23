@@ -8,7 +8,8 @@
     "build": "tsc -p tsconfig.json && node -e \"const fs=require('fs');fs.mkdirSync('dist/renderer',{recursive:true});fs.copyFileSync('src/renderer/index.html','dist/renderer/index.html');fs.copyFileSync('src/renderer/app.js','dist/renderer/app.js');\"",
     "dev": "pnpm build && electron .",
     "start": "electron .",
-    "package:win": "pnpm build && npx --yes electron-builder --win",
+    "package:win": "pnpm build && npx --yes electron-builder --win --x64",
+    "dist:win": "pnpm build && npx --yes electron-builder --win --x64",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\""
@@ -25,8 +26,18 @@
     ],
     "win": {
       "target": [
-        "nsis",
-        "portable"
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
       ],
       "verifyUpdateCodeSignature": true
     },
@@ -53,7 +64,7 @@
   "devDependencies": {
     "@devtrack/config": "workspace:*",
     "@types/node": "^26.6.12",
-    "electron": "^35.0.0",
+    "electron": "^45.8.2",
     "typescript": "^5.8.2",
     "vitest": "^3.0.9"
   }
