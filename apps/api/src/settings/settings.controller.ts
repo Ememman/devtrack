@@ -118,6 +118,10 @@ class UpdateSettingsDto {
 
   @IsBoolean()
   @IsOptional()
+  optInCalendarSync?: boolean;
+
+  @IsBoolean()
+  @IsOptional()
   optInWrappedAnalytics?: boolean;
 }
 
@@ -320,6 +324,9 @@ export class SettingsController {
     if (dto.optInIdeTelemetry !== undefined) {
       prefUpdate.optInIdeTelemetry = dto.optInIdeTelemetry;
     }
+    if (dto.optInCalendarSync !== undefined) {
+      prefUpdate.optInCalendarSync = dto.optInCalendarSync;
+    }
     if (dto.optInWrappedAnalytics !== undefined) {
       prefUpdate.optInWrappedAnalytics = dto.optInWrappedAnalytics;
     }
@@ -375,6 +382,8 @@ export class SettingsController {
     const shareLinkModel = this.connection.models['WrappedShareLink'];
     const ideTelemetryModel = this.connection.models['IdeTelemetrySegment'];
     const ciEventModel = this.connection.models['CiDeploymentEvent'];
+    const calendarSourceModel = this.connection.models['CalendarSource'];
+    const calendarEventModel = this.connection.models['CalendarEvent'];
 
     const SEGMENTS_EXPORT_LIMIT = 5000;
     const AUDIT_EXPORT_LIMIT = 500;
@@ -396,6 +405,8 @@ export class SettingsController {
       wrappedShareLinks,
       ideTelemetrySegments,
       ciDeploymentEvents,
+      calendarSources,
+      calendarEvents,
     ] = await Promise.all([
       this.userModel.findById(userObjId).lean().exec(),
       this.prefModel.findOne({ userId: userObjId }).lean().exec(),
@@ -432,6 +443,12 @@ export class SettingsController {
         : Promise.resolve([]),
       ciEventModel
         ? ciEventModel.find({ userId: userObjId }).sort({ occurredAt: -1 }).limit(5000).lean().exec()
+        : Promise.resolve([]),
+      calendarSourceModel
+        ? calendarSourceModel.find({ userId: userObjId }).select({ feedUrlEncrypted: 0 }).lean().exec()
+        : Promise.resolve([]),
+      calendarEventModel
+        ? calendarEventModel.find({ userId: userObjId }).sort({ startedAt: -1 }).limit(5000).lean().exec()
         : Promise.resolve([]),
     ]);
 
@@ -486,6 +503,8 @@ export class SettingsController {
       wrappedShareLinks,
       ideTelemetrySegments,
       ciDeploymentEvents,
+      calendarSources,
+      calendarEvents,
     };
   }
 

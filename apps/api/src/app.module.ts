@@ -6,6 +6,7 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
+import { CalendarModule } from './calendar/calendar.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { GlobalHttpExceptionFilter } from './common/filters/http-exception.filter';
 import { RequestLoggingInterceptor } from './common/interceptors/request-logging.interceptor';
@@ -51,6 +52,7 @@ import { WrappedModule } from './wrapped/wrapped.module';
     GitHubModule,
     DesktopTrackingModule,
     IdeTelemetryModule,
+    CalendarModule,
     ProductivityModule,
     JourneyModule,
     WrappedModule,

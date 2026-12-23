@@ -330,6 +330,12 @@ export default function PrivacyCenterPage() {
                 checked: prefs?.optInIdeTelemetry ?? false,
               },
               {
+                key: 'optInCalendarSync',
+                label: 'Calendar Meeting Load Sync (Opt-In)',
+                desc: 'Import read-only .ics meeting blocks (titles stripped by default; never attendees or descriptions) to measure deep-work windows.',
+                checked: prefs?.optInCalendarSync ?? false,
+              },
+              {
                 key: 'optInWrappedAnalytics',
                 label: 'Monthly & Yearly Wrapped Reports',
                 desc: 'Aggregate GitHub and productivity milestones into personal Wrapped snapshots.',
