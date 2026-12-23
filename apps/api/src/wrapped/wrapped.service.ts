@@ -1,6 +1,13 @@
 import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { InsightItem, WrappedReportRecord } from '@devtrack/shared-types';
+import {
+  DEFAULT_TIMEZONE,
+  formatDateKeyInTimeZone,
+  getZonedParts,
+  safeTimeZone,
+  zonedWallTimeToUtc,
+} from '@devtrack/shared-utils';
 import { randomBytes } from 'crypto';
 import { Model, Types } from 'mongoose';
 import { sha256Hex } from '../common/crypto.util';
@@ -27,6 +34,8 @@ import {
   ReviewDocument,
   Technology,
   TechnologyDocument,
+  UserPreference,
+  UserPreferenceDocument,
   WrappedShareLink,
   WrappedShareLinkDocument,
   YearlyReport,
@@ -131,7 +140,37 @@ export class WrappedService {
     @Optional()
     @InjectModel(WrappedShareLink.name)
     private readonly shareLinkModel?: Model<WrappedShareLinkDocument>,
+    @Optional()
+    @InjectModel(UserPreference.name)
+    private readonly prefModel?: Model<UserPreferenceDocument>,
   ) {}
+
+  private async resolveUserTimeZone(userObjId: Types.ObjectId): Promise<string> {
+    if (!this.prefModel) return DEFAULT_TIMEZONE;
+    const pref = await this.prefModel
+      .findOne({ userId: userObjId })
+      .lean()
+      .exec();
+    return safeTimeZone(pref?.timezone, DEFAULT_TIMEZONE);
+  }
+
+  private getYearBoundsInTimeZone(year: number, timeZone: string): { start: Date; end: Date } {
+    const start = zonedWallTimeToUtc(year, 1, 1, 0, 0, 0, timeZone);
+    const nextStart = zonedWallTimeToUtc(year + 1, 1, 1, 0, 0, 0, timeZone);
+    return { start, end: new Date(nextStart.getTime() - 1) };
+  }
+
+  private getMonthBoundsForYearMonth(
+    year: number,
+    month: number,
+    timeZone: string,
+  ): { start: Date; end: Date } {
+    const start = zonedWallTimeToUtc(year, month, 1, 0, 0, 0, timeZone);
+    const nextYear = month === 12 ? year + 1 : year;
+    const nextMonth = month === 12 ? 1 : month + 1;
+    const nextStart = zonedWallTimeToUtc(nextYear, nextMonth, 1, 0, 0, 0, timeZone);
+    return { start, end: new Date(nextStart.getTime() - 1) };
+  }
 
   async getOrGenerateMonthly(
     userId: string,
@@ -153,15 +192,15 @@ export class WrappedService {
       return { ...existingSnap!, id: existing._id.toString() };
     }
 
-    const start = new Date(Date.UTC(year, month - 1, 1, 0, 0, 0));
-    const end = new Date(Date.UTC(year, month, 0, 23, 59, 59, 999));
+    const timezone = await this.resolveUserTimeZone(userObjId);
+    const { start, end } = this.getMonthBoundsForYearMonth(year, month, timezone);
 
-    const prevMonthDate = new Date(Date.UTC(year, month - 2, 1));
-    const prevStart = new Date(
-      Date.UTC(prevMonthDate.getUTCFullYear(), prevMonthDate.getUTCMonth(), 1),
-    );
-    const prevEnd = new Date(
-      Date.UTC(prevMonthDate.getUTCFullYear(), prevMonthDate.getUTCMonth() + 1, 0, 23, 59, 59, 999),
+    const prevYear = month === 1 ? year - 1 : year;
+    const prevMonth = month === 1 ? 12 : month - 1;
+    const { start: prevStart, end: prevEnd } = this.getMonthBoundsForYearMonth(
+      prevYear,
+      prevMonth,
+      timezone,
     );
 
     const label = `${MONTH_NAMES[month - 1] ?? `Month ${month}`} ${year}`;
@@ -175,12 +214,13 @@ export class WrappedService {
       end,
       prevStart,
       prevEnd,
+      timezone,
     );
 
-    const now = new Date();
+    const nowLocal = getZonedParts(new Date(), timezone);
     const isPastMonth =
-      year < now.getUTCFullYear() ||
-      (year === now.getUTCFullYear() && month < now.getUTCMonth() + 1);
+      year < nowLocal.year ||
+      (year === nowLocal.year && month < nowLocal.month);
 
     const saved = await this.monthlyModel.findOneAndUpdate(
       { userId: userObjId, year, month },
@@ -222,10 +262,9 @@ export class WrappedService {
       return { ...existingSnap!, id: existing._id.toString() };
     }
 
-    const start = new Date(Date.UTC(year, 0, 1, 0, 0, 0));
-    const end = new Date(Date.UTC(year, 11, 31, 23, 59, 59, 999));
-    const prevStart = new Date(Date.UTC(year - 1, 0, 1, 0, 0, 0));
-    const prevEnd = new Date(Date.UTC(year - 1, 11, 31, 23, 59, 59, 999));
+    const timezone = await this.resolveUserTimeZone(userObjId);
+    const { start, end } = this.getYearBoundsInTimeZone(year, timezone);
+    const { start: prevStart, end: prevEnd } = this.getYearBoundsInTimeZone(year - 1, timezone);
 
     const label = `${year} Developer Wrapped`;
     const report = await this.buildReportSnapshot(
@@ -238,9 +277,11 @@ export class WrappedService {
       end,
       prevStart,
       prevEnd,
+      timezone,
     );
 
-    const isPastYear = year < new Date().getUTCFullYear();
+    const nowLocal = getZonedParts(new Date(), timezone);
+    const isPastYear = year < nowLocal.year;
     const saved = await this.yearlyModel.findOneAndUpdate(
       { userId: userObjId, year },
       {
@@ -282,11 +323,12 @@ export class WrappedService {
   }
 
   async getInsights(userId: string): Promise<InsightItem[]> {
-    const now = new Date();
+    const timezone = await this.resolveUserTimeZone(new Types.ObjectId(userId));
+    const nowLocal = getZonedParts(new Date(), timezone);
     const report = await this.getOrGenerateMonthly(
       userId,
-      now.getUTCFullYear(),
-      now.getUTCMonth() + 1,
+      nowLocal.year,
+      nowLocal.month,
       true,
     );
     return report.insights;
@@ -430,6 +472,7 @@ export class WrappedService {
     end: Date,
     prevStart: Date,
     prevEnd: Date,
+    timezone: string = DEFAULT_TIMEZONE,
   ): Promise<WrappedReportRecord> {
     const userObjId = new Types.ObjectId(userId);
 
@@ -475,11 +518,11 @@ export class WrappedService {
         submittedAt: { $gte: start, $lte: end },
       }),
       this.segmentModel
-        .find({ userId: userObjId, startedAt: { $gte: start, $lte: end } })
+        .find({ userId: userObjId, softDeletedAt: null, startedAt: { $gte: start, $lte: end } })
         .lean()
         .exec(),
       this.segmentModel
-        .find({ userId: userObjId, startedAt: { $gte: prevStart, $lte: prevEnd } })
+        .find({ userId: userObjId, softDeletedAt: null, startedAt: { $gte: prevStart, $lte: prevEnd } })
         .lean()
         .exec(),
       this.focusModel
@@ -505,7 +548,7 @@ export class WrappedService {
         c.repositoryName,
         (repoCommitCounts.get(c.repositoryName) ?? 0) + 1,
       );
-      activeDaySet.add(c.committedAt.toISOString().slice(0, 10));
+      activeDaySet.add(formatDateKeyInTimeZone(c.committedAt, timezone));
     }
 
     const sortedDays = Array.from(activeDaySet).sort();
