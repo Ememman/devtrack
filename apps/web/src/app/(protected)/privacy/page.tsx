@@ -50,6 +50,8 @@ export default function PrivacyCenterPage() {
   const { logout } = useAuth();
   const toast = useToast();
   const [confirmDeleteText, setConfirmDeleteText] = useState('');
+  const [stepUpPassword, setStepUpPassword] = useState('');
+  const [stepUpTotp, setStepUpTotp] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [compacting, setCompacting] = useState(false);
   const [compactionPreview, setCompactionPreview] = useState<{
@@ -104,33 +106,69 @@ export default function PrivacyCenterPage() {
     }
   };
 
-  const handleCsvExport = (dataset: 'segments' | 'commits' | 'journal' | 'projects') => {
-    window.open(`/api/v1/settings/export/csv?dataset=${dataset}`, '_blank', 'noopener,noreferrer');
+  const getStepUpProof = () => ({
+    ...(stepUpPassword ? { currentPassword: stepUpPassword } : {}),
+    ...(stepUpTotp.trim() ? { totpCode: stepUpTotp.trim() } : {}),
+  });
+
+  const handleCsvExport = async (dataset: 'segments' | 'commits' | 'journal' | 'projects') => {
+    try {
+      const headers: Record<string, string> = {};
+      const accessToken = authStorage.getAccessToken();
+      if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+      if (stepUpPassword) headers['X-Step-Up-Password'] = stepUpPassword;
+      if (stepUpTotp.trim()) headers['X-Step-Up-Totp'] = stepUpTotp.trim();
+
+      const res = await fetch(`/api/v1/settings/export/csv?dataset=${encodeURIComponent(dataset)}`, {
+        method: 'GET',
+        credentials: 'include',
+        headers,
+      });
+      if (!res.ok) {
+        const errBody = (await res.json().catch(() => null)) as { message?: string } | null;
+        throw new Error(errBody?.message ?? `CSV export failed (${res.status})`);
+      }
+      const csvText = await res.text();
+      const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `devtrack-${dataset}-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success('CSV exported', `Downloaded ${dataset} CSV.`);
+    } catch (err) {
+      toast.error('CSV export failed', err instanceof Error ? err.message : 'Step-up verification required.');
+    }
   };
 
   const handleExport = async () => {
-    const data = await devtrackService.exportData();
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `devtrack-export-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast.success('Export downloaded', 'Your full DevTrack JSON archive is ready.');
+    try {
+      const data = await devtrackService.exportData(getStepUpProof());
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `devtrack-export-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success('Export downloaded', 'Your full DevTrack JSON archive is ready.');
+    } catch (err) {
+      toast.error('Export failed', err instanceof Error ? err.message : 'Step-up verification required.');
+    }
   };
 
   const handlePermanentDelete = async () => {
     if (confirmDeleteText.trim() !== 'DELETE') return;
     setDeleting(true);
     try {
-      await devtrackService.deleteAccount();
+      await devtrackService.deleteAccount(getStepUpProof());
       authStorage.clear();
       await logout().catch(() => {});
       toast.info('Account permanently deleted', 'All your DevTrack data has been erased.');
       router.replace('/register');
-    } catch {
-      toast.error('Deletion failed', 'Could not delete your account. Please try again.');
+    } catch (err) {
+      toast.error('Deletion failed', err instanceof Error ? err.message : 'Could not delete your account.');
     } finally {
       setDeleting(false);
     }
@@ -405,6 +443,30 @@ export default function PrivacyCenterPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          <div className="space-y-2 rounded-xl border border-border bg-muted/20 p-3.5 text-xs">
+            <p className="font-semibold text-foreground">{t('pages.privacy.stepUpLabel')}</p>
+            <p className="text-[11px] text-muted-foreground">{t('pages.privacy.stepUpHint')}</p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Input
+                type="password"
+                autoComplete="current-password"
+                value={stepUpPassword}
+                onChange={(e) => setStepUpPassword(e.target.value)}
+                placeholder={t('pages.privacy.stepUpPasswordPlaceholder')}
+                className="h-9 text-xs"
+              />
+              <Input
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                value={stepUpTotp}
+                onChange={(e) => setStepUpTotp(e.target.value)}
+                placeholder={t('pages.privacy.stepUpTotpPlaceholder')}
+                className="h-9 font-mono text-xs"
+              />
+            </div>
+          </div>
+
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="outline" onClick={() => void handleExport()}>
               <ArrowDownToLine className="h-4 w-4" />
@@ -416,7 +478,7 @@ export default function PrivacyCenterPage() {
                 type="button"
                 size="sm"
                 variant="outline"
-                onClick={() => handleCsvExport(ds)}
+                onClick={() => void handleCsvExport(ds)}
               >
                 <FileSpreadsheet className="h-3.5 w-3.5" />
                 CSV: {ds}

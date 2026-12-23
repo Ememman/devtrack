@@ -30,11 +30,13 @@ import {
   UserPreferenceSchema,
   UserSchema,
 } from '../schemas';
+import { AuthModule } from '../auth/auth.module';
 import { ProductivityModule } from '../productivity/productivity.module';
 import { SettingsController } from './settings.controller';
 
 @Module({
   imports: [
+    AuthModule,
     ProductivityModule,
     MongooseModule.forFeature([
       { name: User.name, schema: UserSchema },

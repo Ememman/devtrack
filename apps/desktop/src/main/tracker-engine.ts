@@ -27,6 +27,7 @@ export interface CompanionConfig {
   bridgeSecret: string;
   allowedWebOrigins: string[];
   allowedExtensionIds: string[];
+  onExtensionPaired?: (extensionId: string) => void;
   onFocusTimerUpdate?: (payload: BridgeFocusTimerPayload) => void;
 }
 
@@ -347,6 +348,12 @@ export class DesktopTrackerEngine {
       getSecret: () => this.config.bridgeSecret,
       getAllowedWebOrigins: () => this.config.allowedWebOrigins,
       getAllowedExtensionIds: () => this.config.allowedExtensionIds,
+      onExtensionPaired: (extId) => {
+        if (!this.config.allowedExtensionIds.includes(extId)) {
+          this.config.allowedExtensionIds = [extId];
+          this.config.onExtensionPaired?.(extId);
+        }
+      },
       onBrowserEvent: (parsed) => {
         this.latestBrowserDomain = {
           domain: parsed.domain.toLowerCase(),

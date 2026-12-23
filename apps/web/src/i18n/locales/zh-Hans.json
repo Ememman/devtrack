@@ -266,7 +266,11 @@
       "kicker": "系统",
       "title": "隐私中心",
       "description": "授权同意、数据压缩保留、导出与账号控制。",
-      "backLabel": "返回设置"
+      "backLabel": "返回设置",
+      "stepUpLabel": "二次身份验证",
+      "stepUpHint": "导出数据和删除账号前需要验证。请输入当前密码或 6 位 2FA 验证码（仅限 OAuth 账号需在最近 15 分钟内重新登录）。",
+      "stepUpPasswordPlaceholder": "当前密码（如适用）",
+      "stepUpTotpPlaceholder": "6 位 2FA 验证码（如已启用）"
     },
     "privacyPolicy": {
       "title": "隐私政策",

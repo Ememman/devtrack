@@ -266,7 +266,11 @@
       "kicker": "시스템",
       "title": "개인정보 센터",
       "description": "동의 관리, 데이터 압축 보관, 내보내기 및 계정 제어.",
-      "backLabel": "설정으로 돌아가기"
+      "backLabel": "설정으로 돌아가기",
+      "stepUpLabel": "추가 본인 인증",
+      "stepUpHint": "데이터 내보내기 및 계정 삭제 시 본인 확인이 필요합니다. 현재 비밀번호 또는 6자리 2FA 코드를 입력하세요(OAuth 전용 계정은 최근 15분 이내에 다시 로그인해야 합니다).",
+      "stepUpPasswordPlaceholder": "현재 비밀번호(해당되는 경우)",
+      "stepUpTotpPlaceholder": "6자리 2FA 코드(활성화된 경우)"
     },
     "privacyPolicy": {
       "title": "개인정보 처리방침",

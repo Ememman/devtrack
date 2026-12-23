@@ -477,7 +477,7 @@ export class DesktopTrackingService {
       }
     }
 
-    const [rules, pref] = await Promise.all([
+    const [rules, pref, projects, repos] = await Promise.all([
       this.ensureDefaultRules(userId),
       this.prefModel
         ? this.prefModel
@@ -490,7 +490,37 @@ export class DesktopTrackingService {
             .lean()
             .exec()
         : Promise.resolve(null),
+      this.projectModel && typeof this.projectModel.find === 'function'
+        ? this.projectModel.find({ userId: userObjId }).lean().exec()
+        : Promise.resolve([]),
+      this.repoModel && typeof this.repoModel.find === 'function'
+        ? this.repoModel.find({ userId: userObjId }).lean().exec()
+        : Promise.resolve([]),
     ]);
+
+    const repoNameById = new Map<string, string>();
+    for (const r of repos) {
+      if (r?._id && r?.name) {
+        repoNameById.set(r._id.toString(), String(r.name).toLowerCase());
+      }
+    }
+
+    const projectMatchers = projects.map((p) => {
+      const keywords = new Set<string>();
+      if (p.workspaceName?.trim()) keywords.add(p.workspaceName.trim().toLowerCase());
+      for (const rid of p.repositoryIds ?? []) {
+        const rname = repoNameById.get(rid);
+        if (rname) keywords.add(rname);
+      }
+      const domains = new Set<string>(
+        (p.domains ?? []).map((d) => d.trim().toLowerCase()).filter(Boolean),
+      );
+      return {
+        projectId: p._id.toString(),
+        keywords: Array.from(keywords),
+        domains,
+      };
+    });
 
     const normalizedRules = rules.map((r) => ({
       _id: r._id,
@@ -503,15 +533,33 @@ export class DesktopTrackingService {
       projectId: r.projectId ? r.projectId.toString() : null,
     }));
 
-    // Enforce explicit per-feature opt-out server-side when user has confirmed privacy preferences
-    const blockDesktop = Boolean(pref?.trackingConsentAcceptedAt && pref.optInDesktopTracking === false);
-    const blockBrowser = Boolean(pref?.trackingConsentAcceptedAt && pref.optInBrowserExtension === false);
+    // PRIV-02: Require explicit tracking consent and per-feature opt-in server-side
+    const desktopOptedIn = Boolean(
+      pref?.trackingConsentAcceptedAt && pref.optInDesktopTracking === true,
+    );
+    const browserOptedIn = Boolean(
+      pref?.trackingConsentAcceptedAt && pref.optInBrowserExtension === true,
+    );
 
     let inserted = 0;
     for (const seg of segments) {
       if (seg.durationSeconds <= 0) continue;
-      if (seg.source === 'desktop' && blockDesktop) continue;
-      if (seg.source === 'browser' && blockBrowser) continue;
+      if (seg.source === 'desktop' && !desktopOptedIn) continue;
+      if (seg.source === 'browser' && !browserOptedIn) continue;
+
+      const ws = (seg.workspaceName ?? '').toLowerCase();
+      const title = (seg.windowTitle ?? '').toLowerCase();
+      const dom = (seg.domain ?? '').toLowerCase();
+      const matchedProject = projectMatchers.find((m) => {
+        if (dom && m.domains.has(dom)) return true;
+        return m.keywords.some((kw) => kw.length >= 2 && (ws.includes(kw) || title.includes(kw)));
+      });
+      const rawSegProjectId = (seg as unknown as { projectId?: unknown }).projectId;
+      const explicitProjectId =
+        typeof rawSegProjectId === 'string' && Types.ObjectId.isValid(rawSegProjectId)
+          ? rawSegProjectId
+          : null;
+      const resolvedProjectId = explicitProjectId ?? matchedProject?.projectId ?? null;
 
       const explained = classifyWithExplanation(
         {
@@ -520,6 +568,7 @@ export class DesktopTrackingService {
           domain: seg.domain,
           isIdle: seg.isIdle,
           isBackgroundAudio: seg.isBackgroundAudio,
+          projectId: resolvedProjectId,
         },
         normalizedRules,
       );
@@ -548,6 +597,7 @@ export class DesktopTrackingService {
           $setOnInsert: {
             userId: userObjId,
             deviceId: deviceId ? new Types.ObjectId(deviceId) : undefined,
+            projectId: resolvedProjectId ? new Types.ObjectId(resolvedProjectId) : null,
             segmentId: seg.segmentId,
             source: seg.source,
             appName: privacy.appName,
@@ -659,7 +709,7 @@ export class DesktopTrackingService {
     } = {},
   ) {
     const userObjId = new Types.ObjectId(userId);
-    const filter: Record<string, unknown> = { userId: userObjId };
+    const filter: Record<string, unknown> = { userId: userObjId, softDeletedAt: null };
 
     if (opts.date && /^\d{4}-\d{2}-\d{2}$/.test(opts.date)) {
       const pref = this.prefModel

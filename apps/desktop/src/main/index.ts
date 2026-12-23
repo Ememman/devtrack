@@ -232,6 +232,11 @@ if (gotSingleInstanceLock) {
       bridgeSecret: currentConfig.bridgeSecret,
       allowedWebOrigins: currentConfig.allowedWebOrigins,
       allowedExtensionIds: currentConfig.allowedExtensionIds,
+      onExtensionPaired: (extId) => {
+        if (!currentConfig) return;
+        currentConfig = { ...currentConfig, allowedExtensionIds: [extId] };
+        saveCompanionConfig(currentConfig);
+      },
       onFocusTimerUpdate: updateFocusOverlay,
     });
     engine.start();
@@ -286,6 +291,14 @@ if (gotSingleInstanceLock) {
       saveCompanionConfig(currentConfig);
       engine?.updateConfig({ allowedExtensionIds: cleaned });
       return { allowedExtensionIds: cleaned };
+    });
+
+    ipcMain.handle('bridge:reset-extension-ids', () => {
+      if (!currentConfig) return { allowedExtensionIds: [] };
+      currentConfig = { ...currentConfig, allowedExtensionIds: [] };
+      saveCompanionConfig(currentConfig);
+      engine?.updateConfig({ allowedExtensionIds: [] });
+      return { allowedExtensionIds: [] };
     });
 
     createWindow();

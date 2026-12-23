@@ -266,7 +266,11 @@
       "kicker": "Sistema",
       "title": "Privacy Center",
       "description": "Pahintulot, retention compaction, pag-export at kontrol ng account.",
-      "backLabel": "Bumalik sa Mga Setting"
+      "backLabel": "Bumalik sa Mga Setting",
+      "stepUpLabel": "Step-Up Verification",
+      "stepUpHint": "Kailangan para sa pag-export ng data at pagbura ng account. Ilagay ang iyong kasalukuyang password o 6-digit 2FA code (ang mga OAuth-only account ay dapat naka-sign in sa loob ng nakaraang 15 minuto).",
+      "stepUpPasswordPlaceholder": "Kasalukuyang password (kung mayroon)",
+      "stepUpTotpPlaceholder": "6-digit 2FA code (kung naka-enable ang 2FA)"
     },
     "privacyPolicy": {
       "title": "Patakaran sa Privacy",

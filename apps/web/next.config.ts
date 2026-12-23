@@ -14,6 +14,19 @@ function resolveApiProxyOrigin(): string {
   return 'http://localhost:4000';
 }
 
+const REPORT_ONLY_CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data: https:",
+  "connect-src 'self' https: http://127.0.0.1:47891 http://localhost:47891",
+  "frame-ancestors 'none'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ');
+
 const nextConfig: NextConfig = {
   distDir: isDev ? '.next-dev' : '.next',
   reactStrictMode: true,
@@ -51,6 +64,10 @@ const nextConfig: NextConfig = {
           {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(), geolocation=()',
+          },
+          {
+            key: 'Content-Security-Policy-Report-Only',
+            value: REPORT_ONLY_CSP,
           },
         ],
       },
