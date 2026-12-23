@@ -17,6 +17,7 @@ import type {
   PullRequestRecord,
   RepositorySummary,
   TrackingStatus,
+  WeeklyRecapRecord,
   WrappedReportRecord,
 } from '@devtrack/shared-types';
 import { apiRequest } from '@/lib/api-client';
@@ -665,4 +666,6 @@ export const devtrackService = {
     apiRequest<IdeTelemetrySummary>(`/ide-telemetry/summary?days=${days}`),
   getAttentionInbox: (staleDays = 5) =>
     apiRequest<AttentionInboxResponse>(`/github/attention-inbox?staleDays=${staleDays}`),
+  getWeeklyRecap: (weekOffset = 0) =>
+    apiRequest<WeeklyRecapRecord>(`/wrapped/weekly?weekOffset=${weekOffset}`),
 };

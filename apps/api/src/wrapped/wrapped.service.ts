@@ -1,9 +1,10 @@
 import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import type { InsightItem, WrappedReportRecord } from '@devtrack/shared-types';
+import type { InsightItem, WeeklyRecapRecord, WrappedReportRecord } from '@devtrack/shared-types';
 import {
   DEFAULT_TIMEZONE,
   formatDateKeyInTimeZone,
+  getWeekBoundsInTimeZone,
   getZonedParts,
   safeTimeZone,
   zonedWallTimeToUtc,
@@ -332,6 +333,223 @@ export class WrappedService {
       true,
     );
     return report.insights;
+  }
+
+  async getWeeklyRecap(
+    userId: string,
+    rawWeekOffset = 0,
+    now: Date = new Date(),
+  ): Promise<WeeklyRecapRecord> {
+    const userObjId = new Types.ObjectId(userId);
+    const weekOffset = Math.min(0, Math.max(-52, Math.trunc(Number(rawWeekOffset) || 0)));
+
+    const pref = this.prefModel
+      ? await this.prefModel
+          .findOne({ userId: userObjId })
+          .lean()
+          .exec()
+      : null;
+
+    const timezone = safeTimeZone(pref?.timezone, DEFAULT_TIMEZONE);
+    const weekStartsOn = (pref?.weekStartsOn === 0 ? 0 : 1) as 0 | 1;
+
+    const anchor = new Date(now.getTime() + weekOffset * 7 * 86_400_000);
+    const { start, end, startDateKey, endDateKey } = getWeekBoundsInTimeZone(
+      anchor,
+      timezone,
+      weekStartsOn,
+    );
+    const prevAnchor = new Date(start.getTime() - 12 * 3600_000);
+    const { start: prevStart, end: prevEnd } = getWeekBoundsInTimeZone(
+      prevAnchor,
+      timezone,
+      weekStartsOn,
+    );
+
+    const [
+      commits,
+      prevCommitsCount,
+      prsMerged,
+      prevPrsMerged,
+      reviewsCompleted,
+      segments,
+      prevSegments,
+      focusSessionsCompleted,
+      journalEntriesCount,
+    ] = await Promise.all([
+      this.commitModel
+        .find({ userId: userObjId, committedAt: { $gte: start, $lte: end } })
+        .lean()
+        .exec(),
+      this.commitModel.countDocuments({
+        userId: userObjId,
+        committedAt: { $gte: prevStart, $lte: prevEnd },
+      }),
+      this.prModel.countDocuments({
+        userId: userObjId,
+        status: 'merged',
+        mergedAt: { $gte: start, $lte: end },
+      }),
+      this.prModel.countDocuments({
+        userId: userObjId,
+        status: 'merged',
+        mergedAt: { $gte: prevStart, $lte: prevEnd },
+      }),
+      this.reviewModel.countDocuments({
+        userId: userObjId,
+        submittedAt: { $gte: start, $lte: end },
+      }),
+      this.segmentModel
+        .find({
+          userId: userObjId,
+          softDeletedAt: null,
+          startedAt: { $gte: start, $lte: end },
+        })
+        .lean()
+        .exec(),
+      this.segmentModel
+        .find({
+          userId: userObjId,
+          softDeletedAt: null,
+          startedAt: { $gte: prevStart, $lte: prevEnd },
+        })
+        .lean()
+        .exec(),
+      this.focusModel.countDocuments({
+        userId: userObjId,
+        status: 'completed',
+        startedAt: { $gte: start, $lte: end },
+      }),
+      this.journalModel.countDocuments({
+        userId: userObjId,
+        date: { $gte: start, $lte: end },
+      }),
+    ]);
+
+    // Build 7 consecutive local day buckets starting from startDateKey
+    const dayMap = new Map<
+      string,
+      { commits: number; prodSec: number; distSec: number }
+    >();
+    const [sy, sm, sd] = startDateKey.split('-').map(Number);
+    const orderedKeys: string[] = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(Date.UTC(sy, sm - 1, sd + i));
+      const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+      orderedKeys.push(key);
+      dayMap.set(key, { commits: 0, prodSec: 0, distSec: 0 });
+    }
+
+    const repoCounts = new Map<string, number>();
+    const activeDaySet = new Set<string>();
+    for (const c of commits) {
+      const dk = formatDateKeyInTimeZone(new Date(c.committedAt), timezone);
+      activeDaySet.add(dk);
+      const bucket = dayMap.get(dk);
+      if (bucket) bucket.commits++;
+      repoCounts.set(c.repositoryName, (repoCounts.get(c.repositoryName) ?? 0) + 1);
+    }
+
+    let trackedProdSec = 0;
+    let manualProdSec = 0;
+    let distSec = 0;
+    const appSecs = new Map<string, number>();
+
+    for (const seg of segments) {
+      if (seg.isBackgroundAudio || seg.isIdle || seg.classification === 'idle') continue;
+      const dur = seg.durationSeconds ?? 0;
+      const dk = formatDateKeyInTimeZone(new Date(seg.startedAt), timezone);
+      const bucket = dayMap.get(dk);
+
+      if (seg.classification === 'productive') {
+        if (seg.isManual) manualProdSec += dur;
+        else trackedProdSec += dur;
+        if (bucket) bucket.prodSec += dur;
+      } else if (seg.classification === 'distracting') {
+        distSec += dur;
+        if (bucket) bucket.distSec += dur;
+      }
+
+      const appLabel = seg.domain ?? seg.appName;
+      appSecs.set(appLabel, (appSecs.get(appLabel) ?? 0) + dur);
+    }
+
+    let prevProdSec = 0;
+    for (const seg of prevSegments) {
+      if (seg.isBackgroundAudio || seg.isIdle || seg.classification === 'idle') continue;
+      if (seg.classification === 'productive') prevProdSec += seg.durationSeconds ?? 0;
+    }
+
+    const pct = (curr: number, prev: number): number | null =>
+      prev > 0 ? Math.round(((curr - prev) / prev) * 100) : null;
+
+    const totalProdSec = trackedProdSec + manualProdSec;
+    const topRepositories = Array.from(repoCounts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([name, commitCount]) => ({ name, commits: commitCount }));
+    const topApps = Array.from(appSecs.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([name, seconds]) => ({ name, minutes: Math.round(seconds / 60) }));
+
+    const highlights: string[] = [];
+    if (commits.length > 0) {
+      highlights.push(
+        `Shipped ${commits.length} commit(s) across ${activeDaySet.size} active day(s)${topRepositories[0] ? `, led by ${topRepositories[0].name}` : ''}.`,
+      );
+    }
+    if (prsMerged > 0 || reviewsCompleted > 0) {
+      highlights.push(
+        `Merged ${prsMerged} pull request(s) and completed ${reviewsCompleted} code review(s).`,
+      );
+    }
+    if (totalProdSec > 0) {
+      highlights.push(
+        `Logged ${(trackedProdSec / 3600).toFixed(1)}h tracked productive time${manualProdSec > 0 ? ` (+ ${(manualProdSec / 3600).toFixed(1)}h manual)` : ''}.`,
+      );
+    }
+    if (focusSessionsCompleted > 0) {
+      highlights.push(`Completed ${focusSessionsCompleted} focus session(s).`);
+    }
+
+    return {
+      weekOffset,
+      startDateKey,
+      endDateKey,
+      timezone,
+      weekStartsOn,
+      github: {
+        commits: commits.length,
+        pullRequestsMerged: prsMerged,
+        reviewsCompleted,
+        activeDays: activeDaySet.size,
+      },
+      productivity: {
+        trackedProductiveHours: Math.round((trackedProdSec / 3600) * 10) / 10,
+        manualProductiveHours: Math.round((manualProdSec / 3600) * 10) / 10,
+        distractingHours: Math.round((distSec / 3600) * 10) / 10,
+        focusSessionsCompleted,
+        journalEntriesCount,
+      },
+      deltas: {
+        commitsPercent: pct(commits.length, prevCommitsCount),
+        productivePercent: pct(totalProdSec, prevProdSec),
+        prsMergedPercent: pct(prsMerged, prevPrsMerged),
+      },
+      dailyBreakdown: orderedKeys.map((dateKey) => {
+        const b = dayMap.get(dateKey)!;
+        return {
+          dateKey,
+          commits: b.commits,
+          productiveMinutes: Math.round(b.prodSec / 60),
+          distractingMinutes: Math.round(b.distSec / 60),
+        };
+      }),
+      topRepositories,
+      topApps,
+      highlights,
+    };
   }
 
   async createShareLink(

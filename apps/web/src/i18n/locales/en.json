@@ -73,6 +73,7 @@
       "achievements": "Achievements",
       "snippets": "Snippets Vault",
       "toolbox": "Dev Toolbox",
+      "weeklyRecap": "Weekly Recap",
       "monthlyWrapped": "Monthly Wrapped",
       "yearlyWrapped": "Yearly Wrapped",
       "settings": "Settings"
@@ -249,6 +250,25 @@
       "kicker": "Wrapped",
       "title": "Monthly Wrapped",
       "description": "Monthly GitHub & productivity recap."
+    },
+    "weeklyRecap": {
+      "kicker": "Wrapped",
+      "title": "Weekly Recap",
+      "description": "Timezone-aware weekly commits, focus hours & week-over-week deltas.",
+      "prevWeek": "Previous week",
+      "nextWeek": "Next week",
+      "thisWeek": "This Week",
+      "lastWeek": "Last Week",
+      "copyMarkdown": "Copy Markdown",
+      "copiedToast": "Weekly recap Markdown copied",
+      "commits": "Commits",
+      "productiveHours": "Tracked Productive",
+      "prsMerged": "PRs Merged",
+      "focusAndReviews": "Focus / Reviews",
+      "dailyActivity": "Daily Activity Breakdown",
+      "topRepos": "Top Repositories",
+      "highlights": "Weekly Highlights",
+      "emptyWeek": "No activity recorded during this week."
     },
     "yearlyWrapped": {
       "kicker": "Wrapped",

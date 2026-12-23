@@ -73,6 +73,7 @@
       "achievements": "업적",
       "snippets": "스니펫 보관함",
       "toolbox": "개발 도구함",
+      "weeklyRecap": "주간 요약",
       "monthlyWrapped": "월간 Wrapped",
       "yearlyWrapped": "연간 Wrapped",
       "settings": "설정"
@@ -249,6 +250,25 @@
       "kicker": "Wrapped",
       "title": "월간 Wrapped",
       "description": "월간 GitHub 및 생산성 요약."
+    },
+    "weeklyRecap": {
+      "kicker": "Wrapped",
+      "title": "주간 요약",
+      "description": "시간대 기준 주간 커밋, 집중 시간 및 전주 대비 변화.",
+      "prevWeek": "이전 주",
+      "nextWeek": "다음 주",
+      "thisWeek": "이번 주",
+      "lastWeek": "지난 주",
+      "copyMarkdown": "Markdown 복사",
+      "copiedToast": "주간 요약 Markdown이 복사되었습니다",
+      "commits": "커밋",
+      "productiveHours": "추적된 생산 시간",
+      "prsMerged": "병합된 PR",
+      "focusAndReviews": "집중 / 리뷰",
+      "dailyActivity": "일별 활동 분포",
+      "topRepos": "상위 저장소",
+      "highlights": "주간 하이라이트",
+      "emptyWeek": "이번 주에 기록된 활동이 없습니다."
     },
     "yearlyWrapped": {
       "kicker": "Wrapped",
