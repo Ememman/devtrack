@@ -473,7 +473,7 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
       });
 
       // Prune ANY previously synced organization repos, issues, PRs, commits, and activities
-      const allowedRepoIds = repos.map((r) => String(r.id));
+      const allowedRepoIds = repos.map((r) => Number(r.id));
       const allowedRepoNames = repos.map((r) => r.full_name);
       await Promise.all([
         this.repoModel
