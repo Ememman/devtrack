@@ -491,16 +491,16 @@ export function CrosshairFlipCard({
             />
           </div>
 
-          <span className="pointer-events-none absolute -top-2 -left-2 z-10 font-mono text-sm leading-none text-muted-foreground/70 transition-colors duration-300 group-hover:text-primary">
+          <span aria-hidden="true" className="pointer-events-none absolute -top-2 -left-2 z-10 font-mono text-sm leading-none text-muted-foreground/70 transition-colors duration-300 group-hover:text-primary">
             +
           </span>
-          <span className="pointer-events-none absolute -top-2 -right-2 z-10 font-mono text-sm leading-none text-muted-foreground/70 transition-colors duration-300 group-hover:text-primary">
+          <span aria-hidden="true" className="pointer-events-none absolute -top-2 -right-2 z-10 font-mono text-sm leading-none text-muted-foreground/70 transition-colors duration-300 group-hover:text-primary">
             +
           </span>
-          <span className="pointer-events-none absolute -bottom-2 -left-2 z-10 font-mono text-sm leading-none text-muted-foreground/70 transition-colors duration-300 group-hover:text-primary">
+          <span aria-hidden="true" className="pointer-events-none absolute -bottom-2 -left-2 z-10 font-mono text-sm leading-none text-muted-foreground/70 transition-colors duration-300 group-hover:text-primary">
             +
           </span>
-          <span className="pointer-events-none absolute -bottom-2 -right-2 z-10 font-mono text-sm leading-none text-muted-foreground/70 transition-colors duration-300 group-hover:text-primary">
+          <span aria-hidden="true" className="pointer-events-none absolute -bottom-2 -right-2 z-10 font-mono text-sm leading-none text-muted-foreground/70 transition-colors duration-300 group-hover:text-primary">
             +
           </span>
 
@@ -602,8 +602,7 @@ export function SpotlightFinale({
   const barOpacity = useTransform(smoothProgress, [0, 0.3, 1], [0.15, 0.65, 1]);
   const beamOpacity = useTransform(smoothProgress, [0, 0.25, 1], [0, 0.45, 1]);
   const beamScaleY = useTransform(smoothProgress, [0, 1], [0.25, 1]);
-  const contentOpacity = useTransform(smoothProgress, [0.1, 0.85], [0.28, 1]);
-  const contentY = useTransform(smoothProgress, [0, 1], [22, 0]);
+  const contentY = useTransform(smoothProgress, [0, 1], [18, 0]);
 
   return (
     <section
@@ -630,7 +629,7 @@ export function SpotlightFinale({
       </div>
 
       <motion.div
-        style={{ opacity: contentOpacity, y: contentY }}
+        style={{ y: contentY }}
         className="relative z-10 mx-auto max-w-2xl pt-16 sm:pt-20"
       >
         <div className="inline-flex items-center gap-2 font-mono text-xl font-semibold text-foreground sm:text-2xl">
