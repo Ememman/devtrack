@@ -2,6 +2,7 @@ import type {
   AchievementRecord,
   ActivityClassification,
   ActivityEventRecord,
+  AttentionInboxResponse,
   CommitRecord,
   DailyScheduleWindow,
   FocusSessionRecord,
@@ -662,4 +663,6 @@ export const devtrackService = {
     }),
   getIdeTelemetrySummary: (days = 7) =>
     apiRequest<IdeTelemetrySummary>(`/ide-telemetry/summary?days=${days}`),
+  getAttentionInbox: (staleDays = 5) =>
+    apiRequest<AttentionInboxResponse>(`/github/attention-inbox?staleDays=${staleDays}`),
 };

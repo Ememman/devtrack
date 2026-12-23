@@ -25,6 +25,7 @@ import {
   type GitHubRequestBudget,
 } from './github-client.util';
 import { SyncLockService } from './sync-lock.service';
+import { buildAttentionInbox } from './attention-inbox.util';
 import {
   computeEngineeringMetrics,
   type EngineeringMetricsResult,
@@ -1544,5 +1545,17 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
     );
 
     return { accepted: true, eventType };
+  }
+
+  async getAttentionInbox(userId: string, staleDays = 5) {
+    const userObjId = new Types.ObjectId(userId);
+    const openPrs = await this.prModel
+      .find({ userId: userObjId, status: 'open' })
+      .sort({ openedAt: 1 })
+      .limit(200)
+      .lean()
+      .exec();
+
+    return buildAttentionInbox(openPrs, { staleDays });
   }
 }

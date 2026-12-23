@@ -284,6 +284,16 @@ export class PullRequest {
   })
   reviewStatus!: 'pending' | 'approved' | 'changes_requested' | 'commented';
 
+  @Prop({
+    type: String,
+    enum: ['passing', 'failing', 'pending', 'unknown'],
+    default: 'unknown',
+  })
+  ciStatus?: 'passing' | 'failing' | 'pending' | 'unknown';
+
+  @Prop({ required: false })
+  headSha?: string;
+
   @Prop({ required: true })
   url!: string;
 
