@@ -4,31 +4,26 @@ import { motion } from 'framer-motion';
 import {
   ArrowRight,
   ArrowUp,
+  Cpu,
   Flame,
   GitBranch,
   GitPullRequest,
   Github,
   Layers,
   Lock,
-  Menu,
   Rocket,
   ShieldCheck,
+  Sparkles,
   Terminal,
-  X,
+  Workflow,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { DevTrackLogo } from '@/components/shared/devtrack-logo';
-import { LanguageSwitcher } from '@/components/shared/language-switcher';
-import { ThemeToggle } from '@/components/shared/theme-toggle';
 import {
   AvatarGroupHover,
   CardStackHover,
   ConfettiBurst,
   CraftLikeButton,
-  DropdownMorph,
-  GooeyPlusReveal,
-  IconSwap,
   ShimmerText,
   TextReveal,
 } from '@/components/ui/craft-transitions';
@@ -44,6 +39,7 @@ import {
   SpotlightFinale,
   StickyPillarsShowcase,
 } from './landing-interactive-sections';
+import { LandingShell } from './landing-shell';
 import { MovingSquaresGrid } from './moving-squares-grid';
 import { TECH_STACK_ITEMS } from './tech-icons';
 import { TypewriterHeading } from './typewriter-heading';
@@ -54,7 +50,8 @@ const ECOSYSTEM_BADGES = [
   {
     label: 'GitHub GraphQL',
     icon: Github,
-    activeClass: 'border-foreground/50 text-foreground bg-card shadow-[0_8px_22px_-12px_rgba(255,255,255,0.35)]',
+    activeClass:
+      'border-foreground/50 text-foreground bg-card shadow-[0_8px_22px_-12px_rgba(255,255,255,0.35)]',
     hoverClass: 'hover:border-foreground/45 hover:text-foreground',
     iconActive: 'text-foreground',
     iconHover: 'group-hover:text-foreground',
@@ -62,7 +59,8 @@ const ECOSYSTEM_BADGES = [
   {
     label: 'MongoDB Atlas',
     icon: Layers,
-    activeClass: 'border-emerald-400/55 text-emerald-400 bg-card shadow-[0_8px_22px_-12px_rgba(52,211,153,0.45)]',
+    activeClass:
+      'border-emerald-400/55 text-emerald-400 bg-card shadow-[0_8px_22px_-12px_rgba(52,211,153,0.45)]',
     hoverClass: 'hover:border-emerald-400/50 hover:text-emerald-400',
     iconActive: 'text-emerald-400',
     iconHover: 'group-hover:text-emerald-400',
@@ -70,7 +68,8 @@ const ECOSYSTEM_BADGES = [
   {
     label: 'Electron 45 Companion',
     icon: Terminal,
-    activeClass: 'border-sky-400/55 text-sky-400 bg-card shadow-[0_8px_22px_-12px_rgba(56,189,248,0.45)]',
+    activeClass:
+      'border-sky-400/55 text-sky-400 bg-card shadow-[0_8px_22px_-12px_rgba(56,189,248,0.45)]',
     hoverClass: 'hover:border-sky-400/50 hover:text-sky-400',
     iconActive: 'text-sky-400',
     iconHover: 'group-hover:text-sky-400',
@@ -78,7 +77,8 @@ const ECOSYSTEM_BADGES = [
   {
     label: 'Chrome / Edge MV3',
     icon: Rocket,
-    activeClass: 'border-primary/60 text-primary bg-card shadow-[0_8px_22px_-12px_rgba(255,113,51,0.5)]',
+    activeClass:
+      'border-primary/60 text-primary bg-card shadow-[0_8px_22px_-12px_rgba(255,113,51,0.5)]',
     hoverClass: 'hover:border-primary/55 hover:text-primary',
     iconActive: 'text-primary',
     iconHover: 'group-hover:text-primary',
@@ -86,7 +86,8 @@ const ECOSYSTEM_BADGES = [
   {
     label: 'AES-256-GCM Keyring',
     icon: Lock,
-    activeClass: 'border-amber-400/55 text-amber-400 bg-card shadow-[0_8px_22px_-12px_rgba(251,191,36,0.45)]',
+    activeClass:
+      'border-amber-400/55 text-amber-400 bg-card shadow-[0_8px_22px_-12px_rgba(251,191,36,0.45)]',
     hoverClass: 'hover:border-amber-400/50 hover:text-amber-400',
     iconActive: 'text-amber-400',
     iconHover: 'group-hover:text-amber-400',
@@ -94,7 +95,8 @@ const ECOSYSTEM_BADGES = [
   {
     label: 'WebAuthn Passkeys',
     icon: ShieldCheck,
-    activeClass: 'border-violet-400/55 text-violet-400 bg-card shadow-[0_8px_22px_-12px_rgba(167,139,250,0.45)]',
+    activeClass:
+      'border-violet-400/55 text-violet-400 bg-card shadow-[0_8px_22px_-12px_rgba(167,139,250,0.45)]',
     hoverClass: 'hover:border-violet-400/50 hover:text-violet-400',
     iconActive: 'text-violet-400',
     iconHover: 'group-hover:text-violet-400',
@@ -118,10 +120,41 @@ const FLIP_CARDS = [
   },
   {
     icon: Rocket,
-    title: 'Monthly & Yearly Wrapped',
+    title: 'Wrapped & AI Recaps',
     description:
-      'Story-grade recaps with trend analytics, 1080×1920 PNG share cards, and expiring read-only public links.',
-    tags: ['Story Deck', '1080p PNG', 'Masked Links'],
+      'Weekly Recaps, story-grade Monthly & Yearly Wrapped with 1080×1920 PNG cards, masked links, and SHA-256 verified AI summaries.',
+    tags: ['Weekly Recap', '1080p PNG', 'Opt-In AI'],
+  },
+];
+
+const DEEP_DIVE_PAGES = [
+  {
+    href: '/workflow',
+    tag: '01 · WORKFLOW',
+    title: 'End-to-End Pipeline',
+    description: 'Walk through capture, local redaction, deterministic rollups, and daily engineering rhythm.',
+    icon: Workflow,
+  },
+  {
+    href: '/features',
+    tag: '02 · FEATURES',
+    title: '16+ Core Capabilities',
+    description: 'Filter GitHub Attention Inbox, CI/DORA metrics, VS Code, Calendar deep work, Wrapped & AI.',
+    icon: Sparkles,
+  },
+  {
+    href: '/privacy-architecture',
+    tag: '03 · PRIVACY',
+    title: 'Verifiable Security',
+    description: 'Inspect our AES-256-GCM keyring, Passkeys, local redaction, and SHA-256 AI data preview.',
+    icon: ShieldCheck,
+  },
+  {
+    href: '/ecosystem',
+    tag: '04 · ECOSYSTEM',
+    title: '4 Native Clients',
+    description: 'Explore Next.js 16 web, Electron 45 Windows Companion, Chrome MV3, and VS Code extension.',
+    icon: Cpu,
   },
 ];
 
@@ -130,19 +163,11 @@ export function LandingPage() {
   const { t } = useI18n();
   const toast = useToast();
 
-  const [scrolled, setScrolled] = useState(false);
-  const [hoveredNav, setHoveredNav] = useState<string | null>(null);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [confettiTrigger, setConfettiTrigger] = useState(0);
   const [liked, setLiked] = useState(false);
   const [selectedTech, setSelectedTech] = useState<string | null>(null);
   const [selectedEcosystem, setSelectedEcosystem] = useState<string | null>(null);
   const [activeArchLayer, setActiveArchLayer] = useState(0);
-
-  // Quietly wake hosted Render API while visitor explores the landing page.
-  useEffect(() => {
-    void fetch('/api/v1/health/ping').catch(() => {});
-  }, []);
 
   useEffect(() => {
     try {
@@ -154,24 +179,6 @@ export function LandingPage() {
     }
   }, []);
 
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 18);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  const navItems = useMemo(
-    () => [
-      { id: 'workflow', href: '#workflow', label: t('landing.navWorkflow') },
-      { id: 'features', href: '#features', label: t('landing.navFeatures') },
-      { id: 'privacy', href: '#privacy', label: t('landing.navPrivacy') },
-      { id: 'ecosystem', href: '#ecosystem', label: t('landing.navEcosystem') },
-    ],
-    [t],
-  );
-
-  // 5 rotating typewriter phrases for "Track your craft"
   const typewriterPhrases = useMemo(
     () => [
       t('landing.showcaseHeading'),
@@ -193,7 +200,6 @@ export function LandingPage() {
     [],
   );
 
-  // Clean event handler — never calls another provider's setter inside a state updater!
   const handleToggleLike = () => {
     const next = !liked;
     setLiked(next);
@@ -231,164 +237,33 @@ export function LandingPage() {
   };
 
   return (
-    <div className="min-h-screen w-full overflow-x-clip bg-background text-foreground selection:bg-primary/25 selection:text-foreground">
+    <LandingShell
+      fabActions={[
+        {
+          id: 'top',
+          label: 'Back to Top',
+          icon: <ArrowUp className="h-3.5 w-3.5" />,
+          onClick: () => scrollToSection('top'),
+        },
+        {
+          id: 'workflow',
+          label: 'Workflow Demo',
+          icon: <Flame className="h-3.5 w-3.5" />,
+          onClick: () => scrollToSection('#workflow'),
+        },
+        {
+          id: 'ecosystem',
+          label: 'Security & Architecture',
+          icon: <ShieldCheck className="h-3.5 w-3.5" />,
+          onClick: () => scrollToSection('#ecosystem'),
+        },
+      ]}
+    >
       {/* Confetti Burst Overlay */}
       <ConfettiBurst trigger={confettiTrigger} />
 
-      {/* Clean Floating Glassmorphic Header Navbar (No Scroll Bar, No Version Subtitle) */}
-      <header className="sticky top-0 z-50 w-full">
-        <div
-          className={cn(
-            'mx-auto transition-all duration-300',
-            scrolled ? 'max-w-7xl px-3 pt-2.5 sm:px-6' : 'max-w-full px-0 pt-0',
-          )}
-        >
-          <div
-            className={cn(
-              'mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-2 px-3 transition-all duration-300 sm:h-16 sm:gap-3 sm:px-6 lg:px-8',
-              scrolled
-                ? 'rounded-2xl border border-primary/25 bg-card/85 shadow-[0_14px_38px_-14px_rgba(0,0,0,0.65)] backdrop-blur-xl'
-                : 'border-b border-border/70 bg-background/80 backdrop-blur-xl',
-            )}
-          >
-            {/* Brand Left */}
-            <Link
-              href="/"
-              className="group flex shrink-0 items-center gap-2 focus-visible:outline-none sm:gap-2.5"
-            >
-              <div className="h-8 w-8 shrink-0 transition-transform duration-200 group-hover:scale-105">
-                <DevTrackLogo variant="badge" animated />
-              </div>
-              <span className="text-sm font-bold leading-none tracking-tight whitespace-nowrap text-foreground sm:text-base">
-                Dev<span className="text-primary">Track</span>
-              </span>
-            </Link>
-
-            {/* Center Sliding-Pill Navigation Links */}
-            <nav
-              aria-label="Landing navigation"
-              onMouseLeave={() => setHoveredNav(null)}
-              className="hidden items-center gap-1 rounded-full border border-border/70 bg-elevated/45 p-1 md:flex"
-            >
-              {navItems.map((item) => (
-                <a
-                  key={item.id}
-                  href={item.href}
-                  onMouseEnter={() => setHoveredNav(item.id)}
-                  className="relative rounded-full px-3.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  {hoveredNav === item.id ? (
-                    <motion.span
-                      layoutId="landing-nav-hover"
-                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 rounded-full bg-primary/15 ring-1 ring-primary/35"
-                    />
-                  ) : null}
-                  <span className="relative z-10">{item.label}</span>
-                </a>
-              ))}
-            </nav>
-
-            {/* Upper Right Controls: Language, Theme, Log in, Sign up */}
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-              <div className="hidden items-center gap-1.5 sm:flex sm:gap-2">
-                <LanguageSwitcher />
-                <ThemeToggle />
-              </div>
-
-              {isAuthenticated ? (
-                <Link
-                  href="/dashboard"
-                  className="dt-btn dt-btn-primary group inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-primary to-primary-hover px-3 text-xs font-semibold whitespace-nowrap text-primary-foreground sm:px-3.5"
-                >
-                  <span>{t('landing.openDashboard')}</span>
-                  <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1" />
-                </Link>
-              ) : (
-                <>
-                  <Link
-                    href="/login"
-                    className="dt-btn dt-btn-outline hidden h-9 shrink-0 items-center rounded-xl border border-border bg-card/85 px-3.5 text-xs font-medium whitespace-nowrap text-foreground hover:bg-elevated sm:inline-flex"
-                  >
-                    {t('landing.login')}
-                  </Link>
-                  <Link
-                    href="/register"
-                    className="dt-btn dt-btn-primary group inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-primary to-primary-hover px-3.5 text-xs font-semibold whitespace-nowrap text-primary-foreground"
-                  >
-                    <span>{t('landing.signUp')}</span>
-                    <ArrowRight className="hidden h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1 sm:inline" />
-                  </Link>
-                </>
-              )}
-
-              {/* Mobile Morphing Menu Button */}
-              <div className="relative md:hidden">
-                <button
-                  type="button"
-                  onClick={() => setMobileMenuOpen((v) => !v)}
-                  aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
-                  aria-expanded={mobileMenuOpen}
-                  className="dt-btn dt-btn-outline flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-border bg-elevated/60 text-foreground"
-                >
-                  <IconSwap iconKey={mobileMenuOpen ? 'close' : 'menu'}>
-                    {mobileMenuOpen ? (
-                      <X className="h-4 w-4 text-primary" />
-                    ) : (
-                      <Menu className="h-4 w-4" />
-                    )}
-                  </IconSwap>
-                </button>
-
-                <DropdownMorph
-                  open={mobileMenuOpen}
-                  className="absolute right-0 z-50 mt-2 w-64 rounded-2xl border border-border bg-card p-2.5 shadow-2xl"
-                >
-                  <div className="space-y-1">
-                    {navItems.map((item) => (
-                      <a
-                        key={item.id}
-                        href={item.href}
-                        onClick={() => setMobileMenuOpen(false)}
-                        className="block rounded-xl px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-elevated hover:text-primary"
-                      >
-                        {item.label}
-                      </a>
-                    ))}
-
-                    <div className="my-2 flex items-center justify-between gap-2 border-y border-border/70 py-2.5 sm:hidden">
-                      <LanguageSwitcher />
-                      <ThemeToggle />
-                    </div>
-
-                    {!isAuthenticated ? (
-                      <div className="grid grid-cols-2 gap-1.5 pt-1 sm:grid-cols-1">
-                        <Link
-                          href="/login"
-                          onClick={() => setMobileMenuOpen(false)}
-                          className="block rounded-xl border border-border bg-elevated/50 px-3 py-2 text-center text-xs font-semibold whitespace-nowrap text-foreground hover:border-primary/50"
-                        >
-                          {t('landing.login')}
-                        </Link>
-                        <Link
-                          href="/register"
-                          onClick={() => setMobileMenuOpen(false)}
-                          className="block rounded-xl bg-primary px-3 py-2 text-center text-xs font-semibold whitespace-nowrap text-primary-foreground sm:hidden"
-                        >
-                          {t('landing.signUp')}
-                        </Link>
-                      </div>
-                    ) : null}
-                  </div>
-                </DropdownMorph>
-              </div>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* SECTION 1 — Full-Viewport Hero with Diagonal Moving Squares Grid + Monumental DEVTRACK */}
-      <section className="relative flex min-h-[76svh] flex-col items-center justify-center overflow-hidden px-4 py-16 text-center sm:min-h-[84vh] sm:px-6 sm:py-24">
+      {/* SECTION 1 — Full-Viewport Hero with Diagonal Moving Squares Grid + Release Pill + DEVTRACK */}
+      <section className="relative flex min-h-[78svh] flex-col items-center justify-center overflow-hidden px-4 py-16 text-center sm:min-h-[84vh] sm:px-6 sm:py-24">
         <MovingSquaresGrid squareSize={46} speed={0.28} />
 
         <div
@@ -402,6 +277,20 @@ export function LandingPage() {
           transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
           className="relative z-10 flex w-full max-w-6xl flex-col items-center"
         >
+          {/* New Capabilities Announcement Banner */}
+          <Link
+            href="/features"
+            className="dt-btn dt-btn-outline group mb-6 inline-flex items-center gap-2 rounded-full border border-primary/40 bg-card/85 px-3.5 py-1.5 font-mono text-[11px] font-medium text-foreground shadow-md backdrop-blur-md sm:mb-8 sm:px-4"
+          >
+            <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground">
+              NEW
+            </span>
+            <span className="truncate">
+              VS Code · Attention Inbox · CI/DORA · Calendar · Opt-In AI Summaries
+            </span>
+            <ArrowRight className="h-3.5 w-3.5 shrink-0 text-primary transition-transform duration-200 group-hover:translate-x-0.5" />
+          </Link>
+
           <TextReveal>
             <h1 className="font-mono text-[40px] font-black tracking-[0.14em] text-foreground sm:text-7xl sm:tracking-[0.22em] md:text-8xl lg:text-[112px] xl:text-[128px]">
               DEV<ShimmerText>TRACK</ShimmerText>
@@ -435,13 +324,51 @@ export function LandingPage() {
             {!isAuthenticated ? (
               <Link
                 href="/login"
-                className="dt-btn dt-btn-outline inline-flex h-12 items-center justify-center rounded-full border border-border/90 bg-card/90 px-7 text-sm font-medium whitespace-nowrap text-muted-foreground backdrop-blur-md hover:bg-elevated/95 hover:text-foreground"
+                className="dt-btn dt-btn-outline inline-flex h-12 items-center justify-center rounded-full border border-border/90 bg-card/90 px-7 text-sm font-medium whitespace-nowrap text-foreground backdrop-blur-md hover:bg-elevated/95"
               >
                 <span>{t('landing.login')}</span>
               </Link>
             ) : null}
           </motion.div>
         </motion.div>
+      </section>
+
+      {/* SECTION 1.5 — 4 Dedicated Navigation Deep-Dive Pages Bento */}
+      <section className="border-y border-border/70 bg-card/30 px-4 py-12 sm:px-6 sm:py-16">
+        <div className="mx-auto max-w-6xl">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {DEEP_DIVE_PAGES.map((card, idx) => {
+              const Icon = card.icon;
+              return (
+                <ScrollReveal key={card.href} delay={idx * 0.05}>
+                  <Link
+                    href={card.href}
+                    className="dt-btn dt-btn-outline group flex h-full flex-col justify-between rounded-2xl border border-border/80 bg-card/85 p-5 text-left backdrop-blur-md"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[10px] font-bold tracking-[0.18em] text-primary uppercase">
+                          {card.tag}
+                        </span>
+                        <Icon className="h-4 w-4 text-primary transition-transform duration-200 group-hover:scale-110" />
+                      </div>
+                      <h2 className="mt-2.5 font-mono text-sm font-bold text-foreground">
+                        {card.title}
+                      </h2>
+                      <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                        {card.description}
+                      </p>
+                    </div>
+                    <span className="mt-4 inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-primary">
+                      <span>Open page</span>
+                      <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+                    </span>
+                  </Link>
+                </ScrollReveal>
+              );
+            })}
+          </div>
+        </div>
       </section>
 
       {/* SECTION 2 — 5-Phrase Typewriter + Guided Interactive Tutorial Walkthrough */}
@@ -472,19 +399,25 @@ export function LandingPage() {
           <p className="text-2xl font-bold tracking-tight text-muted-foreground sm:text-5xl">
             {t('landing.narrativeTop')}
           </p>
-          <h2 className="bg-gradient-to-r from-primary via-orange-400 to-amber-300 bg-clip-text font-mono text-3xl font-extrabold tracking-tight text-transparent sm:text-6xl">
+          <h2 className="bg-gradient-to-r from-primary via-orange-500 to-amber-500 bg-clip-text font-mono text-3xl font-extrabold tracking-tight text-transparent sm:text-6xl">
             {t('landing.narrativeBottom')}
           </h2>
           <p className="mx-auto max-w-2xl pt-2 font-mono text-xs leading-relaxed text-muted-foreground sm:text-sm">
             {t('landing.narrativeBody')}
           </p>
-          <div className="pt-5">
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-5">
             <Link
               href={isAuthenticated ? '/dashboard' : '/register'}
               className="dt-btn dt-btn-primary group inline-flex h-11 items-center gap-2 rounded-full bg-gradient-to-r from-primary to-primary-hover px-7 text-sm font-semibold text-primary-foreground"
             >
               <span>{t('landing.launchWorkspace')}</span>
               <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
+            </Link>
+            <Link
+              href="/workflow"
+              className="dt-btn dt-btn-outline inline-flex h-11 items-center gap-2 rounded-full border border-border bg-card/85 px-6 text-sm font-medium text-foreground"
+            >
+              <span>Explore Full Workflow</span>
             </Link>
           </div>
         </ScrollReveal>
@@ -493,7 +426,7 @@ export function LandingPage() {
       {/* SECTION 4 — Infinite Tech Stack Marquee with Bigger Brand SVG Icons */}
       <section className="border-y border-border/60 py-16 sm:py-20">
         <ScrollReveal className="mx-auto max-w-5xl px-4 text-center">
-          <h2 className="bg-gradient-to-r from-primary via-amber-400 to-sky-400 bg-clip-text font-mono text-2xl font-bold tracking-tight text-transparent sm:text-4xl">
+          <h2 className="bg-gradient-to-r from-primary via-amber-500 to-sky-500 bg-clip-text font-mono text-2xl font-bold tracking-tight text-transparent sm:text-4xl">
             {t('landing.stackHeading')}
           </h2>
         </ScrollReveal>
@@ -568,7 +501,6 @@ export function LandingPage() {
                 LOCAL-FIRST · OPEN ARCHITECTURE
               </span>
             </div>
-            {/* Honest toggleable heart button — no hardcoded count */}
             <CraftLikeButton
               liked={liked}
               onToggle={handleToggleLike}
@@ -608,7 +540,7 @@ export function LandingPage() {
               </div>
             </div>
 
-            {/* Right Column: Interactive Layer Switcher + Glassmorphic Deck */}
+            {/* Right Column: Interactive Layer Switcher + 3D Book Page-Turn Deck */}
             <div className="space-y-4 md:col-span-7">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1 rounded-xl border border-border/80 bg-elevated/50 p-1">
@@ -757,7 +689,7 @@ export function LandingPage() {
                         isSelected
                           ? cn('scale-110 opacity-100 grayscale-0', iconActive)
                           : cn(
-                              'text-muted-foreground/75 opacity-75 grayscale group-hover:scale-110 group-hover:opacity-100 group-hover:grayscale-0',
+                              'text-muted-foreground opacity-75 grayscale group-hover:scale-110 group-hover:opacity-100 group-hover:grayscale-0',
                               iconHover,
                             ),
                       )}
@@ -771,7 +703,7 @@ export function LandingPage() {
         </ScrollReveal>
       </section>
 
-      {/* SECTION 7 — Three Click-to-Flip Crosshair Cards (Front = Icon Only, Back = Details) */}
+      {/* SECTION 7 — Three Click-to-Reveal Glassmorphic Crosshair Cards */}
       <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
         <div className="grid grid-cols-1 gap-6 md:grid-cols-3 md:gap-8">
           {FLIP_CARDS.map((card, idx) => (
@@ -788,189 +720,6 @@ export function LandingPage() {
           isAuthenticated ? t('landing.openDashboard') : t('landing.getStarted')
         }
       />
-
-      {/* SECTION 9 — 4-Column Structured Footer + Developer Attribution */}
-      <footer className="border-t border-border/70 bg-card/40 px-4 py-12 sm:px-6 sm:py-16">
-        <div className="mx-auto max-w-6xl">
-          <div className="grid grid-cols-2 gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-10">
-            <div className="col-span-2 space-y-4 lg:col-span-1">
-              <div className="flex items-center gap-2.5">
-                <div className="h-9 w-9 shrink-0">
-                  <DevTrackLogo variant="badge" />
-                </div>
-                <span className="font-mono text-lg font-bold tracking-tight text-foreground">
-                  Dev<span className="text-primary">Track</span>
-                </span>
-              </div>
-              <p className="font-mono text-[11px] tracking-[0.18em] text-muted-foreground uppercase">
-                {t('landing.footerTagline')}
-              </p>
-              <div className="flex items-center gap-3 text-muted-foreground">
-                <a
-                  href="https://github.com/Ememman"
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label="Ememman on GitHub"
-                  className="dt-btn dt-btn-outline flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card hover:text-primary"
-                >
-                  <Github className="h-4 w-4" />
-                </a>
-              </div>
-            </div>
-
-            <div className="space-y-3 font-mono text-xs">
-              <p className="font-semibold tracking-wider text-primary uppercase">
-                Platform
-              </p>
-              <ul className="space-y-2 text-muted-foreground">
-                <li>
-                  <Link href="/dashboard" className="hover:text-foreground">
-                    Dashboard
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/activity" className="hover:text-foreground">
-                    Activity Timeline
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/productivity" className="hover:text-foreground">
-                    Productivity Analytics
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/focus-sessions" className="hover:text-foreground">
-                    Focus Sessions
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/wrapped/monthly" className="hover:text-foreground">
-                    Monthly Wrapped
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/wrapped/yearly" className="hover:text-foreground">
-                    Yearly Wrapped
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            <div className="space-y-3 font-mono text-xs">
-              <p className="font-semibold tracking-wider text-primary uppercase">
-                Ecosystem
-              </p>
-              <ul className="space-y-2 text-muted-foreground">
-                <li>
-                  <Link href="/repositories" className="hover:text-foreground">
-                    GitHub Sync
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/standup" className="hover:text-foreground">
-                    Standup &amp; Digest
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/snippets" className="hover:text-foreground">
-                    Snippets Vault
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/toolbox" className="hover:text-foreground">
-                    Dev Toolbox
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/achievements" className="hover:text-foreground">
-                    Achievements
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/settings" className="hover:text-foreground">
-                    Settings &amp; Companion
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            <div className="space-y-3 font-mono text-xs">
-              <p className="font-semibold tracking-wider text-primary uppercase">
-                Access &amp; Legal
-              </p>
-              <ul className="space-y-2 text-muted-foreground">
-                <li>
-                  <Link href="/login" className="hover:text-foreground">
-                    {t('landing.login')}
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/register" className="hover:text-foreground">
-                    {t('landing.signUp')}
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/privacy" className="hover:text-foreground">
-                    Privacy Center
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/privacy-policy" className="hover:text-foreground">
-                    Privacy Policy
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/terms" className="hover:text-foreground">
-                    Terms of Service
-                  </Link>
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-border/70 pt-6 font-mono text-[11px] text-muted-foreground sm:flex-row">
-            <span>
-              © Copyright 2026, DevTrack — Personal Developer Journey &amp; Productivity Analytics.
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span>Developed By:</span>
-              <a
-                href="https://github.com/Ememman"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 font-semibold text-primary underline decoration-primary/40 underline-offset-4 transition-colors hover:decoration-primary"
-              >
-                James Emmanel Mendoza
-              </a>
-            </span>
-          </div>
-        </div>
-      </footer>
-
-      {/* Floating Gooey Quick-Jump FAB */}
-      <GooeyPlusReveal
-        className="right-4 bottom-5 md:right-5 md:bottom-6"
-        actions={[
-          {
-            id: 'top',
-            label: 'Back to Top',
-            icon: <ArrowUp className="h-3.5 w-3.5" />,
-            onClick: () => scrollToSection('top'),
-          },
-          {
-            id: 'workflow',
-            label: 'Workflow Demo',
-            icon: <Flame className="h-3.5 w-3.5" />,
-            onClick: () => scrollToSection('#workflow'),
-          },
-          {
-            id: 'privacy',
-            label: 'Privacy Architecture',
-            icon: <ShieldCheck className="h-3.5 w-3.5" />,
-            onClick: () => scrollToSection('#privacy'),
-          },
-        ]}
-      />
-    </div>
+    </LandingShell>
   );
 }

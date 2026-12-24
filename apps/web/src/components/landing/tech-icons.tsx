@@ -37,7 +37,7 @@ export const TECH_STACK_ITEMS: TechStackItem[] = [
   },
   {
     id: 'nextjs',
-    name: 'Next.js 15',
+    name: 'Next.js 16',
     accent: '#FFFFFF',
     icon: (
       <svg viewBox="0 0 24 24" className="h-12 w-12" aria-hidden="true">
@@ -90,7 +90,7 @@ export const TECH_STACK_ITEMS: TechStackItem[] = [
   },
   {
     id: 'electron',
-    name: 'Electron 35',
+    name: 'Electron 45',
     accent: '#9FEAF9',
     icon: (
       <svg viewBox="0 0 24 24" className="h-12 w-12" aria-hidden="true">
