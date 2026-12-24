@@ -21,27 +21,29 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile navigation"
-      className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-around border-t border-border bg-card/95 px-1 py-1 backdrop-blur-md md:hidden"
+      className="fixed inset-x-3 bottom-3 z-40 md:hidden"
     >
-      {NAV_ITEMS.map(({ href, labelKey, icon: Icon }) => {
-        const active = pathname === href || pathname.startsWith(`${href}/`);
-        return (
-          <Link
-            key={href}
-            href={href}
-            aria-current={active ? 'page' : undefined}
-            className={cn(
-              'flex min-h-[48px] min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-lg px-2 text-[11px] font-medium transition-colors',
-              active
-                ? 'text-primary'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            <Icon className="h-4 w-4" />
-            <span>{t(labelKey)}</span>
-          </Link>
-        );
-      })}
+      <div className="dt-nav-dock mx-auto flex max-w-md items-center justify-around gap-1 rounded-2xl p-1.5 backdrop-blur-xl">
+        {NAV_ITEMS.map(({ href, labelKey, icon: Icon }) => {
+          const active = pathname === href || pathname.startsWith(`${href}/`);
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-current={active ? 'page' : undefined}
+              className={cn(
+                'dt-nav-item relative flex min-h-[46px] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-[10px] font-semibold transition-all',
+                active
+                  ? 'dt-nav-pill-active text-[#A63206] dark:text-[#FF8D5A]'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              <Icon className="h-4 w-4" />
+              <span>{t(labelKey)}</span>
+            </Link>
+          );
+        })}
+      </div>
     </nav>
   );
 }

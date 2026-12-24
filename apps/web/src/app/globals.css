@@ -702,7 +702,102 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .dt-btn:hover,
   .dt-btn:active,
-  .dt-btn::after {
+  .dt-btn::after,
+  .dt-nav-item:hover,
+  .dt-nav-item:active {
     transform: none !important;
   }
+}
+
+/* ============================================================================
+ * 3D TACTILE NAVBAR SYSTEM (LIGHT & DARK OBSIDIAN EMBER)
+ * Machined recessed dock + elevated 3D active ember keycap + raised hover cap
+ * ========================================================================== */
+
+.dt-header-3d {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(20, 23, 31, 0.06),
+    0 12px 30px -14px rgba(20, 23, 31, 0.16),
+    0 3px 8px -4px rgba(20, 23, 31, 0.08);
+}
+
+.dark .dt-header-3d {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.11),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.55),
+    0 16px 38px -12px rgba(0, 0, 0, 0.72),
+    0 4px 12px -4px rgba(0, 0, 0, 0.5);
+}
+
+.dt-nav-dock {
+  background: linear-gradient(180deg, #e7e4de 0%, #f1efea 100%);
+  border: 1px solid rgba(20, 23, 31, 0.09);
+  box-shadow:
+    inset 0 2px 5px rgba(20, 23, 31, 0.13),
+    inset 0 1px 2px rgba(20, 23, 31, 0.08),
+    0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.dark .dt-nav-dock {
+  background: linear-gradient(180deg, #090b0f 0%, #131720 100%);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.8),
+    inset 0 1px 2px rgba(0, 0, 0, 0.6),
+    0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.dt-nav-item {
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 180ms ease;
+}
+
+@media (hover: hover) {
+  .dt-nav-item:not([aria-current="page"]):hover {
+    transform: translateY(-1px);
+  }
+}
+
+.dt-nav-item:active {
+  transform: translateY(1px) scale(0.975);
+}
+
+.dt-nav-pill-active {
+  background: linear-gradient(180deg, #ffffff 0%, #fff2e9 100%);
+  border: 1px solid rgba(204, 65, 11, 0.28);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    inset 0 -2px 0 rgba(204, 65, 11, 0.2),
+    0 4px 10px -2px rgba(204, 65, 11, 0.18),
+    0 2px 4px -1px rgba(20, 23, 31, 0.1);
+}
+
+.dark .dt-nav-pill-active {
+  background: linear-gradient(180deg, #4d2313 0%, #35170c 58%, #261008 100%);
+  border: 1px solid rgba(255, 113, 51, 0.36);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 184, 145, 0.28),
+    inset 0 -2.5px 0 rgba(0, 0, 0, 0.62),
+    0 5px 14px -3px rgba(0, 0, 0, 0.72),
+    0 2px 6px -2px rgba(255, 113, 51, 0.22);
+}
+
+.dt-nav-pill-hover {
+  background: linear-gradient(180deg, #ffffff 0%, #f5f3ee 100%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    inset 0 -2px 0 rgba(20, 23, 31, 0.09),
+    0 3px 8px -2px rgba(20, 23, 31, 0.12),
+    0 1px 2px rgba(20, 23, 31, 0.06);
+}
+
+.dark .dt-nav-pill-hover {
+  background: linear-gradient(180deg, #272d39 0%, #1c2029 100%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.5),
+    0 4px 10px -2px rgba(0, 0, 0, 0.6),
+    0 1px 2px rgba(0, 0, 0, 0.42);
 }
