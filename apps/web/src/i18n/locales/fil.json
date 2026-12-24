@@ -454,6 +454,7 @@
     }
   },
   "landing": {
+    "navHome": "Home",
     "navFeatures": "Mga Tampok",
     "navWorkflow": "Daloy",
     "navPrivacy": "Privacy",
