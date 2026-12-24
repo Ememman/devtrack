@@ -645,7 +645,7 @@ export function SpotlightFinale({
         <div className="mt-9">
           <Link
             href={isAuthenticated ? '/dashboard' : '/register'}
-            className="dt-btn dt-btn-stroke group inline-flex h-12 items-center gap-2 rounded-full px-8 text-sm font-semibold backdrop-blur-md"
+            className="dt-btn dt-btn-stroke group inline-flex h-12 items-center gap-2.5 rounded-2xl px-8 text-sm font-semibold backdrop-blur-md"
           >
             <span>{ctaLabel}</span>
             <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
@@ -1458,14 +1458,19 @@ export function InteractiveWorkflowDemo({
                   </SkeletonReveal>
 
                   <div className="mt-5 flex items-center justify-between">
-                    <Link href={isAuthenticated ? '/dashboard' : '/login'}>
-                      <LearnMoreHover>Try it live</LearnMoreHover>
+                    <Link
+                      href={isAuthenticated ? '/dashboard' : '/login'}
+                      className="dt-btn dt-btn-ember-ghost group inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold"
+                    >
+                      <span>Try it live</span>
+                      <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1" />
                     </Link>
                     <Link
                       href={isAuthenticated ? '/dashboard' : '/register'}
-                      className="dt-btn dt-btn-primary rounded-full px-4 py-1.5 text-xs font-semibold text-primary-foreground"
+                      className="dt-btn dt-btn-primary group inline-flex items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-semibold text-primary-foreground"
                     >
                       <span>{isAuthenticated ? dashboardLabel : signUpLabel}</span>
+                      <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1" />
                     </Link>
                   </div>
                 </div>

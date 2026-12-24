@@ -314,7 +314,7 @@ export function LandingPage() {
           >
             <Link
               href={isAuthenticated ? '/dashboard' : '/register'}
-              className="dt-btn dt-btn-stroke group inline-flex h-12 items-center justify-center gap-2 rounded-full px-8 text-sm font-semibold whitespace-nowrap backdrop-blur-md"
+              className="dt-btn dt-btn-stroke group inline-flex h-12 items-center justify-center gap-2.5 rounded-2xl px-8 text-sm font-semibold whitespace-nowrap backdrop-blur-md"
             >
               <span>
                 {isAuthenticated ? t('landing.openDashboard') : t('landing.getStarted')}
@@ -324,9 +324,10 @@ export function LandingPage() {
             {!isAuthenticated ? (
               <Link
                 href="/login"
-                className="dt-btn dt-btn-outline inline-flex h-12 items-center justify-center rounded-full border border-border/90 bg-card/90 px-7 text-sm font-medium whitespace-nowrap text-foreground backdrop-blur-md hover:bg-elevated/95"
+                className="dt-btn dt-btn-surface group inline-flex h-12 items-center justify-center gap-2 rounded-2xl px-7 text-sm font-semibold whitespace-nowrap backdrop-blur-md"
               >
                 <span>{t('landing.login')}</span>
+                <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
               </Link>
             ) : null}
           </motion.div>
@@ -408,14 +409,14 @@ export function LandingPage() {
           <div className="flex flex-wrap items-center justify-center gap-3 pt-5">
             <Link
               href={isAuthenticated ? '/dashboard' : '/register'}
-              className="dt-btn dt-btn-stroke group inline-flex h-11 items-center gap-2 rounded-full px-7 text-sm font-semibold backdrop-blur-md"
+              className="dt-btn dt-btn-stroke group inline-flex h-11 items-center gap-2 rounded-2xl px-7 text-sm font-semibold backdrop-blur-md"
             >
               <span>{t('landing.launchWorkspace')}</span>
               <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
             </Link>
             <Link
               href="/workflow"
-              className="dt-btn dt-btn-outline inline-flex h-11 items-center gap-2 rounded-full border border-border bg-card/85 px-6 text-sm font-medium text-foreground"
+              className="dt-btn dt-btn-surface group inline-flex h-11 items-center gap-2 rounded-2xl px-6 text-sm font-semibold backdrop-blur-md"
             >
               <span>Explore Full Workflow</span>
             </Link>
