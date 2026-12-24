@@ -195,7 +195,7 @@ export function LandingShell({
                 <>
                   <Link
                     href="/login"
-                    className="dt-btn dt-btn-outline hidden h-9 shrink-0 items-center rounded-xl border border-border bg-card/85 px-3.5 text-xs font-medium whitespace-nowrap text-foreground hover:bg-elevated sm:inline-flex"
+                    className="dt-btn dt-btn-surface hidden h-9 shrink-0 items-center rounded-xl px-3.5 text-xs font-medium whitespace-nowrap backdrop-blur-md sm:inline-flex"
                   >
                     {t('landing.login')}
                   </Link>
