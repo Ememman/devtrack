@@ -179,6 +179,45 @@ const FEATURE_INDEX: FeatureEntry[] = [
   },
 ];
 
+const SHOWCASE_PILLARS = [
+  {
+    id: 'inbox-ci',
+    step: '01',
+    eyebrow: 'GITHUB & DORA CI',
+    title: 'ATTENTION INBOX & LIVE CI HEALTH',
+    description:
+      'Prioritize broken builds, waiting reviews, and deployment velocity in one focused triage view.',
+    icon: Inbox,
+  },
+  {
+    id: 'calendar',
+    step: '02',
+    eyebrow: 'CALENDAR DEEP WORK',
+    title: 'PROTECT YOUR MAKER BLOCKS',
+    description:
+      'Read-only .ics sync merges overlapping meetings and measures true ≥90m uninterrupted focus windows.',
+    icon: CalendarClock,
+  },
+  {
+    id: 'wrapped',
+    step: '03',
+    eyebrow: 'WRAPPED & WEEKLY RECAP',
+    title: 'YOUR YEAR IN MOTION',
+    description:
+      'Generate story-grade recaps, 1080×1920 PNG cards, and expiring links with private repos masked.',
+    icon: Trophy,
+  },
+  {
+    id: 'vscode-ai',
+    step: '04',
+    eyebrow: 'VS CODE & VERIFIED AI',
+    title: 'ZERO-CODE IDE & PREVIEW-LOCKED AI',
+    description:
+      'Track workspace, language, and branch metadata only — and inspect the exact SHA-256 JSON payload before any AI recap.',
+    icon: Code2,
+  },
+] as const;
+
 function CapabilityDissolveCard({
   item,
   pinned,
@@ -207,15 +246,15 @@ function CapabilityDissolveCard({
       onClick={onTogglePin}
       whileHover={prefersReducedMotion ? undefined : { y: -4 }}
       whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
-      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
       className={cn(
-        'group relative flex min-h-[188px] w-full cursor-pointer items-center justify-center overflow-hidden rounded-2xl border border-border/80 bg-card/95 p-5 text-left transition-shadow duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:min-h-[200px]',
+        'group relative flex min-h-[188px] w-full cursor-pointer items-center justify-center overflow-hidden rounded-2xl border border-border/80 bg-card/95 p-5 text-left transition-shadow duration-350 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:min-h-[200px]',
         isOpen
           ? 'shadow-[0_18px_38px_-14px_rgba(204,65,11,0.22),0_4px_12px_-4px_rgba(20,23,31,0.08)] dark:shadow-[0_22px_46px_-12px_rgba(0,0,0,0.75)]'
           : 'shadow-[0_6px_18px_-12px_rgba(20,23,31,0.12)] dark:shadow-none',
       )}
     >
-      {/* FRONT LAYER — Clean Centered Icon Only (dissolves gently back on hover/click) */}
+      {/* FRONT LAYER — Clean Centered Icon Only (smooth dissolve out & graceful return) */}
       <motion.span
         aria-hidden={isOpen}
         animate={
@@ -227,7 +266,11 @@ function CapabilityDissolveCard({
               }
             : { opacity: 1, scale: 1, y: 0 }
         }
-        transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+        transition={{
+          duration: isOpen ? 0.28 : 0.36,
+          delay: isOpen ? 0 : 0.08,
+          ease: [0.22, 1, 0.36, 1],
+        }}
         className="relative z-10 flex items-center justify-center text-foreground/85"
       >
         <Icon className="h-9 w-9 stroke-[1.75]" />
@@ -239,9 +282,12 @@ function CapabilityDissolveCard({
         initial={false}
         animate={{
           opacity: isOpen ? 1 : 0,
-          scale: isOpen ? 1 : prefersReducedMotion ? 1 : 1.05,
+          scale: isOpen ? 1 : prefersReducedMotion ? 1 : 1.06,
         }}
-        transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+        transition={{
+          duration: isOpen ? 0.38 : 0.32,
+          ease: [0.22, 1, 0.36, 1],
+        }}
         className={cn(
           'pointer-events-none absolute inset-0 z-10',
           'bg-[linear-gradient(180deg,rgba(204,65,11,0.2)_0%,rgba(255,233,218,0.92)_46%,rgba(255,252,249,0.98)_100%)]',
@@ -269,7 +315,7 @@ function CapabilityDissolveCard({
         />
       </motion.span>
 
-      {/* CHOREOGRAPHED FOREGROUND REVEAL — Staggered Tag, Title & Description */}
+      {/* CHOREOGRAPHED FOREGROUND REVEAL — Smooth Entrance & Exit */}
       <AnimatePresence>
         {isOpen ? (
           <motion.span
@@ -277,15 +323,15 @@ function CapabilityDissolveCard({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
             className="absolute inset-0 z-20 flex flex-col justify-between p-5"
           >
-            {/* 1. Tag badge glides in first */}
+            {/* 1. Tag badge glides smoothly in & out */}
             <motion.span
-              initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.94 }}
+              initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.94 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.26, delay: 0.03, ease: [0.22, 1, 0.36, 1] }}
+              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.95 }}
+              transition={{ duration: 0.32, delay: 0.04, ease: [0.22, 1, 0.36, 1] }}
               className="flex items-center justify-between gap-2"
             >
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#CC410B]/12 px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#A63206] uppercase dark:bg-black/35 dark:text-[#FFD6C2]">
@@ -294,14 +340,14 @@ function CapabilityDissolveCard({
               </span>
             </motion.span>
 
-            {/* 2 & 3. Title sweeps up cleanly, followed by description */}
+            {/* 2 & 3. Title & description sweep smoothly in and recede smoothly out */}
             <span className="block space-y-1.5">
               <span className="block overflow-hidden">
                 <motion.span
-                  initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
+                  initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 18 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 6 }}
-                  transition={{ duration: 0.28, delay: 0.07, ease: [0.22, 1, 0.36, 1] }}
+                  exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
+                  transition={{ duration: 0.34, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
                   className="block font-mono text-base leading-tight font-bold text-[#14171F] dark:text-white"
                 >
                   {item.title}
@@ -309,10 +355,10 @@ function CapabilityDissolveCard({
               </span>
               <span className="block overflow-hidden">
                 <motion.span
-                  initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 14 }}
+                  initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 6 }}
-                  transition={{ duration: 0.3, delay: 0.13, ease: [0.22, 1, 0.36, 1] }}
+                  exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+                  transition={{ duration: 0.36, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
                   className="block text-xs leading-relaxed text-[#374151] dark:text-white/85"
                 >
                   {item.summary}
@@ -329,6 +375,8 @@ function CapabilityDissolveCard({
 export default function FeaturesPage() {
   const { isAuthenticated } = useAuth();
   const { t } = useI18n();
+  const prefersReducedMotion = useReducedMotion();
+  const [activePillar, setActivePillar] = useState(0);
   const [activeCategory, setActiveCategory] = useState<FeatureCategory>('all');
   const [revealedCardId, setRevealedCardId] = useState<string | null>(null);
 
@@ -380,153 +428,320 @@ export default function FeaturesPage() {
         </motion.div>
       </section>
 
-      {/* Signature 12-Column Asymmetric Visual Bento Showcase */}
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-          {/* Bento 1 (7 cols): Attention Inbox & DORA CI */}
-          <ScrollReveal className="flex flex-col justify-between rounded-3xl border border-border/80 bg-card/90 p-6 shadow-xl lg:col-span-7">
-            <div className="space-y-1.5">
-              <span className="font-mono text-[10px] font-bold tracking-[0.2em] text-primary uppercase">
-                GITHUB &amp; DORA CI
-              </span>
-              <h2 className="font-mono text-xl font-bold text-foreground">
-                Attention Inbox &amp; Live CI Health
-              </h2>
-              <p className="text-xs text-muted-foreground sm:text-sm">
-                Prioritize broken builds, waiting reviews, and deployment velocity in one glance.
-              </p>
-            </div>
+      {/* Editorial Split Feature Showcase (Vertical Indicator Rail + Framed Live Visual Canvas) */}
+      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
+        <ScrollReveal className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14">
+          {/* Left Column: Clean Vertical Editorial List with Sliding Active Rail */}
+          <div className="space-y-2 lg:col-span-5">
+            {SHOWCASE_PILLARS.map((pillar, idx) => {
+              const isActive = activePillar === idx;
+              return (
+                <button
+                  key={pillar.id}
+                  type="button"
+                  data-no-btn-hover
+                  aria-current={isActive ? 'true' : undefined}
+                  onMouseEnter={() => setActivePillar(idx)}
+                  onFocus={() => setActivePillar(idx)}
+                  onClick={() => setActivePillar(idx)}
+                  className={cn(
+                    'group relative block w-full cursor-pointer py-4 text-left transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none sm:py-5',
+                    isActive ? 'pl-6 opacity-100' : 'pl-3 opacity-50 hover:opacity-85',
+                  )}
+                >
+                  {/* Sliding Obsidian Ember vertical indicator line */}
+                  {isActive ? (
+                    <motion.span
+                      layoutId="features-editorial-rail"
+                      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                      className="absolute inset-y-3.5 left-0 w-[3px] rounded-full bg-primary shadow-[0_0_16px_rgba(204,65,11,0.45)] dark:shadow-[0_0_18px_rgba(255,113,51,0.7)]"
+                    />
+                  ) : null}
 
-            <div className="mt-6 space-y-2.5 rounded-2xl border border-border/80 bg-background/70 p-3.5 font-mono text-xs sm:p-4">
-              <div className="flex items-center justify-between gap-2">
-                <span className="flex min-w-0 items-center gap-2 text-foreground">
-                  <span className="h-2 w-2 shrink-0 rounded-full bg-[color:var(--danger)]" />
-                  <span className="truncate">devtrack #194 · CI failed on e2e-a11y</span>
+                  <span className="block font-mono text-[10px] font-bold tracking-[0.2em] text-primary uppercase">
+                    {pillar.step} · {pillar.eyebrow}
+                  </span>
+                  <span className="mt-1.5 block font-mono text-lg leading-snug font-black tracking-tight text-foreground sm:text-xl">
+                    {pillar.title}
+                  </span>
+                  <span className="mt-2 block max-w-md text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                    {pillar.description}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Right Column: Tall Framed Live Visual Showcase Canvas */}
+          <div className="min-w-0 lg:col-span-7">
+            <div className="relative flex min-h-[380px] flex-col justify-between overflow-hidden rounded-[28px] border border-border/90 bg-card/95 p-5 shadow-[0_24px_60px_-24px_rgba(20,23,31,0.16),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-xl dark:border-white/[0.1] dark:bg-[#12151C]/95 dark:shadow-[0_28px_72px_-20px_rgba(0,0,0,0.78),inset_0_1px_0_rgba(255,255,255,0.08)] sm:min-h-[440px] sm:p-8">
+              {/* Subtle top Obsidian Ember ambient illumination */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-24 left-1/2 h-52 w-80 -translate-x-1/2 rounded-full bg-primary/14 blur-3xl dark:bg-primary/20"
+              />
+
+              {/* Showcase Window Top Chrome */}
+              <div className="relative z-10 flex items-center justify-between gap-2 border-b border-border/70 pb-4 font-mono text-[11px]">
+                <span className="inline-flex items-center gap-2 font-bold text-foreground">
+                  <span className="h-2 w-2 rounded-full bg-primary" />
+                  <span>{SHOWCASE_PILLARS[activePillar].eyebrow}</span>
                 </span>
-                <span className="shrink-0 text-[10px] font-bold text-primary">Failing CI</span>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="flex min-w-0 items-center gap-2 text-foreground">
-                  <span className="h-2 w-2 shrink-0 rounded-full bg-primary" />
-                  <span className="truncate">devtrack #191 · Review requested</span>
+                <span className="text-muted-foreground">
+                  {SHOWCASE_PILLARS[activePillar].step} / 04
                 </span>
-                <span className="shrink-0 text-[10px] text-muted-foreground">2d old</span>
               </div>
-              <div className="grid grid-cols-3 gap-2 border-t border-border/60 pt-3">
-                <div>
-                  <p className="text-[10px] text-muted-foreground">PASS RATE</p>
-                  <p className="text-sm font-bold text-foreground">98.4%</p>
+
+              {/* Smooth Entrance & Exit Animated Feature Preview Stage */}
+              <div className="relative z-10 my-6 flex-1">
+                <AnimatePresence mode="wait">
+                  {activePillar === 0 ? (
+                    <motion.div
+                      key="pillar-inbox-ci"
+                      initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 18, scale: 0.97 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -14, scale: 0.98 }}
+                      transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+                      className="space-y-4 font-mono text-xs"
+                    >
+                      <div className="space-y-2.5">
+                        {[
+                          {
+                            title: 'devtrack #194 · CI failed on e2e-a11y',
+                            badge: 'Failing CI',
+                            dot: 'bg-[color:var(--danger)]',
+                            badgeClass: 'bg-[color:var(--danger)]/14 text-[color:var(--danger)]',
+                          },
+                          {
+                            title: 'devtrack #191 · Review requested',
+                            badge: '2d old',
+                            dot: 'bg-primary',
+                            badgeClass: 'bg-primary/14 text-primary',
+                          },
+                          {
+                            title: 'devtrack #188 · Stale draft PR',
+                            badge: 'Needs triage',
+                            dot: 'bg-[color:var(--warning)]',
+                            badgeClass: 'bg-elevated text-muted-foreground',
+                          },
+                        ].map((row) => (
+                          <div
+                            key={row.title}
+                            className="flex items-center justify-between gap-2 rounded-2xl border border-border/80 bg-background/80 px-3.5 py-3"
+                          >
+                            <span className="flex min-w-0 items-center gap-2.5 text-foreground">
+                              <span className={cn('h-2 w-2 shrink-0 rounded-full', row.dot)} />
+                              <span className="truncate">{row.title}</span>
+                            </span>
+                            <span
+                              className={cn(
+                                'shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold',
+                                row.badgeClass,
+                              )}
+                            >
+                              {row.badge}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2.5 pt-1 sm:grid-cols-4">
+                        {[
+                          { label: 'PASS RATE', value: '98.4%', accent: false },
+                          { label: 'DEPLOYS', value: '6.4/wk', accent: true },
+                          { label: 'MTTR', value: '1.1h', accent: false },
+                          { label: 'CFR', value: '0.8%', accent: false },
+                        ].map((kpi) => (
+                          <div
+                            key={kpi.label}
+                            className="rounded-2xl border border-border/80 bg-elevated/55 p-3"
+                          >
+                            <p className="text-[9px] text-muted-foreground">{kpi.label}</p>
+                            <p
+                              className={cn(
+                                'mt-1 text-base font-black',
+                                kpi.accent ? 'text-primary' : 'text-foreground',
+                              )}
+                            >
+                              {kpi.value}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </motion.div>
+                  ) : activePillar === 1 ? (
+                    <motion.div
+                      key="pillar-calendar"
+                      initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 18, scale: 0.97 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -14, scale: 0.98 }}
+                      transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+                      className="space-y-4 font-mono text-xs"
+                    >
+                      <div className="rounded-2xl border border-border/80 bg-background/80 p-4 sm:p-5">
+                        <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+                          <span>09:00</span>
+                          <span>12:00</span>
+                          <span>15:00</span>
+                          <span>18:00</span>
+                        </div>
+                        <div className="mt-3 flex h-10 gap-1.5 overflow-hidden rounded-xl">
+                          <div className="flex w-[14%] items-center justify-center rounded-lg bg-[color:var(--warning)]/80 text-[9px] font-bold text-white">
+                            Meet
+                          </div>
+                          <div className="flex w-[35%] items-center justify-center rounded-lg bg-primary text-[10px] font-bold text-white">
+                            Deep Work · 160m
+                          </div>
+                          <div className="flex w-[15%] items-center justify-center rounded-lg bg-[color:var(--warning)]/80 text-[9px] font-bold text-white">
+                            Sync
+                          </div>
+                          <div className="flex w-[36%] items-center justify-center rounded-lg bg-primary text-[10px] font-bold text-white">
+                            Deep Work · 180m
+                          </div>
+                        </div>
+                        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                          <span className="text-muted-foreground">
+                            Overlapping .ics events merged automatically
+                          </span>
+                          <span className="font-bold text-primary">5.6h uninterrupted</span>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="rounded-2xl border border-primary/30 bg-primary/8 p-4">
+                          <p className="text-[10px] text-muted-foreground">MAKER BLOCKS ≥90M</p>
+                          <p className="mt-1 text-2xl font-black text-primary">2 Blocks</p>
+                        </div>
+                        <div className="rounded-2xl border border-border/80 bg-elevated/55 p-4">
+                          <p className="text-[10px] text-muted-foreground">MEETING LOAD</p>
+                          <p className="mt-1 text-2xl font-black text-foreground">1.4h / 8h</p>
+                        </div>
+                      </div>
+                    </motion.div>
+                  ) : activePillar === 2 ? (
+                    <motion.div
+                      key="pillar-wrapped"
+                      initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 18, scale: 0.97 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -14, scale: 0.98 }}
+                      transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+                      className="space-y-4 font-mono text-xs"
+                    >
+                      <div className="rounded-2xl border border-primary/35 bg-gradient-to-br from-primary/14 via-background/85 to-background/95 p-5">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-bold text-primary">
+                          <span>DECEMBER WRAPPED · 2026</span>
+                          <span className="rounded-full bg-primary/15 px-2.5 py-0.5">
+                            28d STREAK
+                          </span>
+                        </div>
+                        <p className="mt-3 text-3xl font-black text-foreground sm:text-4xl">
+                          412 Commits
+                        </p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          68.4h Deep Work · 96% PR Merge Rate · +18% WoW
+                        </p>
+
+                        <div className="mt-5 space-y-2">
+                          {[
+                            { name: 'TypeScript', pct: 64 },
+                            { name: 'Python', pct: 22 },
+                            { name: 'Go', pct: 14 },
+                          ].map((lang) => (
+                            <div key={lang.name} className="space-y-1">
+                              <div className="flex justify-between text-[10px]">
+                                <span className="text-foreground">{lang.name}</span>
+                                <span className="text-muted-foreground">{lang.pct}%</span>
+                              </div>
+                              <div className="h-1.5 overflow-hidden rounded-full bg-elevated">
+                                <div
+                                  className="h-full rounded-full bg-primary"
+                                  style={{ width: `${lang.pct}%` }}
+                                />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border/80 bg-elevated/55 px-4 py-3 text-[11px]">
+                        <span className="text-foreground">Export 1080×1920 PNG</span>
+                        <span className="font-semibold text-primary">
+                          Private repos masked · Expiring link
+                        </span>
+                      </div>
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key="pillar-vscode-ai"
+                      initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 18, scale: 0.97 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -14, scale: 0.98 }}
+                      transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+                      className="space-y-3.5 font-mono text-xs"
+                    >
+                      <div className="rounded-2xl border border-border/80 bg-background/80 p-4">
+                        <div className="flex items-center justify-between text-[10px]">
+                          <span className="font-bold text-primary">VS CODE HEARTBEAT (OPT-IN)</span>
+                          <span className="text-muted-foreground">0 source code</span>
+                        </div>
+                        <div className="mt-3 space-y-1 text-foreground">
+                          <p>workspace: &quot;devtrack&quot;</p>
+                          <p className="text-muted-foreground">
+                            languageId: &quot;typescript&quot; · branch: &quot;main&quot;
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="rounded-2xl border border-primary/35 bg-primary/8 p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[10px]">
+                          <span className="font-bold text-primary">AI SUMMARY PREVIEW LOCK</span>
+                          <span className="rounded-full bg-primary/15 px-2 py-0.5 font-semibold text-primary">
+                            SHA-256: 9f8a4c…e71b
+                          </span>
+                        </div>
+                        <p className="mt-3 leading-relaxed text-foreground">
+                          Inspect every aggregate field before generating a recap — runs locally at
+                          $0 or with your opt-in provider, private repos masked.
+                        </p>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              {/* Bottom Step Dots + Next Action */}
+              <div className="relative z-10 flex items-center justify-between gap-2 border-t border-border/70 pt-4">
+                <div className="flex items-center gap-1.5">
+                  {SHOWCASE_PILLARS.map((pillar, idx) => (
+                    <button
+                      key={pillar.id}
+                      type="button"
+                      data-no-btn-hover
+                      aria-label={`View ${pillar.title}`}
+                      onClick={() => setActivePillar(idx)}
+                      className={cn(
+                        'h-2 cursor-pointer rounded-full transition-all duration-300',
+                        activePillar === idx
+                          ? 'w-7 bg-primary'
+                          : 'w-2 bg-border hover:bg-muted-foreground/50',
+                      )}
+                    />
+                  ))}
                 </div>
-                <div>
-                  <p className="text-[10px] text-muted-foreground">DEPLOYS</p>
-                  <p className="text-sm font-bold text-primary">6.4/wk</p>
-                </div>
-                <div>
-                  <p className="text-[10px] text-muted-foreground">MTTR</p>
-                  <p className="text-sm font-bold text-foreground">1.1h</p>
-                </div>
+                <button
+                  type="button"
+                  data-no-btn-hover
+                  onClick={() =>
+                    setActivePillar((prev) => (prev + 1) % SHOWCASE_PILLARS.length)
+                  }
+                  className="cursor-pointer font-mono text-[11px] font-semibold text-primary hover:underline"
+                >
+                  Next highlight →
+                </button>
               </div>
             </div>
-          </ScrollReveal>
-
-          {/* Bento 2 (5 cols): Calendar Deep Work */}
-          <ScrollReveal
-            delay={0.05}
-            className="flex flex-col justify-between rounded-3xl border border-border/80 bg-card/90 p-6 shadow-xl lg:col-span-5"
-          >
-            <div className="space-y-1.5">
-              <span className="font-mono text-[10px] font-bold tracking-[0.2em] text-primary uppercase">
-                CALENDAR DEEP WORK
-              </span>
-              <h2 className="font-mono text-xl font-bold text-foreground">
-                Protect Your Maker Blocks
-              </h2>
-              <p className="text-xs text-muted-foreground sm:text-sm">
-                Read-only .ics sync merges overlapping meetings and counts ≥90m focus windows.
-              </p>
-            </div>
-
-            <div className="mt-6 space-y-3 rounded-2xl border border-border/80 bg-background/70 p-4 font-mono text-xs">
-              <div className="flex justify-between text-[10px] text-muted-foreground">
-                <span>09:00</span>
-                <span>12:00</span>
-                <span>15:00</span>
-                <span>18:00</span>
-              </div>
-              <div className="flex h-6 gap-1 overflow-hidden rounded-lg">
-                <div className="w-[14%] rounded bg-[color:var(--warning)]/80" title="Standup" />
-                <div className="w-[34%] rounded bg-primary/85" title="Deep Work 160m" />
-                <div className="w-[16%] rounded bg-[color:var(--warning)]/80" title="Sync" />
-                <div className="w-[36%] rounded bg-primary/85" title="Deep Work 180m" />
-              </div>
-              <div className="flex items-center justify-between pt-1 text-[11px]">
-                <span className="text-muted-foreground">2 blocks ≥90m</span>
-                <span className="font-bold text-primary">5.6h uninterrupted</span>
-              </div>
-            </div>
-          </ScrollReveal>
-
-          {/* Bento 3 (5 cols): Weekly Recap & Wrapped */}
-          <ScrollReveal
-            delay={0.08}
-            className="flex flex-col justify-between rounded-3xl border border-primary/35 bg-gradient-to-br from-card via-card to-primary/12 p-6 shadow-xl lg:col-span-5"
-          >
-            <div className="space-y-1.5">
-              <span className="font-mono text-[10px] font-bold tracking-[0.2em] text-primary uppercase">
-                WRAPPED &amp; WEEKLY RECAP
-              </span>
-              <h2 className="font-mono text-xl font-bold text-foreground">
-                Your Year in Motion
-              </h2>
-              <p className="text-xs text-muted-foreground sm:text-sm">
-                Export crisp 1080×1920 PNG cards or expiring links with private repos masked.
-              </p>
-            </div>
-
-            <div className="mt-6 rounded-2xl border border-primary/35 bg-background/80 p-4 font-mono">
-              <div className="flex items-center justify-between text-[10px] text-primary">
-                <span className="font-bold">DECEMBER WRAPPED</span>
-                <span>28d STREAK</span>
-              </div>
-              <p className="mt-2 text-2xl font-black text-foreground">412 Commits</p>
-              <p className="mt-1 text-[11px] text-muted-foreground">
-                Top Stack: TypeScript · 68.4h Deep Work
-              </p>
-            </div>
-          </ScrollReveal>
-
-          {/* Bento 4 (7 cols): VS Code + Opt-In AI Summaries */}
-          <ScrollReveal
-            delay={0.1}
-            className="flex flex-col justify-between rounded-3xl border border-border/80 bg-card/90 p-6 shadow-xl lg:col-span-7"
-          >
-            <div className="space-y-1.5">
-              <span className="font-mono text-[10px] font-bold tracking-[0.2em] text-primary uppercase">
-                VS CODE &amp; VERIFIED AI
-              </span>
-              <h2 className="font-mono text-xl font-bold text-foreground">
-                Zero-Code IDE Telemetry &amp; Preview-Locked AI
-              </h2>
-              <p className="text-xs text-muted-foreground sm:text-sm">
-                Track language and branch metadata only, and review the exact SHA-256 JSON payload
-                before generating any summary.
-              </p>
-            </div>
-
-            <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 font-mono text-xs">
-              <div className="rounded-2xl border border-border/80 bg-background/70 p-4">
-                <p className="text-[10px] font-bold text-primary">VS CODE HEARTBEAT</p>
-                <p className="mt-2 text-foreground">workspace: &quot;devtrack&quot;</p>
-                <p className="text-muted-foreground">lang: &quot;typescript&quot; · branch: &quot;main&quot;</p>
-              </div>
-              <div className="rounded-2xl border border-border/80 bg-background/70 p-4">
-                <p className="text-[10px] font-bold text-primary">AI SUMMARY LOCK</p>
-                <p className="mt-2 text-foreground">SHA-256: 9f8a4c…e71b</p>
-                <p className="text-muted-foreground">Local $0 mode · repos masked</p>
-              </div>
-            </div>
-          </ScrollReveal>
-        </div>
+          </div>
+        </ScrollReveal>
       </section>
 
       {/* Clean Filterable Capability Index */}
