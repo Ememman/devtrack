@@ -119,8 +119,8 @@ export function LandingShell({
             className={cn(
               'mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-2 px-3 transition-all duration-300 sm:h-16 sm:gap-3 sm:px-6 lg:px-8',
               scrolled
-                ? 'rounded-2xl border border-primary/25 bg-card/85 shadow-[0_14px_38px_-14px_rgba(0,0,0,0.65)] backdrop-blur-xl'
-                : 'border-b border-border/70 bg-background/80 backdrop-blur-xl',
+                ? 'rounded-2xl border border-primary/25 bg-card/90 shadow-[0_14px_32px_-14px_rgba(15,23,42,0.14)] dark:shadow-[0_14px_38px_-14px_rgba(0,0,0,0.65)] backdrop-blur-xl'
+                : 'border-b border-border/70 bg-background/85 backdrop-blur-xl',
             )}
           >
             {/* Brand Left */}
