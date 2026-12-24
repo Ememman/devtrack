@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   Activity,
   Award,
@@ -179,10 +179,158 @@ const FEATURE_INDEX: FeatureEntry[] = [
   },
 ];
 
+function CapabilityDissolveCard({
+  item,
+  pinned,
+  onTogglePin,
+}: {
+  item: FeatureEntry;
+  pinned: boolean;
+  onTogglePin: () => void;
+}) {
+  const prefersReducedMotion = useReducedMotion();
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const Icon = item.icon;
+  const isOpen = hovered || pinned || focused;
+
+  return (
+    <motion.button
+      type="button"
+      data-no-btn-hover
+      aria-expanded={isOpen}
+      aria-label={`${item.title} — ${item.summary}`}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      onClick={onTogglePin}
+      whileHover={prefersReducedMotion ? undefined : { y: -4 }}
+      whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
+      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+      className={cn(
+        'group relative flex min-h-[188px] w-full cursor-pointer items-center justify-center overflow-hidden rounded-2xl border border-border/80 bg-card/95 p-5 text-left transition-shadow duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:min-h-[200px]',
+        isOpen
+          ? 'shadow-[0_18px_38px_-14px_rgba(204,65,11,0.22),0_4px_12px_-4px_rgba(20,23,31,0.08)] dark:shadow-[0_22px_46px_-12px_rgba(0,0,0,0.75)]'
+          : 'shadow-[0_6px_18px_-12px_rgba(20,23,31,0.12)] dark:shadow-none',
+      )}
+    >
+      {/* FRONT LAYER — Clean Centered Icon Only (dissolves gently back on hover/click) */}
+      <motion.span
+        aria-hidden={isOpen}
+        animate={
+          isOpen
+            ? {
+                opacity: 0,
+                scale: prefersReducedMotion ? 1 : 0.78,
+                y: prefersReducedMotion ? 0 : -10,
+              }
+            : { opacity: 1, scale: 1, y: 0 }
+        }
+        transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+        className="relative z-10 flex items-center justify-center text-foreground/85"
+      >
+        <Icon className="h-9 w-9 stroke-[1.75]" />
+      </motion.span>
+
+      {/* DISSOLVE BACKDROP — Dual-Theme Obsidian Ember Dot-Matrix Curtain */}
+      <motion.span
+        aria-hidden="true"
+        initial={false}
+        animate={{
+          opacity: isOpen ? 1 : 0,
+          scale: isOpen ? 1 : prefersReducedMotion ? 1 : 1.05,
+        }}
+        transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+        className={cn(
+          'pointer-events-none absolute inset-0 z-10',
+          'bg-[linear-gradient(180deg,rgba(204,65,11,0.2)_0%,rgba(255,233,218,0.92)_46%,rgba(255,252,249,0.98)_100%)]',
+          'dark:bg-[linear-gradient(180deg,rgba(235,84,26,0.88)_0%,rgba(142,36,10,0.85)_44%,rgba(15,17,22,0.98)_100%)]',
+          'shadow-[inset_0_1px_0_rgba(255,255,255,0.95)] dark:shadow-[inset_0_1px_0_rgba(255,205,175,0.24)]',
+        )}
+      >
+        {/* Light-mode ember dot-matrix */}
+        <span
+          className="absolute inset-0 opacity-70 dark:hidden"
+          style={{
+            backgroundImage:
+              'radial-gradient(rgba(204, 65, 11, 0.28) 1px, transparent 1px)',
+            backgroundSize: '6px 6px',
+          }}
+        />
+        {/* Dark-mode luminous ember dot-matrix */}
+        <span
+          className="absolute inset-0 hidden opacity-65 dark:block"
+          style={{
+            backgroundImage:
+              'radial-gradient(rgba(255, 224, 200, 0.4) 1px, transparent 1px)',
+            backgroundSize: '6px 6px',
+          }}
+        />
+      </motion.span>
+
+      {/* CHOREOGRAPHED FOREGROUND REVEAL — Staggered Tag, Title & Description */}
+      <AnimatePresence>
+        {isOpen ? (
+          <motion.span
+            key="revealed-content"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="absolute inset-0 z-20 flex flex-col justify-between p-5"
+          >
+            {/* 1. Tag badge glides in first */}
+            <motion.span
+              initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.94 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.26, delay: 0.03, ease: [0.22, 1, 0.36, 1] }}
+              className="flex items-center justify-between gap-2"
+            >
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#CC410B]/12 px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#A63206] uppercase dark:bg-black/35 dark:text-[#FFD6C2]">
+                <Icon className="h-3 w-3 shrink-0" />
+                <span>{item.tag}</span>
+              </span>
+            </motion.span>
+
+            {/* 2 & 3. Title sweeps up cleanly, followed by description */}
+            <span className="block space-y-1.5">
+              <span className="block overflow-hidden">
+                <motion.span
+                  initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 6 }}
+                  transition={{ duration: 0.28, delay: 0.07, ease: [0.22, 1, 0.36, 1] }}
+                  className="block font-mono text-base leading-tight font-bold text-[#14171F] dark:text-white"
+                >
+                  {item.title}
+                </motion.span>
+              </span>
+              <span className="block overflow-hidden">
+                <motion.span
+                  initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 6 }}
+                  transition={{ duration: 0.3, delay: 0.13, ease: [0.22, 1, 0.36, 1] }}
+                  className="block text-xs leading-relaxed text-[#374151] dark:text-white/85"
+                >
+                  {item.summary}
+                </motion.span>
+              </span>
+            </span>
+          </motion.span>
+        ) : null}
+      </AnimatePresence>
+    </motion.button>
+  );
+}
+
 export default function FeaturesPage() {
   const { isAuthenticated } = useAuth();
   const { t } = useI18n();
   const [activeCategory, setActiveCategory] = useState<FeatureCategory>('all');
+  const [revealedCardId, setRevealedCardId] = useState<string | null>(null);
 
   const filtered = useMemo(
     () =>
@@ -425,30 +573,16 @@ export default function FeaturesPage() {
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {filtered.map((item) => {
-              const Icon = item.icon;
-              return (
-                <div
-                  key={item.id}
-                  className="group rounded-2xl border border-border/80 bg-card/90 p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-lg"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-primary/30 bg-primary/10 text-primary">
-                      <Icon className="h-4 w-4" />
-                    </div>
-                    <span className="font-mono text-[10px] font-semibold text-primary">
-                      {item.tag}
-                    </span>
-                  </div>
-                  <h3 className="mt-3.5 font-mono text-sm font-bold text-foreground">
-                    {item.title}
-                  </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-                    {item.summary}
-                  </p>
-                </div>
-              );
-            })}
+            {filtered.map((item) => (
+              <CapabilityDissolveCard
+                key={item.id}
+                item={item}
+                pinned={revealedCardId === item.id}
+                onTogglePin={() =>
+                  setRevealedCardId((prev) => (prev === item.id ? null : item.id))
+                }
+              />
+            ))}
           </div>
         </div>
       </section>
