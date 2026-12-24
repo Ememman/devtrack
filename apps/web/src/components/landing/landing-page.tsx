@@ -284,19 +284,19 @@ export function LandingPage() {
           {/* New Capabilities Announcement Banner */}
           <Link
             href="/features"
-            className="dt-btn dt-btn-outline group mb-6 inline-flex items-center gap-2 rounded-full border border-primary/40 bg-card/85 px-3.5 py-1.5 font-mono text-[11px] font-medium text-foreground shadow-md backdrop-blur-md sm:mb-8 sm:px-4"
+            className="dt-btn dt-btn-outline group mb-6 inline-flex max-w-full items-center gap-2 rounded-full border border-primary/40 bg-card/85 px-3 py-1.5 font-mono text-[10px] font-medium text-foreground shadow-md backdrop-blur-md sm:mb-8 sm:px-4 sm:text-[11px]"
           >
-            <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground">
+            <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[9px] font-bold text-primary-foreground sm:text-[10px]">
               NEW
             </span>
-            <span className="truncate">
+            <span className="min-w-0 truncate">
               VS Code · Attention Inbox · CI/DORA · Calendar · Opt-In AI Summaries
             </span>
             <ArrowRight className="h-3.5 w-3.5 shrink-0 text-primary transition-transform duration-200 group-hover:translate-x-0.5" />
           </Link>
 
           <TextReveal>
-            <h1 className="font-mono text-[40px] font-black tracking-[0.14em] text-foreground sm:text-7xl sm:tracking-[0.22em] md:text-8xl lg:text-[112px] xl:text-[128px]">
+            <h1 className="font-mono text-[clamp(2.25rem,11vw,8rem)] font-black leading-none tracking-[0.12em] text-foreground sm:tracking-[0.22em]">
               DEV<ShimmerText>TRACK</ShimmerText>
             </h1>
           </TextReveal>
@@ -410,17 +410,17 @@ export function LandingPage() {
           <p className="mx-auto max-w-2xl pt-2 font-mono text-xs leading-relaxed text-muted-foreground sm:text-sm">
             {t('landing.narrativeBody')}
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-5">
+          <div className="mx-auto flex w-full max-w-xs flex-col items-stretch justify-center gap-2.5 pt-5 sm:max-w-none sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
             <Link
               href={isAuthenticated ? '/dashboard' : '/register'}
-              className="dt-btn dt-btn-stroke group inline-flex h-11 items-center gap-2 rounded-2xl px-7 text-sm font-semibold backdrop-blur-md"
+              className="dt-btn dt-btn-stroke group inline-flex h-11 items-center justify-center gap-2 rounded-2xl px-7 text-sm font-semibold backdrop-blur-md"
             >
               <span>{t('landing.launchWorkspace')}</span>
               <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
             </Link>
             <Link
               href="/workflow"
-              className="dt-btn dt-btn-surface group inline-flex h-11 items-center gap-2 rounded-2xl px-6 text-sm font-semibold backdrop-blur-md"
+              className="dt-btn dt-btn-surface group inline-flex h-11 items-center justify-center gap-2 rounded-2xl px-6 text-sm font-semibold backdrop-blur-md"
             >
               <span>Explore Full Workflow</span>
             </Link>
@@ -546,9 +546,9 @@ export function LandingPage() {
             </div>
 
             {/* Right Column: Interactive Layer Switcher + 3D Book Page-Turn Deck */}
-            <div className="space-y-4 md:col-span-7">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1 rounded-xl border border-border/80 bg-elevated/50 p-1">
+            <div className="min-w-0 space-y-4 md:col-span-7">
+              <div className="flex flex-col items-start justify-between gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                <div className="flex w-full items-center gap-1 rounded-xl border border-border/80 bg-elevated/50 p-1 sm:w-auto">
                   {[
                     { idx: 0, label: '01 Stack' },
                     { idx: 1, label: '02 Security' },
@@ -562,7 +562,7 @@ export function LandingPage() {
                         data-no-btn-hover
                         onClick={() => setActiveArchLayer(tab.idx)}
                         className={cn(
-                          'relative cursor-pointer rounded-lg px-2.5 py-1 font-mono text-[10px] font-semibold transition-colors',
+                          'relative flex-1 cursor-pointer rounded-lg px-2 py-1.5 text-center font-mono text-[10px] font-semibold whitespace-nowrap transition-colors sm:flex-none sm:px-2.5 sm:py-1',
                           active
                             ? 'text-primary-foreground'
                             : 'text-muted-foreground hover:text-foreground',
@@ -581,13 +581,13 @@ export function LandingPage() {
                   })}
                 </div>
                 <span className="font-mono text-[10px] tracking-wide text-muted-foreground">
-                  Click page to turn · 0{activeArchLayer + 1} / 03
+                  Tap page to turn · 0{activeArchLayer + 1} / 03
                 </span>
               </div>
 
               <div className="pb-6">
                 <CardStackHover
-                  className="h-36 sm:h-32"
+                  className="h-44 sm:h-36"
                   activeIndex={activeArchLayer}
                   onSelect={setActiveArchLayer}
                   cards={[

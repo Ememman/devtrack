@@ -105,7 +105,7 @@ export default function EcosystemPage() {
           <span className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-4 py-1.5 font-mono text-[11px] font-semibold tracking-[0.2em] text-primary uppercase">
             ECOSYSTEM
           </span>
-          <h1 className="font-mono text-4xl font-black leading-[1.06] tracking-tight text-foreground sm:text-6xl lg:text-7xl">
+          <h1 className="font-mono text-3xl font-black leading-[1.08] tracking-tight text-foreground sm:text-6xl lg:text-7xl">
             Four native surfaces.{' '}
             <span className="text-primary">One TypeScript monorepo.</span>
           </h1>
@@ -115,22 +115,22 @@ export default function EcosystemPage() {
           </p>
 
           {/* Compact Visual Topology Bar */}
-          <div className="mx-auto mt-6 inline-flex flex-wrap items-center justify-center gap-2.5 rounded-2xl border border-border/80 bg-card/85 px-5 py-3 font-mono text-xs text-foreground shadow-lg backdrop-blur-md">
-            <span className="rounded-lg bg-elevated px-3 py-1.5">4 Clients</span>
+          <div className="mx-auto mt-6 inline-flex max-w-full flex-wrap items-center justify-center gap-2 rounded-2xl border border-border/80 bg-card/85 px-3.5 py-2.5 font-mono text-[11px] text-foreground shadow-lg backdrop-blur-md sm:gap-2.5 sm:px-5 sm:py-3 sm:text-xs">
+            <span className="rounded-lg bg-elevated px-2.5 py-1 sm:px-3 sm:py-1.5">4 Clients</span>
             <span className="text-primary">→</span>
-            <span className="rounded-lg bg-primary/12 px-3 py-1.5 font-semibold text-primary">
+            <span className="rounded-lg bg-primary/12 px-2.5 py-1 font-semibold text-primary sm:px-3 sm:py-1.5">
               NestJS 11 API
             </span>
             <span className="text-primary">→</span>
-            <span className="rounded-lg bg-elevated px-3 py-1.5">MongoDB Atlas</span>
+            <span className="rounded-lg bg-elevated px-2.5 py-1 sm:px-3 sm:py-1.5">MongoDB Atlas</span>
           </div>
         </motion.div>
       </section>
 
       {/* Interactive 4-Client Window Explorer */}
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
         <div className="mb-8 flex justify-center">
-          <div className="flex flex-wrap items-center justify-center gap-1 rounded-2xl border border-border/80 bg-card/90 p-1.5">
+          <div className="grid w-full max-w-xl grid-cols-2 gap-1 rounded-2xl border border-border/80 bg-card/90 p-1.5 sm:flex sm:w-auto sm:max-w-none sm:flex-wrap sm:items-center sm:justify-center">
             {CLIENTS.map((item, idx) => {
               const Icon = item.icon;
               const active = activeClient === idx;
@@ -141,7 +141,7 @@ export default function EcosystemPage() {
                   data-no-btn-hover
                   onClick={() => setActiveClient(idx)}
                   className={cn(
-                    'relative inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 font-mono text-xs font-semibold transition-colors',
+                    'relative inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 font-mono text-[11px] font-semibold transition-colors sm:gap-2 sm:px-4 sm:text-xs',
                     active
                       ? 'text-primary-foreground'
                       : 'text-muted-foreground hover:text-foreground',
@@ -154,15 +154,15 @@ export default function EcosystemPage() {
                       className="absolute inset-0 rounded-xl bg-primary shadow-md shadow-primary/30"
                     />
                   ) : null}
-                  <Icon className="relative z-10 h-3.5 w-3.5" />
-                  <span className="relative z-10">{item.tab}</span>
+                  <Icon className="relative z-10 h-3.5 w-3.5 shrink-0" />
+                  <span className="relative z-10 truncate">{item.tab}</span>
                 </button>
               );
             })}
           </div>
         </div>
 
-        <div className="overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-card via-card to-primary/[0.08] p-6 shadow-2xl sm:p-8">
+        <div className="overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-card via-card to-primary/[0.08] p-4 shadow-2xl sm:p-8">
           <AnimatePresence mode="wait">
             <motion.div
               key={client.id}
@@ -194,77 +194,77 @@ export default function EcosystemPage() {
               </div>
 
               {/* Right Stylized Client Window Preview */}
-              <div className="lg:col-span-6">
+              <div className="min-w-0 lg:col-span-6">
                 <div className="overflow-hidden rounded-2xl border border-border/80 bg-background/85 shadow-xl">
-                  <div className="flex items-center justify-between border-b border-border/70 bg-elevated/60 px-4 py-2.5 font-mono text-[11px]">
+                  <div className="flex items-center justify-between border-b border-border/70 bg-elevated/60 px-3.5 py-2.5 font-mono text-[11px] sm:px-4">
                     <div className="flex items-center gap-1.5">
                       <span className="h-2.5 w-2.5 rounded-full bg-[color:var(--danger)]/75" />
                       <span className="h-2.5 w-2.5 rounded-full bg-[color:var(--warning)]/75" />
                       <span className="h-2.5 w-2.5 rounded-full bg-[color:var(--success)]/75" />
                     </div>
-                    <span className="text-muted-foreground">{client.tab}</span>
+                    <span className="truncate text-muted-foreground">{client.tab}</span>
                   </div>
 
-                  <div className="p-5 font-mono text-xs">
+                  <div className="p-3.5 font-mono text-xs sm:p-5">
                     {client.id === 'web' ? (
                       <div className="space-y-3">
-                        <div className="grid grid-cols-3 gap-2.5">
-                          <div className="rounded-xl border border-border bg-card p-3">
-                            <p className="text-[10px] text-muted-foreground">FOCUS</p>
-                            <p className="mt-1 text-lg font-black text-primary">92</p>
+                        <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
+                          <div className="rounded-xl border border-border bg-card p-2.5 sm:p-3">
+                            <p className="truncate text-[9px] text-muted-foreground sm:text-[10px]">FOCUS</p>
+                            <p className="mt-1 text-base font-black text-primary sm:text-lg">92</p>
                           </div>
-                          <div className="rounded-xl border border-border bg-card p-3">
-                            <p className="text-[10px] text-muted-foreground">COMMITS</p>
-                            <p className="mt-1 text-lg font-black text-foreground">412</p>
+                          <div className="rounded-xl border border-border bg-card p-2.5 sm:p-3">
+                            <p className="truncate text-[9px] text-muted-foreground sm:text-[10px]">COMMITS</p>
+                            <p className="mt-1 text-base font-black text-foreground sm:text-lg">412</p>
                           </div>
-                          <div className="rounded-xl border border-border bg-card p-3">
-                            <p className="text-[10px] text-muted-foreground">ROUTES</p>
-                            <p className="mt-1 text-lg font-black text-foreground">38</p>
+                          <div className="rounded-xl border border-border bg-card p-2.5 sm:p-3">
+                            <p className="truncate text-[9px] text-muted-foreground sm:text-[10px]">ROUTES</p>
+                            <p className="mt-1 text-base font-black text-foreground sm:text-lg">38</p>
                           </div>
                         </div>
-                        <div className="rounded-xl border border-primary/30 bg-primary/8 px-3.5 py-2.5 text-foreground">
+                        <div className="rounded-xl border border-primary/30 bg-primary/8 px-3 py-2.5 text-[11px] text-foreground sm:px-3.5 sm:text-xs">
                           Obsidian Ember · EN / FIL / 中文 / 日本語 / 한국어
                         </div>
                       </div>
                     ) : client.id === 'desktop' ? (
                       <div className="space-y-2.5">
-                        <div className="flex items-center justify-between rounded-xl border border-border bg-card px-3.5 py-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-border bg-card px-3 py-2.5 sm:px-3.5">
                           <span className="text-foreground">Bridge 127.0.0.1:47891</span>
                           <span className="font-bold text-primary">ONLINE</span>
                         </div>
-                        <div className="flex items-center justify-between rounded-xl border border-border bg-card px-3.5 py-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-border bg-card px-3 py-2.5 sm:px-3.5">
                           <span className="text-foreground">Offline Queue (v1)</span>
                           <span className="text-muted-foreground">0 pending · 0 quarantined</span>
                         </div>
-                        <div className="flex items-center justify-between rounded-xl border border-primary/35 bg-primary/10 px-3.5 py-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-primary/35 bg-primary/10 px-3 py-2.5 sm:px-3.5">
                           <span className="text-foreground">Focus Overlay Timer</span>
                           <span className="font-bold text-primary">24:18</span>
                         </div>
                       </div>
                     ) : client.id === 'browser' ? (
                       <div className="space-y-2.5">
-                        <div className="flex items-center justify-between rounded-xl border border-border bg-card px-3.5 py-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-border bg-card px-3 py-2.5 sm:px-3.5">
                           <span className="text-foreground">github.com</span>
                           <span className="font-bold text-primary">Allowed</span>
                         </div>
-                        <div className="flex items-center justify-between rounded-xl border border-border bg-card px-3.5 py-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-border bg-card px-3 py-2.5 sm:px-3.5">
                           <span className="text-foreground">docs.nestjs.com</span>
                           <span className="font-bold text-primary">Allowed</span>
                         </div>
-                        <div className="flex items-center justify-between rounded-xl border border-border bg-card px-3.5 py-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-border bg-card px-3 py-2.5 sm:px-3.5">
                           <span className="text-muted-foreground">Incognito Windows</span>
                           <span className="text-muted-foreground">Blocked</span>
                         </div>
                       </div>
                     ) : (
                       <div className="space-y-2.5">
-                        <div className="rounded-xl border border-border bg-card p-3.5">
+                        <div className="rounded-xl border border-border bg-card p-3 sm:p-3.5">
                           <p className="text-[10px] text-primary">IDE HEARTBEAT (OPT-IN)</p>
                           <p className="mt-1.5 text-foreground">workspace: &quot;devtrack&quot;</p>
                           <p className="text-muted-foreground">languageId: &quot;typescript&quot;</p>
                           <p className="text-muted-foreground">branch: &quot;main&quot;</p>
                         </div>
-                        <div className="flex items-center justify-between rounded-xl border border-primary/30 bg-primary/8 px-3.5 py-2">
+                        <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-primary/30 bg-primary/8 px-3 py-2 sm:px-3.5">
                           <span className="text-foreground">Status Bar</span>
                           <span className="font-semibold text-primary">DevTrack · Active</span>
                         </div>
@@ -302,7 +302,7 @@ export default function EcosystemPage() {
                     setSelectedTech((prev) => (prev === tech.id ? null : tech.id))
                   }
                   className={cn(
-                    'dt-btn dt-btn-outline group flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border bg-card/85 px-4 py-5 font-mono text-xs font-semibold hover:bg-card hover:text-foreground sm:text-sm',
+                    'dt-btn dt-btn-outline group flex cursor-pointer flex-col items-center justify-center gap-2.5 rounded-2xl border bg-card/85 px-3 py-4 font-mono text-[11px] font-semibold hover:bg-card hover:text-foreground sm:gap-3 sm:px-4 sm:py-5 sm:text-sm',
                     isSelected
                       ? '-translate-y-1 border-primary/70 bg-card text-foreground shadow-[0_12px_28px_-14px_rgba(255,113,51,0.5)]'
                       : 'border-border/80 text-muted-foreground',

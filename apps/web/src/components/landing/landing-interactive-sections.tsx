@@ -287,7 +287,7 @@ function StickyScrollBand({ band }: { band: PillarBand }) {
     <section
       id={band.id === 'privacy' ? 'privacy' : undefined}
       className={cn(
-        'relative border-b border-border/50 bg-gradient-to-b px-4 py-20 text-white sm:px-6 sm:py-28',
+        'relative border-b border-border/50 bg-gradient-to-b px-4 py-14 text-white sm:px-6 sm:py-28',
         band.bgClass,
       )}
     >
@@ -296,12 +296,12 @@ function StickyScrollBand({ band }: { band: PillarBand }) {
         className="devtrack-dot-matrix pointer-events-none absolute inset-0 opacity-22"
       />
 
-      <div className="relative z-10 mx-auto max-w-5xl space-y-10 sm:space-y-12">
+      <div className="relative z-10 mx-auto max-w-5xl space-y-8 sm:space-y-12">
         {/* Band Header with bi-directional ScrollReveal */}
-        <ScrollReveal className="space-y-3.5">
+        <ScrollReveal className="space-y-3">
           <h2
             className={cn(
-              'font-mono text-3xl font-bold tracking-tight sm:text-5xl',
+              'font-mono text-2xl font-bold tracking-tight sm:text-5xl',
               band.titleColor,
             )}
           >
@@ -318,7 +318,7 @@ function StickyScrollBand({ band }: { band: PillarBand }) {
           <div className="pt-1">
             <span
               className={cn(
-                'inline-flex items-center gap-2 rounded-md border px-3.5 py-1.5 font-mono text-[10px] font-bold tracking-widest uppercase sm:px-4 sm:py-2 sm:text-[11px]',
+                'inline-flex items-center gap-2 rounded-md border px-3 py-1.5 font-mono text-[10px] font-bold tracking-widest uppercase sm:px-4 sm:py-2 sm:text-[11px]',
                 band.badgeClass,
               )}
             >
@@ -331,12 +331,12 @@ function StickyScrollBand({ band }: { band: PillarBand }) {
         {/* Native Smooth Sticky-Scroll Card (Left scrolls naturally, Right art sticks & transitions) */}
         <div
           className={cn(
-            'grid grid-cols-1 items-start gap-8 rounded-2xl border p-6 shadow-2xl md:grid-cols-12 sm:p-10',
+            'grid grid-cols-1 items-start gap-6 rounded-2xl border p-4 shadow-2xl sm:p-10 md:grid-cols-12 md:gap-8',
             band.cardBgClass,
           )}
         >
           {/* Left: Naturally scrolling feature descriptions */}
-          <div className="space-y-12 py-2 md:col-span-6 md:space-y-24 md:py-10">
+          <div className="space-y-9 py-1 md:col-span-6 md:space-y-24 md:py-10">
             {band.features.map((feat, idx) => {
               const isActive = idx === activeIdx;
               return (
@@ -347,16 +347,16 @@ function StickyScrollBand({ band }: { band: PillarBand }) {
                   }}
                   onClick={() => setActiveIdx(idx)}
                   animate={{
-                    opacity: isActive ? 1 : 0.3,
-                    y: isActive ? 0 : 6,
+                    opacity: isActive ? 1 : 0.6,
+                    y: isActive ? 0 : 4,
                   }}
                   transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-                  className="cursor-pointer space-y-3"
+                  className="cursor-pointer space-y-2.5 sm:space-y-3"
                 >
-                  <h3 className="font-mono text-lg font-bold text-white sm:text-xl">
+                  <h3 className="font-mono text-base font-bold text-white sm:text-xl">
                     {feat.title}
                   </h3>
-                  <p className="font-mono text-xs leading-relaxed text-white/80 sm:text-sm">
+                  <p className="font-mono text-xs leading-relaxed text-white/85 sm:text-sm">
                     {feat.description}
                   </p>
                   <div className="pt-1">
@@ -367,8 +367,8 @@ function StickyScrollBand({ band }: { band: PillarBand }) {
                     </Link>
                   </div>
                   {/* Mobile inline artwork preview per feature */}
-                  <div className="flex justify-center pt-3 md:hidden">
-                    {feat.art}
+                  <div className="flex max-w-full justify-center overflow-hidden pt-2 md:hidden">
+                    <div className="scale-90 sm:scale-100">{feat.art}</div>
                   </div>
                 </motion.div>
               );
@@ -449,7 +449,7 @@ export function CrosshairFlipCard({
       viewport={{ once: false, amount: 0.2 }}
       transition={{ duration: 0.48, delay, ease: [0.22, 1, 0.36, 1] }}
       style={{ perspective: 1300 }}
-      className="group relative h-[250px] w-full sm:h-[300px]"
+      className="group relative h-[270px] w-full sm:h-[300px]"
     >
       {/* Ambient ember glow behind the frosted glass card on hover */}
       <div
@@ -1051,16 +1051,16 @@ export function InteractiveWorkflowDemo({
                             transition={{ duration: 0.28 }}
                             className="space-y-3"
                           >
-                            <div className="flex items-center justify-between rounded-xl border border-primary/40 bg-primary/10 px-4 py-3">
-                              <div className="flex items-center gap-3">
-                                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/20 text-primary">
+                            <div className="flex items-center justify-between gap-2.5 rounded-xl border border-primary/40 bg-primary/10 px-3 py-2.5 sm:px-4 sm:py-3">
+                              <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/20 text-primary">
                                   <Github className="h-5 w-5" />
                                 </div>
-                                <div>
-                                  <p className="font-semibold text-foreground">
+                                <div className="min-w-0">
+                                  <p className="truncate font-semibold text-foreground">
                                     GitHub OAuth / PAT Handshake
                                   </p>
-                                  <p className="text-[11px] text-muted-foreground">
+                                  <p className="truncate text-[11px] text-muted-foreground">
                                     Scopes: read:user · repo (AES-256-GCM keyring)
                                   </p>
                                 </div>
@@ -1245,11 +1245,11 @@ export function InteractiveWorkflowDemo({
                                 </p>
                               </div>
                             </div>
-                            <div className="flex items-center justify-between rounded-lg border border-border/70 bg-elevated/60 px-3 py-2 text-[11px]">
+                            <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-lg border border-border/70 bg-elevated/60 px-3 py-2 text-[11px]">
                               <span className="text-muted-foreground">
                                 Offline SQLite/Disk Queue
                               </span>
-                              <span className="text-emerald-400">
+                              <span className="text-emerald-700 dark:text-emerald-400">
                                 Connected · 0 pending batches
                               </span>
                             </div>
@@ -1263,8 +1263,8 @@ export function InteractiveWorkflowDemo({
                             transition={{ duration: 0.28 }}
                             className="flex flex-col items-center justify-between gap-4 sm:flex-row"
                           >
-                            <div className="flex items-center gap-4">
-                              <div className="relative flex h-24 w-24 items-center justify-center">
+                            <div className="flex items-center gap-3 sm:gap-4">
+                              <div className="relative flex h-20 w-20 shrink-0 items-center justify-center sm:h-24 sm:w-24">
                                 <svg
                                   viewBox="0 0 100 100"
                                   className="h-full w-full -rotate-90"
@@ -1337,22 +1337,24 @@ export function InteractiveWorkflowDemo({
                             transition={{ duration: 0.28 }}
                             className="space-y-2.5"
                           >
-                            <div className="flex items-center justify-between rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2">
-                              <span className="text-foreground">
+                            <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2">
+                              <span className="min-w-0 truncate text-foreground">
                                 VS Code — devtrack-monorepo
                               </span>
-                              <span className="text-[10px] text-emerald-400">
+                              <span className="shrink-0 text-[10px] text-emerald-700 dark:text-emerald-400">
                                 Productive · +42m
                               </span>
                             </div>
-                            <div className="flex items-center justify-between rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2">
-                              <span className="flex items-center gap-2 text-foreground">
-                                <Lock className="h-3.5 w-3.5 text-amber-400" />
-                                {localRedaction
-                                  ? '████████████ [DROPPED LOCALLY]'
-                                  : '1Password — Personal Vault'}
+                            <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2">
+                              <span className="flex min-w-0 items-center gap-2 text-foreground">
+                                <Lock className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                                <span className="truncate">
+                                  {localRedaction
+                                    ? '████████████ [DROPPED LOCALLY]'
+                                    : '1Password — Personal Vault'}
+                                </span>
                               </span>
-                              <span className="text-[10px] text-amber-300">
+                              <span className="shrink-0 text-[10px] text-amber-800 dark:text-amber-300">
                                 {localRedaction ? 'Never Synced' : 'Visible'}
                               </span>
                             </div>
@@ -1435,14 +1437,16 @@ export function InteractiveWorkflowDemo({
                             transition={{ duration: 0.28 }}
                             className="space-y-3"
                           >
-                            <div className="flex items-center justify-between rounded-lg border border-border/80 bg-elevated/70 px-3 py-2.5">
-                              <span className="flex items-center gap-2 text-foreground">
-                                <Lock className="h-3.5 w-3.5 text-primary" />
-                                {maskPrivateRepos
-                                  ? 'Private Repo #1 (Masked)'
-                                  : 'client-secret-api'}
+                            <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-lg border border-border/80 bg-elevated/70 px-3 py-2.5">
+                              <span className="flex min-w-0 items-center gap-2 text-foreground">
+                                <Lock className="h-3.5 w-3.5 shrink-0 text-primary" />
+                                <span className="truncate">
+                                  {maskPrivateRepos
+                                    ? 'Private Repo #1 (Masked)'
+                                    : 'client-secret-api'}
+                                </span>
                               </span>
-                              <span className="text-[10px] text-emerald-400">
+                              <span className="shrink-0 text-[10px] text-emerald-700 dark:text-emerald-400">
                                 14-day expiring link
                               </span>
                             </div>

@@ -66,6 +66,15 @@ export function LandingShell({
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileMenuOpen]);
+
   const navItems: LandingNavItem[] = useMemo(
     () => [
       { id: 'home', href: '/', label: t('landing.navHome') },
@@ -235,7 +244,7 @@ export function LandingShell({
 
                 <DropdownMorph
                   open={mobileMenuOpen}
-                  className="absolute right-0 z-50 mt-2 w-64 rounded-2xl border border-border bg-card p-2.5 shadow-2xl"
+                  className="absolute right-0 z-50 mt-2 w-64 max-w-[calc(100vw-1.5rem)] rounded-2xl border border-border bg-card p-2.5 shadow-2xl"
                 >
                   <div className="space-y-1">
                     {navItems.map((item) => {
@@ -291,7 +300,7 @@ export function LandingShell({
       <main>{children}</main>
 
       {/* Shared 4-Column Structured Footer + Developer Attribution */}
-      <footer className="border-t border-border/70 bg-card/40 px-4 py-12 sm:px-6 sm:py-16">
+      <footer className="border-t border-border/70 bg-card/40 px-4 pt-12 pb-24 sm:px-6 sm:py-16">
         <div className="mx-auto max-w-6xl">
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-10">
             <div className="col-span-2 space-y-4 lg:col-span-1">
@@ -478,8 +487,8 @@ export function LandingNextPageBanner({
   secondaryLabel?: string;
 }) {
   return (
-    <section className="mx-auto max-w-6xl px-4 pb-20 sm:px-6 sm:pb-24">
-      <div className="relative overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-card via-card to-primary/10 p-6 shadow-2xl sm:p-10">
+    <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 sm:pb-24">
+      <div className="relative overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-card via-card to-primary/10 p-5 shadow-2xl sm:p-10">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-20 right-0 h-52 w-52 rounded-full bg-primary/20 blur-3xl"
@@ -490,24 +499,24 @@ export function LandingNextPageBanner({
               <Flame className="h-3.5 w-3.5" />
               {eyebrow}
             </p>
-            <h2 className="font-mono text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            <h2 className="font-mono text-xl font-bold tracking-tight text-foreground sm:text-3xl">
               {title}
             </h2>
             <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
               {description}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
             <Link
               href={nextHref}
-              className="dt-btn dt-btn-surface group inline-flex h-11 items-center gap-2 rounded-2xl px-6 text-xs font-semibold backdrop-blur-md sm:text-sm"
+              className="dt-btn dt-btn-surface group inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl px-6 text-xs font-semibold backdrop-blur-md sm:w-auto sm:text-sm"
             >
               <span>{nextLabel}</span>
               <ArrowRight className="h-4 w-4 text-primary transition-transform duration-200 group-hover:translate-x-1" />
             </Link>
             <Link
               href={secondaryHref}
-              className="dt-btn dt-btn-stroke group inline-flex h-11 items-center gap-2 rounded-2xl px-6 text-xs font-semibold backdrop-blur-md sm:text-sm"
+              className="dt-btn dt-btn-stroke group inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl px-6 text-xs font-semibold backdrop-blur-md sm:w-auto sm:text-sm"
             >
               <span>{secondaryLabel}</span>
               <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
