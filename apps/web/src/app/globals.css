@@ -277,20 +277,50 @@ body {
 }
 
 .dt-btn-primary {
+  border: 1px solid color-mix(in srgb, var(--primary-hover) 82%, #7a1f00 18%);
+  background-color: var(--primary);
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--primary) 90%, #ffa477 10%) 0%,
+    var(--primary) 48%,
+    var(--primary-hover) 100%
+  );
+  color: #ffffff;
   box-shadow:
-    inset 0 1px 0 color-mix(in srgb, #ffffff 28%, transparent),
-    0 6px 20px -8px color-mix(in srgb, var(--primary) 58%, transparent);
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.52),
+    inset 0 -3px 5px rgba(124, 24, 0, 0.36),
+    inset 0 0 8px rgba(255, 215, 185, 0.2),
+    0 0 0 2px color-mix(in srgb, var(--primary) 16%, transparent),
+    0 8px 20px -8px color-mix(in srgb, var(--primary) 64%, transparent);
 }
 
 .dt-btn-primary::before {
   background: radial-gradient(
     140px circle at var(--btn-x, 50%) var(--btn-y, 50%),
-    rgba(255, 255, 255, 0.32),
+    rgba(255, 255, 255, 0.34),
+    transparent 68%
+  );
+}
+
+.dt-btn-stroke {
+  border: 1.5px solid color-mix(in srgb, var(--primary) 82%, transparent);
+  background-color: transparent;
+  color: var(--foreground);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 12%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--primary) 12%, transparent);
+}
+
+.dt-btn-stroke::before {
+  background: radial-gradient(
+    145px circle at var(--btn-x, 50%) var(--btn-y, 50%),
+    rgba(255, 255, 255, 0.36),
     transparent 68%
   );
 }
 
 .dt-btn-primary::after,
+.dt-btn-stroke::after,
 .dt-btn-destructive::after {
   content: "";
   position: absolute;
@@ -301,7 +331,7 @@ body {
   background: linear-gradient(
     110deg,
     transparent 0%,
-    rgba(255, 255, 255, 0.28) 50%,
+    rgba(255, 255, 255, 0.32) 50%,
     transparent 100%
   );
   transform: translateX(-160%) skewX(-22deg);
@@ -309,17 +339,26 @@ body {
 }
 
 .dt-btn-destructive {
+  border: 1px solid color-mix(in srgb, var(--danger) 80%, #5c0a0f 20%);
   box-shadow:
-    inset 0 1px 0 color-mix(in srgb, #ffffff 22%, transparent),
-    0 6px 18px -8px color-mix(in srgb, var(--danger) 55%, transparent);
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.42),
+    inset 0 -3px 5px rgba(105, 10, 15, 0.34),
+    0 0 0 2px color-mix(in srgb, var(--danger) 14%, transparent),
+    0 6px 18px -8px color-mix(in srgb, var(--danger) 58%, transparent);
 }
 
 .dt-btn-destructive::before {
   background: radial-gradient(
     130px circle at var(--btn-x, 50%) var(--btn-y, 50%),
-    rgba(255, 255, 255, 0.26),
+    rgba(255, 255, 255, 0.28),
     transparent 68%
   );
+}
+
+.dt-btn-outline {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 12%, transparent),
+    inset 0 -2px 4px color-mix(in srgb, #000000 18%, transparent);
 }
 
 .dt-btn-outline::before {
@@ -328,6 +367,12 @@ body {
     color-mix(in srgb, var(--primary) 24%, transparent),
     transparent 72%
   );
+}
+
+.dt-btn-secondary {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 10%, transparent),
+    inset 0 -1.5px 3px color-mix(in srgb, #000000 14%, transparent);
 }
 
 .dt-btn-secondary::before {
@@ -353,35 +398,60 @@ body {
 
   .dt-btn-primary:not(:disabled):not([aria-disabled="true"]):hover {
     transform: translateY(-1.5px);
+    border-color: color-mix(in srgb, var(--primary) 62%, #ffffff 38%);
     box-shadow:
-      inset 0 1px 0 color-mix(in srgb, #ffffff 38%, transparent),
-      0 14px 34px -8px color-mix(in srgb, var(--primary) 72%, transparent),
-      0 0 0 1px color-mix(in srgb, var(--primary) 82%, #ffffff 18%);
+      inset 0 0 0 1.5px rgba(255, 255, 255, 0.58),
+      inset 0 6px 14px rgba(255, 255, 255, 0.34),
+      inset 0 -6px 14px rgba(255, 198, 162, 0.28),
+      0 0 0 3.5px color-mix(in srgb, var(--primary) 24%, transparent),
+      0 14px 32px -8px color-mix(in srgb, var(--primary) 75%, transparent);
+  }
+
+  .dt-btn-stroke:not(:disabled):not([aria-disabled="true"]):hover {
+    transform: translateY(-1.5px);
+    background-color: var(--primary);
+    border-color: color-mix(in srgb, var(--primary) 62%, #ffffff 38%);
+    color: #ffffff;
+    box-shadow:
+      inset 0 0 0 1.5px rgba(255, 255, 255, 0.58),
+      inset 0 6px 14px rgba(255, 255, 255, 0.34),
+      inset 0 -6px 14px rgba(135, 28, 0, 0.36),
+      0 0 0 3.5px color-mix(in srgb, var(--primary) 24%, transparent),
+      0 14px 32px -8px color-mix(in srgb, var(--primary) 75%, transparent);
   }
 
   .dt-btn-primary:not(:disabled):not([aria-disabled="true"]):hover::after,
+  .dt-btn-stroke:not(:disabled):not([aria-disabled="true"]):hover::after,
   .dt-btn-destructive:not(:disabled):not([aria-disabled="true"]):hover::after {
     transform: translateX(260%) skewX(-22deg);
   }
 
   .dt-btn-destructive:not(:disabled):not([aria-disabled="true"]):hover {
     transform: translateY(-1.5px);
+    border-color: color-mix(in srgb, var(--danger) 62%, #ffffff 38%);
     box-shadow:
-      inset 0 1px 0 color-mix(in srgb, #ffffff 32%, transparent),
+      inset 0 0 0 1.5px rgba(255, 255, 255, 0.5),
+      inset 0 5px 12px rgba(255, 255, 255, 0.28),
+      inset 0 -5px 12px rgba(120, 14, 18, 0.32),
+      0 0 0 3px color-mix(in srgb, var(--danger) 22%, transparent),
       0 12px 28px -8px color-mix(in srgb, var(--danger) 68%, transparent);
   }
 
   .dt-btn-outline:not(:disabled):not([aria-disabled="true"]):hover {
     transform: translateY(-1.5px);
-    border-color: color-mix(in srgb, var(--primary) 58%, var(--border));
+    border-color: color-mix(in srgb, var(--primary) 64%, var(--border));
     box-shadow:
-      0 10px 26px -12px color-mix(in srgb, var(--primary) 46%, transparent),
-      inset 0 1px 0 color-mix(in srgb, #ffffff 12%, transparent);
+      inset 0 0 0 1px color-mix(in srgb, #ffffff 18%, transparent),
+      inset 0 4px 10px color-mix(in srgb, #ffffff 10%, transparent),
+      0 0 0 2.5px color-mix(in srgb, var(--primary) 16%, transparent),
+      0 10px 26px -12px color-mix(in srgb, var(--primary) 46%, transparent);
   }
 
   .dt-btn-secondary:not(:disabled):not([aria-disabled="true"]):hover {
     transform: translateY(-1px);
-    box-shadow: 0 8px 20px -12px color-mix(in srgb, var(--foreground) 30%, transparent);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, #ffffff 14%, transparent),
+      0 8px 20px -12px color-mix(in srgb, var(--foreground) 30%, transparent);
   }
 
   .dt-btn-ghost:not(:disabled):not([aria-disabled="true"]):hover {
@@ -389,8 +459,27 @@ body {
   }
 }
 
+.dt-btn-stroke:not(:disabled):not([aria-disabled="true"]):focus-visible {
+  background-color: var(--primary);
+  border-color: color-mix(in srgb, var(--primary) 62%, #ffffff 38%);
+  color: #ffffff;
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.56),
+    inset 0 5px 12px rgba(255, 255, 255, 0.3),
+    inset 0 -5px 12px rgba(135, 28, 0, 0.34),
+    0 0 0 3px color-mix(in srgb, var(--primary) 26%, transparent);
+}
+
 .dt-btn:not(:disabled):not([aria-disabled="true"]):active {
   transform: translateY(0) scale(0.975);
+}
+
+.dt-btn-primary:not(:disabled):not([aria-disabled="true"]):active,
+.dt-btn-stroke:not(:disabled):not([aria-disabled="true"]):active {
+  box-shadow:
+    inset 0 2px 6px rgba(110, 20, 0, 0.42),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.32),
+    0 2px 8px -4px color-mix(in srgb, var(--primary) 50%, transparent);
 }
 
 .dt-btn-link {

@@ -186,7 +186,7 @@ export function LandingShell({
               {isAuthenticated ? (
                 <Link
                   href="/dashboard"
-                  className="dt-btn dt-btn-primary group inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-primary to-primary-hover px-3 text-xs font-semibold whitespace-nowrap text-primary-foreground sm:px-3.5"
+                  className="dt-btn dt-btn-primary group inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold whitespace-nowrap text-primary-foreground sm:px-3.5"
                 >
                   <span>{t('landing.openDashboard')}</span>
                   <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1" />
@@ -201,7 +201,7 @@ export function LandingShell({
                   </Link>
                   <Link
                     href="/register"
-                    className="dt-btn dt-btn-primary group inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-primary to-primary-hover px-3.5 text-xs font-semibold whitespace-nowrap text-primary-foreground"
+                    className="dt-btn dt-btn-primary group inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold whitespace-nowrap text-primary-foreground"
                   >
                     <span>{t('landing.signUp')}</span>
                     <ArrowRight className="hidden h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1 sm:inline" />
@@ -501,7 +501,7 @@ export function LandingNextPageBanner({
             </Link>
             <Link
               href={secondaryHref}
-              className="dt-btn dt-btn-primary group inline-flex h-11 items-center gap-2 rounded-full bg-gradient-to-r from-primary to-primary-hover px-6 text-xs font-semibold text-primary-foreground sm:text-sm"
+              className="dt-btn dt-btn-stroke group inline-flex h-11 items-center gap-2 rounded-full px-6 text-xs font-semibold backdrop-blur-md sm:text-sm"
             >
               <span>{secondaryLabel}</span>
               <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
