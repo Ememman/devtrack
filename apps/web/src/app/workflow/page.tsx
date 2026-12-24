@@ -117,7 +117,7 @@ export default function WorkflowPage() {
             <span className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-4 py-1.5 font-mono text-[11px] font-semibold tracking-[0.2em] text-primary uppercase">
               WORKFLOW
             </span>
-            <h1 className="font-mono text-4xl font-black leading-[1.08] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
+            <h1 className="font-mono text-3xl font-black leading-[1.1] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
               Code as usual.{' '}
               <span className="text-primary">Watch clarity build itself.</span>
             </h1>
@@ -125,10 +125,10 @@ export default function WorkflowPage() {
               DevTrack runs quietly alongside your tools — turning commits, focus sessions, and
               calendar rhythm into verifiable engineering insights.
             </p>
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            <div className="flex w-full flex-col items-stretch gap-2.5 pt-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
               <Link
                 href={isAuthenticated ? '/dashboard' : '/register'}
-                className="dt-btn dt-btn-stroke group inline-flex h-12 items-center gap-2.5 rounded-2xl px-8 text-sm font-semibold backdrop-blur-md"
+                className="dt-btn dt-btn-stroke group inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-2xl px-8 text-sm font-semibold backdrop-blur-md sm:w-auto"
               >
                 <span>
                   {isAuthenticated ? t('landing.openDashboard') : t('landing.getStarted')}
@@ -137,7 +137,7 @@ export default function WorkflowPage() {
               </Link>
               <Link
                 href="/features"
-                className="dt-btn dt-btn-surface group inline-flex h-12 items-center gap-2 rounded-2xl px-7 text-sm font-semibold backdrop-blur-md"
+                className="dt-btn dt-btn-surface group inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl px-7 text-sm font-semibold backdrop-blur-md sm:w-auto"
               >
                 <span>Explore Features</span>
                 <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
@@ -150,10 +150,10 @@ export default function WorkflowPage() {
             initial={{ opacity: 0, y: 20, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: 0.55, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:col-span-6"
+            className="min-w-0 lg:col-span-6"
           >
-            <div className="relative overflow-hidden rounded-3xl border border-primary/30 bg-card/90 p-5 shadow-2xl backdrop-blur-xl sm:p-6">
-              <div className="flex items-center justify-between border-b border-border/70 pb-3 font-mono text-[11px]">
+            <div className="relative overflow-hidden rounded-3xl border border-primary/30 bg-card/90 p-4 shadow-2xl backdrop-blur-xl sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-3 font-mono text-[11px]">
                 <span className="flex items-center gap-2 font-semibold text-foreground">
                   <span className="h-2 w-2 rounded-full bg-primary" />
                   devtrack.pipeline
@@ -162,38 +162,38 @@ export default function WorkflowPage() {
               </div>
 
               <div className="mt-4 space-y-2.5 font-mono text-xs">
-                <div className="flex items-center justify-between rounded-xl border border-border/80 bg-elevated/60 px-3.5 py-2.5">
-                  <span className="flex items-center gap-2.5 text-foreground">
-                    <GitBranch className="h-4 w-4 text-primary" />
-                    <span>GitHub + VS Code + Companion</span>
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-border/80 bg-elevated/60 px-3 py-2.5 sm:px-3.5">
+                  <span className="flex min-w-0 items-center gap-2 text-foreground sm:gap-2.5">
+                    <GitBranch className="h-4 w-4 shrink-0 text-primary" />
+                    <span className="truncate">GitHub + VS Code + Companion</span>
                   </span>
-                  <span className="rounded-md bg-primary/15 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                  <span className="shrink-0 rounded-md bg-primary/15 px-2 py-0.5 text-[10px] font-semibold text-primary">
                     Captured
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between rounded-xl border border-border/80 bg-elevated/60 px-3.5 py-2.5">
-                  <span className="flex items-center gap-2.5 text-foreground">
-                    <ShieldCheck className="h-4 w-4 text-[color:var(--success)]" />
-                    <span>Local Redaction + AES-256-GCM</span>
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-border/80 bg-elevated/60 px-3 py-2.5 sm:px-3.5">
+                  <span className="flex min-w-0 items-center gap-2 text-foreground sm:gap-2.5">
+                    <ShieldCheck className="h-4 w-4 shrink-0 text-[color:var(--success)]" />
+                    <span className="truncate">Local Redaction + AES-256-GCM</span>
                   </span>
-                  <span className="rounded-md bg-[color:var(--success)]/15 px-2 py-0.5 text-[10px] font-semibold text-foreground">
+                  <span className="shrink-0 rounded-md bg-[color:var(--success)]/15 px-2 py-0.5 text-[10px] font-semibold text-foreground">
                     Protected
                   </span>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2.5 pt-1">
-                  <div className="rounded-xl border border-primary/35 bg-primary/8 p-3">
-                    <p className="text-[10px] text-muted-foreground">FOCUS SCORE</p>
-                    <p className="mt-1 text-xl font-black text-primary">92</p>
+                <div className="grid grid-cols-3 gap-2 pt-1 sm:gap-2.5">
+                  <div className="rounded-xl border border-primary/35 bg-primary/8 p-2.5 sm:p-3">
+                    <p className="truncate text-[9px] text-muted-foreground sm:text-[10px]">FOCUS SCORE</p>
+                    <p className="mt-1 text-lg font-black text-primary sm:text-xl">92</p>
                   </div>
-                  <div className="rounded-xl border border-border/80 bg-elevated/50 p-3">
-                    <p className="text-[10px] text-muted-foreground">DEEP WORK</p>
-                    <p className="mt-1 text-xl font-black text-foreground">5.4h</p>
+                  <div className="rounded-xl border border-border/80 bg-elevated/50 p-2.5 sm:p-3">
+                    <p className="truncate text-[9px] text-muted-foreground sm:text-[10px]">DEEP WORK</p>
+                    <p className="mt-1 text-lg font-black text-foreground sm:text-xl">5.4h</p>
                   </div>
-                  <div className="rounded-xl border border-border/80 bg-elevated/50 p-3">
-                    <p className="text-[10px] text-muted-foreground">CI PASS</p>
-                    <p className="mt-1 text-xl font-black text-foreground">99%</p>
+                  <div className="rounded-xl border border-border/80 bg-elevated/50 p-2.5 sm:p-3">
+                    <p className="truncate text-[9px] text-muted-foreground sm:text-[10px]">CI PASS</p>
+                    <p className="mt-1 text-lg font-black text-foreground sm:text-xl">99%</p>
                   </div>
                 </div>
               </div>
@@ -261,8 +261,8 @@ export default function WorkflowPage() {
           </div>
 
           {/* Right: Animated Stage Visual Showcase */}
-          <div className="lg:col-span-7">
-            <div className="relative flex min-h-[340px] flex-col justify-between overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-card via-card to-primary/[0.08] p-6 shadow-2xl sm:p-8">
+          <div className="min-w-0 lg:col-span-7">
+            <div className="relative flex min-h-[300px] flex-col justify-between overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-card via-card to-primary/[0.08] p-4 shadow-2xl sm:min-h-[340px] sm:p-8">
               <div className="flex items-center justify-between border-b border-border/60 pb-3 font-mono text-[11px]">
                 <span className="font-bold text-primary">
                   STAGE {STAGES[activeStage].step} / 04
@@ -309,19 +309,19 @@ export default function WorkflowPage() {
                       transition={{ duration: 0.22 }}
                       className="space-y-3 font-mono text-xs"
                     >
-                      <div className="flex items-center justify-between rounded-2xl border border-border/80 bg-background/70 px-4 py-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border/80 bg-background/70 px-3.5 py-3 sm:px-4">
                         <span className="text-foreground">1Password — Vault</span>
                         <span className="rounded-full bg-primary/15 px-2.5 py-0.5 text-[10px] font-bold text-primary">
                           DROPPED LOCALLY
                         </span>
                       </div>
-                      <div className="flex items-center justify-between rounded-2xl border border-border/80 bg-background/70 px-4 py-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border/80 bg-background/70 px-3.5 py-3 sm:px-4">
                         <span className="text-foreground">Slack — Direct Message</span>
                         <span className="rounded-full border border-border bg-elevated px-2.5 py-0.5 text-[10px] text-muted-foreground">
                           TITLE STRIPPED
                         </span>
                       </div>
-                      <div className="flex items-center justify-between rounded-2xl border border-border/80 bg-background/70 px-4 py-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border/80 bg-background/70 px-3.5 py-3 sm:px-4">
                         <span className="text-foreground">GitHub OAuth &amp; .ics URL</span>
                         <span className="rounded-full border border-primary/35 bg-primary/10 px-2.5 py-0.5 text-[10px] font-semibold text-primary">
                           AES-256-GCM (kid:k1)
@@ -337,7 +337,7 @@ export default function WorkflowPage() {
                       transition={{ duration: 0.22 }}
                       className="space-y-4 font-mono text-xs"
                     >
-                      <div className="grid grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div className="rounded-2xl border border-border/80 bg-background/70 p-4">
                           <p className="text-[10px] text-muted-foreground">FOCUS SCORE</p>
                           <p className="mt-1 text-2xl font-black text-primary">92 / 100</p>
@@ -387,8 +387,8 @@ export default function WorkflowPage() {
                 </AnimatePresence>
               </div>
 
-              <div className="flex items-center justify-between border-t border-border/60 pt-3 font-mono text-[11px] text-muted-foreground">
-                <span>Click any step on the left to inspect</span>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3 font-mono text-[11px] text-muted-foreground">
+                <span>Select any step to inspect</span>
                 <button
                   type="button"
                   onClick={() => setActiveStage((s) => (s + 1) % STAGES.length)}

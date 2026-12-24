@@ -211,7 +211,7 @@ export default function FeaturesPage() {
           <span className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-4 py-1.5 font-mono text-[11px] font-semibold tracking-[0.2em] text-primary uppercase">
             FEATURES
           </span>
-          <h1 className="font-mono text-4xl font-black leading-[1.06] tracking-tight text-foreground sm:text-6xl lg:text-7xl">
+          <h1 className="font-mono text-3xl font-black leading-[1.08] tracking-tight text-foreground sm:text-6xl lg:text-7xl">
             Everything you need to{' '}
             <span className="text-primary">measure real craft.</span>
           </h1>
@@ -220,13 +220,13 @@ export default function FeaturesPage() {
             bloat.
           </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 pt-3 font-mono text-xs text-muted-foreground sm:text-sm">
+          <div className="mx-auto grid max-w-md grid-cols-2 gap-2.5 pt-3 font-mono text-xs text-muted-foreground sm:flex sm:max-w-none sm:flex-wrap sm:items-center sm:justify-center sm:gap-x-6 sm:gap-y-2 sm:text-sm">
             <span><strong className="text-foreground">4</strong> Native Clients</span>
-            <span>·</span>
+            <span className="hidden sm:inline" aria-hidden="true">·</span>
             <span><strong className="text-foreground">5</strong> Languages</span>
-            <span>·</span>
+            <span className="hidden sm:inline" aria-hidden="true">·</span>
             <span><strong className="text-foreground">100%</strong> Opt-In Telemetry</span>
-            <span>·</span>
+            <span className="hidden sm:inline" aria-hidden="true">·</span>
             <span><strong className="text-foreground">AA</strong> WCAG 2.1</span>
           </div>
         </motion.div>
@@ -249,20 +249,20 @@ export default function FeaturesPage() {
               </p>
             </div>
 
-            <div className="mt-6 space-y-2.5 rounded-2xl border border-border/80 bg-background/70 p-4 font-mono text-xs">
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-2 text-foreground">
-                  <span className="h-2 w-2 rounded-full bg-[color:var(--danger)]" />
-                  devtrack #194 · CI failed on e2e-a11y
+            <div className="mt-6 space-y-2.5 rounded-2xl border border-border/80 bg-background/70 p-3.5 font-mono text-xs sm:p-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex min-w-0 items-center gap-2 text-foreground">
+                  <span className="h-2 w-2 shrink-0 rounded-full bg-[color:var(--danger)]" />
+                  <span className="truncate">devtrack #194 · CI failed on e2e-a11y</span>
                 </span>
-                <span className="text-[10px] font-bold text-primary">Failing CI</span>
+                <span className="shrink-0 text-[10px] font-bold text-primary">Failing CI</span>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-2 text-foreground">
-                  <span className="h-2 w-2 rounded-full bg-primary" />
-                  devtrack #191 · Review requested
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex min-w-0 items-center gap-2 text-foreground">
+                  <span className="h-2 w-2 shrink-0 rounded-full bg-primary" />
+                  <span className="truncate">devtrack #191 · Review requested</span>
                 </span>
-                <span className="text-[10px] text-muted-foreground">2d old</span>
+                <span className="shrink-0 text-[10px] text-muted-foreground">2d old</span>
               </div>
               <div className="grid grid-cols-3 gap-2 border-t border-border/60 pt-3">
                 <div>
@@ -384,7 +384,7 @@ export default function FeaturesPage() {
       {/* Clean Filterable Capability Index */}
       <section className="border-t border-border/70 bg-card/30 px-4 py-16 sm:px-6 sm:py-24">
         <div className="mx-auto max-w-6xl">
-          <div className="mb-10 flex flex-col items-center justify-between gap-4 sm:flex-row">
+          <div className="mb-8 flex flex-col items-center justify-between gap-4 text-center sm:mb-10 sm:flex-row sm:text-left">
             <div>
               <p className="font-mono text-[11px] font-bold tracking-[0.2em] text-primary uppercase">
                 CAPABILITY INDEX
@@ -394,7 +394,7 @@ export default function FeaturesPage() {
               </h2>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1 rounded-2xl border border-border/80 bg-card/90 p-1">
+            <div className="flex max-w-full flex-wrap items-center justify-center gap-1 rounded-2xl border border-border/80 bg-card/90 p-1">
               {CATEGORIES.map((cat) => {
                 const active = activeCategory === cat.id;
                 return (
@@ -404,7 +404,7 @@ export default function FeaturesPage() {
                     data-no-btn-hover
                     onClick={() => setActiveCategory(cat.id)}
                     className={cn(
-                      'relative cursor-pointer rounded-xl px-3.5 py-1.5 font-mono text-xs font-semibold transition-colors',
+                      'relative cursor-pointer rounded-xl px-3 py-1.5 font-mono text-[11px] font-semibold whitespace-nowrap transition-colors sm:px-3.5 sm:text-xs',
                       active
                         ? 'text-primary-foreground'
                         : 'text-muted-foreground hover:text-foreground',
