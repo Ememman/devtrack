@@ -34,7 +34,10 @@ describe('Web UI primitives & 5-locale i18n parity', () => {
 
   it('applies enhanced Obsidian Ember hover classes across Button variants', () => {
     const primaryHtml = renderToStaticMarkup(
-      React.createElement(Button, { variant: 'default' }, 'Get Started'),
+      React.createElement(Button, { variant: 'default' }, 'Sign up'),
+    );
+    const strokeHtml = renderToStaticMarkup(
+      React.createElement(Button, { variant: 'stroke' }, 'Get Started'),
     );
     const outlineHtml = renderToStaticMarkup(
       React.createElement(Button, { variant: 'outline' }, 'Log in'),
@@ -50,6 +53,7 @@ describe('Web UI primitives & 5-locale i18n parity', () => {
     );
 
     expect(primaryHtml).toContain('dt-btn dt-btn-primary');
+    expect(strokeHtml).toContain('dt-btn dt-btn-stroke');
     expect(outlineHtml).toContain('dt-btn dt-btn-outline');
     expect(ghostHtml).toContain('dt-btn dt-btn-ghost');
     expect(destructiveHtml).toContain('dt-btn dt-btn-destructive');

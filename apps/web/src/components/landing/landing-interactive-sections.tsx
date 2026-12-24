@@ -645,7 +645,7 @@ export function SpotlightFinale({
         <div className="mt-9">
           <Link
             href={isAuthenticated ? '/dashboard' : '/register'}
-            className="dt-btn dt-btn-primary group inline-flex h-12 items-center gap-2 rounded-full border border-primary/80 bg-gradient-to-r from-primary via-primary to-primary-hover px-8 text-sm font-semibold text-primary-foreground"
+            className="dt-btn dt-btn-stroke group inline-flex h-12 items-center gap-2 rounded-full px-8 text-sm font-semibold backdrop-blur-md"
           >
             <span>{ctaLabel}</span>
             <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
@@ -1463,7 +1463,7 @@ export function InteractiveWorkflowDemo({
                     </Link>
                     <Link
                       href={isAuthenticated ? '/dashboard' : '/register'}
-                      className="dt-btn dt-btn-primary rounded-full bg-gradient-to-r from-primary to-primary-hover px-4 py-1.5 text-xs font-semibold text-primary-foreground"
+                      className="dt-btn dt-btn-primary rounded-full px-4 py-1.5 text-xs font-semibold text-primary-foreground"
                     >
                       <span>{isAuthenticated ? dashboardLabel : signUpLabel}</span>
                     </Link>

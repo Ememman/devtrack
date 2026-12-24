@@ -314,7 +314,7 @@ export function LandingPage() {
           >
             <Link
               href={isAuthenticated ? '/dashboard' : '/register'}
-              className="dt-btn dt-btn-primary group inline-flex h-12 items-center justify-center gap-2 rounded-full border border-primary/80 bg-gradient-to-r from-primary via-primary to-primary-hover px-8 text-sm font-semibold whitespace-nowrap text-primary-foreground"
+              className="dt-btn dt-btn-stroke group inline-flex h-12 items-center justify-center gap-2 rounded-full px-8 text-sm font-semibold whitespace-nowrap backdrop-blur-md"
             >
               <span>
                 {isAuthenticated ? t('landing.openDashboard') : t('landing.getStarted')}
@@ -408,7 +408,7 @@ export function LandingPage() {
           <div className="flex flex-wrap items-center justify-center gap-3 pt-5">
             <Link
               href={isAuthenticated ? '/dashboard' : '/register'}
-              className="dt-btn dt-btn-primary group inline-flex h-11 items-center gap-2 rounded-full bg-gradient-to-r from-primary to-primary-hover px-7 text-sm font-semibold text-primary-foreground"
+              className="dt-btn dt-btn-stroke group inline-flex h-11 items-center gap-2 rounded-full px-7 text-sm font-semibold backdrop-blur-md"
             >
               <span>{t('landing.launchWorkspace')}</span>
               <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />

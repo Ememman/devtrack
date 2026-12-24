@@ -128,7 +128,7 @@ export default function WorkflowPage() {
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <Link
                 href={isAuthenticated ? '/dashboard' : '/register'}
-                className="dt-btn dt-btn-primary group inline-flex h-12 items-center gap-2 rounded-full bg-gradient-to-r from-primary to-primary-hover px-8 text-sm font-semibold text-primary-foreground"
+                className="dt-btn dt-btn-stroke group inline-flex h-12 items-center gap-2 rounded-full px-8 text-sm font-semibold backdrop-blur-md"
               >
                 <span>
                   {isAuthenticated ? t('landing.openDashboard') : t('landing.getStarted')}
