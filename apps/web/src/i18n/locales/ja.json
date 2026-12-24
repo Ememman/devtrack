@@ -454,6 +454,7 @@
     }
   },
   "landing": {
+    "navHome": "ホーム",
     "navFeatures": "機能",
     "navWorkflow": "ワークフロー",
     "navPrivacy": "プライバシー",

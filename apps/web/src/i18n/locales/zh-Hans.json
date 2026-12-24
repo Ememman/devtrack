@@ -454,6 +454,7 @@
     }
   },
   "landing": {
+    "navHome": "首页",
     "navFeatures": "核心功能",
     "navWorkflow": "工作流",
     "navPrivacy": "隐私架构",

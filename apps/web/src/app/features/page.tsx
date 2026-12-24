@@ -3,7 +3,6 @@
 import { motion } from 'framer-motion';
 import {
   Activity,
-  ArrowRight,
   Award,
   BookOpen,
   CalendarClock,
@@ -13,18 +12,14 @@ import {
   FolderGit2,
   Gauge,
   GitPullRequest,
-  Globe,
   Inbox,
   Kanban,
-  Layers,
   Rocket,
   Sparkles,
-  Target,
   Timer,
   Trophy,
   Wrench,
 } from 'lucide-react';
-import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { ScrollReveal } from '@/components/landing/landing-interactive-sections';
 import { LandingNextPageBanner, LandingShell } from '@/components/landing/landing-shell';
@@ -38,190 +33,150 @@ type FeatureCategory = 'all' | 'github' | 'focus' | 'journey' | 'wrapped' | 'too
 interface FeatureEntry {
   id: string;
   category: Exclude<FeatureCategory, 'all'>;
-  badge: string;
   title: string;
-  description: string;
-  tags: string[];
+  summary: string;
+  tag: string;
   icon: typeof Activity;
 }
 
 const CATEGORIES: Array<{ id: FeatureCategory; label: string }> = [
-  { id: 'all', label: 'All Features' },
+  { id: 'all', label: 'All' },
   { id: 'github', label: 'GitHub & CI' },
   { id: 'focus', label: 'Focus & Time' },
-  { id: 'journey', label: 'Developer Journey' },
+  { id: 'journey', label: 'Journey' },
   { id: 'wrapped', label: 'Wrapped & AI' },
   { id: 'tools', label: 'Dev Tools' },
 ];
 
-const FEATURE_CATALOG: FeatureEntry[] = [
+const FEATURE_INDEX: FeatureEntry[] = [
   {
-    id: 'attention-inbox',
+    id: 'inbox',
     category: 'github',
-    badge: 'GITHUB TRIAGE',
     title: 'Attention Inbox',
-    description:
-      'Prioritized engineering inbox surfacing failing CI checks, pending PR reviews, and configurable stale pull requests across your repos.',
-    tags: ['Failing CI', 'Reviews', 'Stale PRs'],
+    summary: 'Failing CI, pending reviews, and stale PRs ranked in one triage view.',
+    tag: 'Triage',
     icon: Inbox,
   },
   {
     id: 'ci-dora',
     category: 'github',
-    badge: 'DORA METRICS',
-    title: 'CI & Deployment Metrics',
-    description:
-      'Ingests GitHub workflow_run and deployment_status webhooks alongside Releases to compute CI pass rate, median duration, deploy frequency, CFR, and MTTR.',
-    tags: ['Pass Rate', 'Deploy Freq', 'MTTR'],
+    title: 'CI & DORA Metrics',
+    summary: 'Pass rate, median CI duration, deploy frequency, CFR, and MTTR.',
+    tag: 'DORA',
     icon: Rocket,
   },
   {
-    id: 'personal-repos',
+    id: 'personal-sync',
     category: 'github',
-    badge: 'SIGNAL ONLY',
-    title: 'Personal & Collab Repo Sync',
-    description:
-      'Rate-limit aware incremental REST & GraphQL syncing with MongoDB TTL SyncLocks — automatically filtering out noisy organization repositories.',
-    tags: ['GraphQL', 'SyncLock', 'No Org Noise'],
+    title: 'Personal Repo Sync',
+    summary: '24/7 GraphQL & REST sync excluding noisy organization repositories.',
+    tag: 'No Org Noise',
     icon: FolderGit2,
   },
   {
-    id: 'engineering-metrics',
+    id: 'pr-velocity',
     category: 'github',
-    badge: 'VELOCITY',
-    title: 'PR Cycle Time & Contribution Heatmap',
-    description:
-      'Multi-year daily contribution heatmap with day-level activity drawers, PR merge rates, WIP age tracking, and commit-size distribution.',
-    tags: ['Cycle Time', 'Heatmap', 'Multi-Year'],
+    title: 'PR Velocity & Heatmap',
+    summary: 'Multi-year contribution heatmaps, merge rates, and commit-size bands.',
+    tag: 'Velocity',
     icon: GitPullRequest,
   },
   {
-    id: 'vscode-extension',
+    id: 'vscode',
     category: 'focus',
-    badge: 'OPT-IN IDE',
     title: 'VS Code Extension',
-    description:
-      'Strictly opt-in VS Code telemetry tracking time per workspace basename, programming languageId, and Git branch via scoped write:ide tokens.',
-    tags: ['Workspace', 'Language', 'Branch'],
+    summary: 'Opt-in workspace basename, languageId, and Git branch time.',
+    tag: 'Opt-In IDE',
     icon: Code2,
   },
   {
-    id: 'calendar-deep-work',
+    id: 'calendar',
     category: 'focus',
-    badge: 'CALENDAR',
-    title: 'Calendar Meeting Load vs. Deep Work',
-    description:
-      'Import read-only .ics URLs or files (titles stripped by default) to measure merged meeting hours, ≥90m uninterrupted focus blocks, and fragmentation.',
-    tags: ['Read-Only .ics', '≥90m Blocks', 'SSRF-Safe'],
+    title: 'Calendar Deep Work',
+    summary: 'Read-only .ics meeting load measured against ≥90m focus blocks.',
+    tag: '.ics Sync',
     icon: CalendarClock,
   },
   {
-    id: 'focus-overlays',
+    id: 'overlays',
     category: 'focus',
-    badge: 'DEEP WORK',
-    title: 'Floating Focus Timer Overlays',
-    description:
-      'Synchronized Pomodoro sessions with in-app floating pill, Document Picture-in-Picture mini-window, and always-on-top Electron overlay.',
-    tags: ['PiP', 'Desktop Overlay', 'Pomodoro'],
+    title: 'Floating Focus Overlays',
+    summary: 'Synchronized Pomodoro timers in-app, Picture-in-Picture, and Electron.',
+    tag: 'PiP + Tray',
     icon: Timer,
   },
   {
     id: 'time-engine',
     category: 'focus',
-    badge: 'ACCURACY',
-    title: 'Deterministic Time Engine & Undo',
-    description:
-      'Overlap-free segment resolution, DST-safe DailyProductivityRollup snapshots, per-project classification rule packs, and manual split/merge/undo.',
-    tags: ['DST-Safe', 'Split/Merge', 'Rule Packs'],
+    title: 'Time Correction & Rules',
+    summary: 'DST-safe rollups, per-project classification packs, split, merge & undo.',
+    tag: 'DST-Safe',
     icon: Gauge,
   },
   {
-    id: 'projects-milestones',
+    id: 'projects',
     category: 'journey',
-    badge: 'PLANNING',
     title: 'Projects & Milestones',
-    description:
-      'Organize active repositories and desktop workspaces under unified projects with tracked milestones, technology stacks, and progress metrics.',
-    tags: ['Milestones', 'Auto-Map', 'Progress'],
+    summary: 'Group repositories and workspaces with milestones and stack tracking.',
+    tag: 'Planning',
     icon: Kanban,
   },
   {
-    id: 'journal-standup',
+    id: 'journal',
     category: 'journey',
-    badge: 'DAILY HABITS',
-    title: 'Developer Journal & Standup Digest',
-    description:
-      'Keep searchable daily technical notes and auto-generate ready-to-paste standup digests combining yesterday’s commits, PRs, and focus time.',
-    tags: ['Markdown', 'Auto-Standup', 'Search'],
+    title: 'Journal & Auto-Standup',
+    summary: 'Daily engineering notes paired with one-click standup digests.',
+    tag: 'Standup',
     icon: BookOpen,
   },
   {
-    id: 'goals-achievements',
+    id: 'goals',
     category: 'journey',
-    badge: 'MOTIVATION',
-    title: 'Smart Goals & Uncapped Achievements',
-    description:
-      'Daily, weekly, and monthly targets aligned to your Working Schedule plus uncapped achievement totals and streak multipliers.',
-    tags: ['Working Schedule', 'Multipliers', 'Streaks'],
+    title: 'Goals & Achievements',
+    summary: 'Working-schedule targets and uncapped multiplier achievement totals.',
+    tag: 'Streaks',
     icon: Award,
   },
   {
-    id: 'weekly-recap',
+    id: 'weekly',
     category: 'wrapped',
-    badge: 'WEEKLY',
-    title: 'Timezone-Aware Weekly Recap',
-    description:
-      'Week-over-week commits, tracked productive hours, merged PRs, and focus sessions aligned to your timezone and weekStartsOn preference with Markdown copy.',
-    tags: ['WoW Deltas', 'Markdown', 'Timezone-Safe'],
+    title: 'Weekly Recap',
+    summary: 'Timezone-aware week-over-week commits, focus hours & Markdown export.',
+    tag: 'WoW Deltas',
     icon: Flame,
   },
   {
-    id: 'monthly-yearly-wrapped',
+    id: 'wrapped',
     category: 'wrapped',
-    badge: 'WRAPPED',
-    title: 'Monthly & Yearly Wrapped Story Decks',
-    description:
-      'Cinematic slide-by-slide engineering recaps with 1080×1920 PNG share card downloads and revocable, expiring public share links with masked private repos.',
-    tags: ['1080p PNG', 'Masked Links', 'Story Deck'],
+    title: 'Monthly & Yearly Wrapped',
+    summary: 'Animated story decks, 1080×1920 PNG cards, and masked share links.',
+    tag: '1080p PNG',
     icon: Trophy,
   },
   {
-    id: 'ai-summaries',
+    id: 'ai',
     category: 'wrapped',
-    badge: 'VERIFIED OPT-IN',
-    title: 'Opt-In AI Summaries with Data Preview',
-    description:
-      'Inspect the exact sanitized aggregate JSON payload and SHA-256 hash before generating weekly recaps, standups, or retro insights ($0 local synthesizer or optional LLM).',
-    tags: ['SHA-256 Preview', 'Local $0 Mode', 'Aggregate Only'],
+    title: 'Opt-In AI Summaries',
+    summary: 'SHA-256 preview-locked aggregate recaps with $0 local synthesis.',
+    tag: 'Verified AI',
     icon: Sparkles,
   },
   {
-    id: 'snippets-vault',
+    id: 'snippets',
     category: 'tools',
-    badge: '100% OFFLINE',
     title: 'Snippets Vault',
-    description:
-      'Instant local-only code snippet library with language tags, search, and one-click copy — never leaves your browser.',
-    tags: ['Local Only', 'Fast Search', 'Copy'],
+    summary: '100% offline browser snippet library with fast search and copy.',
+    tag: 'Offline',
     icon: ClipboardList,
   },
   {
-    id: 'dev-toolbox',
+    id: 'toolbox',
     category: 'tools',
-    badge: 'UTILITIES',
     title: 'Dev Toolbox',
-    description:
-      'Offline utilities for JSON formatting, JWT decoding, Base64 encoding, Unix timestamp conversion, UUID generation, and Web Crypto hashing.',
-    tags: ['JSON / JWT', 'Base64', 'Web Crypto'],
+    summary: 'Offline JSON, JWT, Base64, Unix timestamp, UUID, and Web Crypto tools.',
+    tag: 'Utilities',
     icon: Wrench,
   },
-];
-
-const SUITE_STATS = [
-  { value: '4', label: 'Native Clients', detail: 'Web, Windows, MV3, VS Code' },
-  { value: '5', label: 'Languages', detail: 'EN · FIL · 中文 · 日本語 · 한국어' },
-  { value: '100%', label: 'Opt-In Telemetry', detail: 'Zero hidden background capture' },
-  { value: 'AA', label: 'WCAG 2.1 Compliant', detail: 'Dark, Light & System themes' },
 ];
 
 export default function FeaturesPage() {
@@ -232,170 +187,276 @@ export default function FeaturesPage() {
   const filtered = useMemo(
     () =>
       activeCategory === 'all'
-        ? FEATURE_CATALOG
-        : FEATURE_CATALOG.filter((f) => f.category === activeCategory),
+        ? FEATURE_INDEX
+        : FEATURE_INDEX.filter((f) => f.category === activeCategory),
     [activeCategory],
   );
 
   return (
     <LandingShell>
-      {/* Hero Banner */}
-      <section className="relative overflow-hidden border-b border-border/70 px-4 py-16 sm:px-6 sm:py-24">
-        <MovingSquaresGrid squareSize={48} speed={0.22} />
+      {/* Full-Viewport Editorial Hero */}
+      <section className="relative flex min-h-[calc(100svh-3.5rem)] flex-col items-center justify-center overflow-hidden border-b border-border/70 px-4 py-14 text-center sm:min-h-[calc(100svh-4rem)] sm:px-6 sm:py-20">
+        <MovingSquaresGrid squareSize={46} speed={0.26} />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-1/2 h-64 w-[560px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/14 blur-[120px]"
+          className="pointer-events-none absolute top-1/2 left-1/2 h-[320px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/14 blur-[120px] sm:h-[400px] sm:w-[760px] sm:blur-[150px]"
         />
 
-        <div className="relative z-10 mx-auto max-w-5xl text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="space-y-5"
-          >
-            <span className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-3.5 py-1 font-mono text-[11px] font-semibold tracking-[0.18em] text-primary uppercase">
-              <Layers className="h-3.5 w-3.5" />
-              COMPLETE FEATURE DIRECTORY
-            </span>
-            <h1 className="font-mono text-3xl font-black tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-              Built for Every Stage of{' '}
-              <span className="text-primary">Your Craft</span>
-            </h1>
-            <p className="mx-auto max-w-2xl font-mono text-xs leading-relaxed text-muted-foreground sm:text-sm">
-              GitHub velocity, DORA CI metrics, desktop &amp; IDE deep-work analytics, calendar
-              focus windows, Wrapped stories, and offline dev utilities — unified in one suite.
-            </p>
-          </motion.div>
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          className="relative z-10 mx-auto max-w-5xl space-y-6"
+        >
+          <span className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-4 py-1.5 font-mono text-[11px] font-semibold tracking-[0.2em] text-primary uppercase">
+            FEATURES
+          </span>
+          <h1 className="font-mono text-4xl font-black leading-[1.06] tracking-tight text-foreground sm:text-6xl lg:text-7xl">
+            Everything you need to{' '}
+            <span className="text-primary">measure real craft.</span>
+          </h1>
+          <p className="mx-auto max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-lg">
+            Focused tools for GitHub velocity, deep work, and reflection — zero surveillance, zero
+            bloat.
+          </p>
 
-          {/* Key Metric Banner Strip */}
-          <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-            {SUITE_STATS.map((stat) => (
-              <div
-                key={stat.label}
-                className="rounded-2xl border border-border/80 bg-card/85 p-4 text-left backdrop-blur-md"
-              >
-                <p className="font-mono text-2xl font-black text-primary sm:text-3xl">
-                  {stat.value}
-                </p>
-                <p className="mt-1 font-mono text-xs font-bold text-foreground">{stat.label}</p>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">{stat.detail}</p>
-              </div>
-            ))}
+          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 pt-3 font-mono text-xs text-muted-foreground sm:text-sm">
+            <span><strong className="text-foreground">4</strong> Native Clients</span>
+            <span>·</span>
+            <span><strong className="text-foreground">5</strong> Languages</span>
+            <span>·</span>
+            <span><strong className="text-foreground">100%</strong> Opt-In Telemetry</span>
+            <span>·</span>
+            <span><strong className="text-foreground">AA</strong> WCAG 2.1</span>
           </div>
+        </motion.div>
+      </section>
+
+      {/* Signature 12-Column Asymmetric Visual Bento Showcase */}
+      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+          {/* Bento 1 (7 cols): Attention Inbox & DORA CI */}
+          <ScrollReveal className="flex flex-col justify-between rounded-3xl border border-border/80 bg-card/90 p-6 shadow-xl lg:col-span-7">
+            <div className="space-y-1.5">
+              <span className="font-mono text-[10px] font-bold tracking-[0.2em] text-primary uppercase">
+                GITHUB &amp; DORA CI
+              </span>
+              <h2 className="font-mono text-xl font-bold text-foreground">
+                Attention Inbox &amp; Live CI Health
+              </h2>
+              <p className="text-xs text-muted-foreground sm:text-sm">
+                Prioritize broken builds, waiting reviews, and deployment velocity in one glance.
+              </p>
+            </div>
+
+            <div className="mt-6 space-y-2.5 rounded-2xl border border-border/80 bg-background/70 p-4 font-mono text-xs">
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2 text-foreground">
+                  <span className="h-2 w-2 rounded-full bg-[color:var(--danger)]" />
+                  devtrack #194 · CI failed on e2e-a11y
+                </span>
+                <span className="text-[10px] font-bold text-primary">Failing CI</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2 text-foreground">
+                  <span className="h-2 w-2 rounded-full bg-primary" />
+                  devtrack #191 · Review requested
+                </span>
+                <span className="text-[10px] text-muted-foreground">2d old</span>
+              </div>
+              <div className="grid grid-cols-3 gap-2 border-t border-border/60 pt-3">
+                <div>
+                  <p className="text-[10px] text-muted-foreground">PASS RATE</p>
+                  <p className="text-sm font-bold text-foreground">98.4%</p>
+                </div>
+                <div>
+                  <p className="text-[10px] text-muted-foreground">DEPLOYS</p>
+                  <p className="text-sm font-bold text-primary">6.4/wk</p>
+                </div>
+                <div>
+                  <p className="text-[10px] text-muted-foreground">MTTR</p>
+                  <p className="text-sm font-bold text-foreground">1.1h</p>
+                </div>
+              </div>
+            </div>
+          </ScrollReveal>
+
+          {/* Bento 2 (5 cols): Calendar Deep Work */}
+          <ScrollReveal
+            delay={0.05}
+            className="flex flex-col justify-between rounded-3xl border border-border/80 bg-card/90 p-6 shadow-xl lg:col-span-5"
+          >
+            <div className="space-y-1.5">
+              <span className="font-mono text-[10px] font-bold tracking-[0.2em] text-primary uppercase">
+                CALENDAR DEEP WORK
+              </span>
+              <h2 className="font-mono text-xl font-bold text-foreground">
+                Protect Your Maker Blocks
+              </h2>
+              <p className="text-xs text-muted-foreground sm:text-sm">
+                Read-only .ics sync merges overlapping meetings and counts ≥90m focus windows.
+              </p>
+            </div>
+
+            <div className="mt-6 space-y-3 rounded-2xl border border-border/80 bg-background/70 p-4 font-mono text-xs">
+              <div className="flex justify-between text-[10px] text-muted-foreground">
+                <span>09:00</span>
+                <span>12:00</span>
+                <span>15:00</span>
+                <span>18:00</span>
+              </div>
+              <div className="flex h-6 gap-1 overflow-hidden rounded-lg">
+                <div className="w-[14%] rounded bg-[color:var(--warning)]/80" title="Standup" />
+                <div className="w-[34%] rounded bg-primary/85" title="Deep Work 160m" />
+                <div className="w-[16%] rounded bg-[color:var(--warning)]/80" title="Sync" />
+                <div className="w-[36%] rounded bg-primary/85" title="Deep Work 180m" />
+              </div>
+              <div className="flex items-center justify-between pt-1 text-[11px]">
+                <span className="text-muted-foreground">2 blocks ≥90m</span>
+                <span className="font-bold text-primary">5.6h uninterrupted</span>
+              </div>
+            </div>
+          </ScrollReveal>
+
+          {/* Bento 3 (5 cols): Weekly Recap & Wrapped */}
+          <ScrollReveal
+            delay={0.08}
+            className="flex flex-col justify-between rounded-3xl border border-primary/35 bg-gradient-to-br from-card via-card to-primary/12 p-6 shadow-xl lg:col-span-5"
+          >
+            <div className="space-y-1.5">
+              <span className="font-mono text-[10px] font-bold tracking-[0.2em] text-primary uppercase">
+                WRAPPED &amp; WEEKLY RECAP
+              </span>
+              <h2 className="font-mono text-xl font-bold text-foreground">
+                Your Year in Motion
+              </h2>
+              <p className="text-xs text-muted-foreground sm:text-sm">
+                Export crisp 1080×1920 PNG cards or expiring links with private repos masked.
+              </p>
+            </div>
+
+            <div className="mt-6 rounded-2xl border border-primary/35 bg-background/80 p-4 font-mono">
+              <div className="flex items-center justify-between text-[10px] text-primary">
+                <span className="font-bold">DECEMBER WRAPPED</span>
+                <span>28d STREAK</span>
+              </div>
+              <p className="mt-2 text-2xl font-black text-foreground">412 Commits</p>
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                Top Stack: TypeScript · 68.4h Deep Work
+              </p>
+            </div>
+          </ScrollReveal>
+
+          {/* Bento 4 (7 cols): VS Code + Opt-In AI Summaries */}
+          <ScrollReveal
+            delay={0.1}
+            className="flex flex-col justify-between rounded-3xl border border-border/80 bg-card/90 p-6 shadow-xl lg:col-span-7"
+          >
+            <div className="space-y-1.5">
+              <span className="font-mono text-[10px] font-bold tracking-[0.2em] text-primary uppercase">
+                VS CODE &amp; VERIFIED AI
+              </span>
+              <h2 className="font-mono text-xl font-bold text-foreground">
+                Zero-Code IDE Telemetry &amp; Preview-Locked AI
+              </h2>
+              <p className="text-xs text-muted-foreground sm:text-sm">
+                Track language and branch metadata only, and review the exact SHA-256 JSON payload
+                before generating any summary.
+              </p>
+            </div>
+
+            <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 font-mono text-xs">
+              <div className="rounded-2xl border border-border/80 bg-background/70 p-4">
+                <p className="text-[10px] font-bold text-primary">VS CODE HEARTBEAT</p>
+                <p className="mt-2 text-foreground">workspace: &quot;devtrack&quot;</p>
+                <p className="text-muted-foreground">lang: &quot;typescript&quot; · branch: &quot;main&quot;</p>
+              </div>
+              <div className="rounded-2xl border border-border/80 bg-background/70 p-4">
+                <p className="text-[10px] font-bold text-primary">AI SUMMARY LOCK</p>
+                <p className="mt-2 text-foreground">SHA-256: 9f8a4c…e71b</p>
+                <p className="text-muted-foreground">Local $0 mode · repos masked</p>
+              </div>
+            </div>
+          </ScrollReveal>
         </div>
       </section>
 
-      {/* Interactive Category Filter + Feature Bento Grid */}
-      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
-        <div className="mb-10 flex flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-border/80 bg-card/80 p-1.5 backdrop-blur-md">
-          {CATEGORIES.map((cat) => {
-            const active = activeCategory === cat.id;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                data-no-btn-hover
-                onClick={() => setActiveCategory(cat.id)}
-                className={cn(
-                  'relative cursor-pointer rounded-xl px-4 py-2 font-mono text-xs font-semibold transition-colors',
-                  active
-                    ? 'text-primary-foreground'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                {active ? (
-                  <motion.span
-                    layoutId="features-filter-pill"
-                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-xl bg-primary shadow-md shadow-primary/30"
-                  />
-                ) : null}
-                <span className="relative z-10">{cat.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((feature, idx) => {
-            const Icon = feature.icon;
-            return (
-              <ScrollReveal
-                key={feature.id}
-                delay={(idx % 3) * 0.05}
-                className="group flex flex-col justify-between rounded-3xl border border-border/80 bg-card/90 p-6 shadow-md transition-all duration-300 hover:-translate-y-1 hover:border-primary/50 hover:shadow-xl"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-primary/35 bg-primary/12 text-primary transition-transform duration-300 group-hover:scale-105">
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <span className="rounded-full border border-border bg-elevated/70 px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-                      {feature.badge}
-                    </span>
-                  </div>
-
-                  <h3 className="mt-4 font-mono text-base font-bold text-foreground">
-                    {feature.title}
-                  </h3>
-                  <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                    {feature.description}
-                  </p>
-                </div>
-
-                <div className="mt-5 flex flex-wrap gap-1.5 border-t border-border/60 pt-4">
-                  {feature.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded-md border border-primary/30 bg-primary/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-primary"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              </ScrollReveal>
-            );
-          })}
-        </div>
-
-        {/* Multilingual & Accessibility Spotlight Banner */}
-        <ScrollReveal delay={0.08} className="mt-14">
-          <div className="grid grid-cols-1 gap-6 rounded-3xl border border-border/80 bg-gradient-to-r from-card via-card to-primary/8 p-6 sm:p-8 md:grid-cols-12 md:items-center">
-            <div className="space-y-2 md:col-span-7">
-              <p className="inline-flex items-center gap-2 font-mono text-[11px] font-bold tracking-[0.2em] text-primary uppercase">
-                <Globe className="h-3.5 w-3.5" />
-                GLOBAL &amp; ACCESSIBLE BY DEFAULT
+      {/* Clean Filterable Capability Index */}
+      <section className="border-t border-border/70 bg-card/30 px-4 py-16 sm:px-6 sm:py-24">
+        <div className="mx-auto max-w-6xl">
+          <div className="mb-10 flex flex-col items-center justify-between gap-4 sm:flex-row">
+            <div>
+              <p className="font-mono text-[11px] font-bold tracking-[0.2em] text-primary uppercase">
+                CAPABILITY INDEX
               </p>
-              <h2 className="font-mono text-xl font-bold text-foreground sm:text-2xl">
-                5 Full Languages, Obsidian Ember Themes &amp; Keyboard Command Palette
+              <h2 className="mt-1 font-mono text-2xl font-bold tracking-tight text-foreground">
+                Browse by Category
               </h2>
-              <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
-                Switch effortlessly between English, Filipino, Simplified Chinese, Japanese, and
-                Korean — with 100% automated translation parity, dark/light/system themes, and
-                WCAG 2.1 AA contrast compliance.
-              </p>
             </div>
-            <div className="flex flex-wrap gap-2 md:col-span-5 md:justify-end">
-              {['English', 'Filipino', '简体中文', '日本語', '한국어', 'Ctrl + K Palette'].map(
-                (chip) => (
-                  <span
-                    key={chip}
-                    className="rounded-xl border border-border bg-elevated/70 px-3 py-1.5 font-mono text-xs font-semibold text-foreground"
+
+            <div className="flex flex-wrap items-center gap-1 rounded-2xl border border-border/80 bg-card/90 p-1">
+              {CATEGORIES.map((cat) => {
+                const active = activeCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    data-no-btn-hover
+                    onClick={() => setActiveCategory(cat.id)}
+                    className={cn(
+                      'relative cursor-pointer rounded-xl px-3.5 py-1.5 font-mono text-xs font-semibold transition-colors',
+                      active
+                        ? 'text-primary-foreground'
+                        : 'text-muted-foreground hover:text-foreground',
+                    )}
                   >
-                    {chip}
-                  </span>
-                ),
-              )}
+                    {active ? (
+                      <motion.span
+                        layoutId="features-filter-pill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-xl bg-primary shadow-sm"
+                      />
+                    ) : null}
+                    <span className="relative z-10">{cat.label}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
-        </ScrollReveal>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {filtered.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.id}
+                  className="group rounded-2xl border border-border/80 bg-card/90 p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-lg"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-primary/30 bg-primary/10 text-primary">
+                      <Icon className="h-4 w-4" />
+                    </div>
+                    <span className="font-mono text-[10px] font-semibold text-primary">
+                      {item.tag}
+                    </span>
+                  </div>
+                  <h3 className="mt-3.5 font-mono text-sm font-bold text-foreground">
+                    {item.title}
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                    {item.summary}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
       </section>
 
       <LandingNextPageBanner
-        eyebrow="NEXT PAGE · PRIVACY ARCHITECTURE"
-        title="Verify Every Privacy & Security Guarantee"
-        description="Inspect our exact data inventory, AES-256-GCM versioned keyring, local redaction rules, and SHA-256 AI preview contract."
+        eyebrow="NEXT · PRIVACY"
+        title="Test Our Privacy Engine Live"
+        description="Toggle local redaction and repository masking yourself to inspect the exact bytes DevTrack stores."
         nextHref="/privacy-architecture"
         nextLabel="Inspect Privacy"
         secondaryHref={isAuthenticated ? '/dashboard' : '/register'}

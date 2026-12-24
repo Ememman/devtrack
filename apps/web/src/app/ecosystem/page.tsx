@@ -1,18 +1,14 @@
 'use client';
 
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   Chrome,
   Code2,
-  Cpu,
   Database,
   Globe,
-  HardDrive,
-  Layers,
   Monitor,
   Server,
   ShieldCheck,
-  Terminal,
 } from 'lucide-react';
 import { useState } from 'react';
 import { ScrollReveal } from '@/components/landing/landing-interactive-sections';
@@ -23,259 +19,354 @@ import { useAuth } from '@/hooks/use-auth';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/providers/i18n-provider';
 
-const CLIENT_SURFACES = [
+const CLIENTS = [
   {
+    id: 'web',
+    tab: 'Web Dashboard',
+    badge: 'NEXT.JS 16 · VERCEL',
+    title: 'Fast, Accessible Command Center',
+    summary:
+      '38 routes, Obsidian Ember light/dark/system themes, 5 languages, Command Palette, and strict JS budgets.',
+    specs: [
+      'Memory-only JWT + rotating HttpOnly cookies',
+      'WCAG 2.1 AA audited with Playwright + axe',
+      'Shared First-Load JS locked under 185 KB',
+    ],
     icon: Globe,
-    badge: 'WEB APP · VERCEL',
-    title: 'Next.js 16 Dashboard',
-    subtitle: 'React 19 · Tailwind CSS 4 · TanStack Query',
-    description:
-      'Fast Turbopack web workspace featuring 34 routes, Obsidian Ember light/dark/system themes, 5-locale i18n, Command Palette, Focus Overlays, Wrapped Story Decks, and strict JS performance budgets.',
-    specs: ['Memory-only JWT + HttpOnly cookies', 'WCAG 2.1 AA audited in CI', 'CSP Report-Only + Nonce ready'],
   },
   {
+    id: 'desktop',
+    tab: 'Windows Companion',
+    badge: 'ELECTRON 45 · WIN32',
+    title: 'Offline-First Focus Companion',
+    summary:
+      'Lightweight Win32 foreground tracker with local redaction, disk-backed queue, and floating Focus overlay.',
+    specs: [
+      'DPAPI safeStorage + contextIsolation sandbox',
+      'v1 offline queue + poison-message quarantine',
+      'Global Ctrl+Shift+P instant privacy pause',
+    ],
     icon: Monitor,
-    badge: 'DESKTOP · WINDOWS',
-    title: 'Electron 45 Companion',
-    subtitle: 'Win32 Foreground Tracker · DPAPI Vault',
-    description:
-      'Offline-first Windows desktop companion with local sensitive-app redaction, v1 schema disk-backed offline queue with poison quarantine, global Ctrl+Shift+P pause hotkey, and always-on-top Focus overlay.',
-    specs: ['contextIsolation + sandbox enabled', 'X-Device-Token + idempotent batch sync', 'electron-updater release pipeline'],
   },
   {
+    id: 'browser',
+    tab: 'Chrome / Edge MV3',
+    badge: 'MANIFEST V3 · ALLOW-LIST',
+    title: 'Zero-Noise Domain Tracking',
+    summary:
+      'Measures active tab time strictly for domains you allow-list and skips incognito windows completely.',
+    specs: [
+      'Loopback-only 127.0.0.1:47891 local bridge',
+      'Auto-pinned extension ID + rotatable secret',
+      'Zero page content or history permissions',
+    ],
     icon: Chrome,
-    badge: 'EXTENSION · MV3',
-    title: 'Chrome & Edge Extension',
-    subtitle: 'Domain Allow-List · Loopback Bridge',
-    description:
-      'Minimal-permission Manifest V3 extension that tracks active tab duration strictly for domains you allow-list, ignores incognito windows, and talks only to the desktop loopback bridge.',
-    specs: ['127.0.0.1:47891 loopback only', 'Paired extension ID auto-pinning', 'Zero page-content inspection'],
   },
   {
+    id: 'vscode',
+    tab: 'VS Code Extension',
+    badge: 'STRICTLY OPT-IN IDE',
+    title: 'Workspace, Language & Branch Signal',
+    summary:
+      'Captures coding rhythm per workspace basename, languageId, and Git branch without ever reading files.',
+    specs: [
+      'Scoped dt_pat_* (write:ide) stored in OS keychain',
+      'Strips full local paths to folder basename only',
+      'Offline FIFO heartbeat buffer (500 cap)',
+    ],
     icon: Code2,
-    badge: 'IDE · OPT-IN',
-    title: 'VS Code Extension',
-    subtitle: 'Workspace · Language · Git Branch',
-    description:
-      'Lightweight opt-in VS Code companion authenticated via scoped write:ide personal access tokens in VS Code SecretStorage, buffering metadata heartbeats offline without ever reading source files.',
-    specs: ['Workspace basename only (no full paths)', 'Scoped dt_pat_* token in OS keychain', 'FIFO offline buffer (500 cap)'],
   },
-];
-
-const BACKEND_PILLARS = [
-  {
-    icon: Server,
-    title: 'NestJS 11 API (Node 24 LTS)',
-    detail:
-      'Modular REST API with Zod & DTO validation, OpenAPI 3.1 spec endpoint, structured JSON correlation logs, and fail-closed production metrics.',
-  },
-  {
-    icon: Database,
-    title: 'MongoDB Atlas + Mongoose 9',
-    detail:
-      'Compound-indexed collections, up/down schema migrations, distributed TTL SyncLocks with 5m lease heartbeats, and Mongo-backed durable job queue with DLQ.',
-  },
-  {
-    icon: HardDrive,
-    title: 'Shared Workspace Packages',
-    detail:
-      'Single-source TypeScript contracts across @devtrack/shared-types, DST-safe @devtrack/shared-utils, @devtrack/validation, and @devtrack/config.',
-  },
-  {
-    icon: ShieldCheck,
-    title: 'Hardened CI & Supply Chain',
-    detail:
-      'SHA-pinned GitHub Actions, Dependabot auto-promotion, CodeQL static analysis, blocking critical pnpm audit, 177+ automated tests, and Playwright + axe smoke checks.',
-  },
-];
+] as const;
 
 export default function EcosystemPage() {
   const { isAuthenticated } = useAuth();
   const { t } = useI18n();
+  const [activeClient, setActiveClient] = useState<number>(0);
   const [selectedTech, setSelectedTech] = useState<string | null>(null);
+
+  const client = CLIENTS[activeClient];
 
   return (
     <LandingShell>
-      {/* Hero Banner */}
-      <section className="relative overflow-hidden border-b border-border/70 px-4 py-16 sm:px-6 sm:py-24">
-        <MovingSquaresGrid squareSize={48} speed={0.22} />
+      {/* Full-Viewport Editorial Hero + Minimal Architecture Flow */}
+      <section className="relative flex min-h-[calc(100svh-3.5rem)] flex-col items-center justify-center overflow-hidden border-b border-border/70 px-4 py-14 text-center sm:min-h-[calc(100svh-4rem)] sm:px-6 sm:py-20">
+        <MovingSquaresGrid squareSize={46} speed={0.26} />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-1/2 h-64 w-[560px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/14 blur-[120px]"
+          className="pointer-events-none absolute top-1/2 left-1/2 h-[320px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/14 blur-[120px] sm:h-[400px] sm:w-[760px] sm:blur-[150px]"
         />
 
-        <div className="relative z-10 mx-auto max-w-5xl text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="space-y-5"
-          >
-            <span className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-3.5 py-1 font-mono text-[11px] font-semibold tracking-[0.18em] text-primary uppercase">
-              <Cpu className="h-3.5 w-3.5" />
-              UNIFIED TYPESCRIPT MONOREPO
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          className="relative z-10 mx-auto max-w-5xl space-y-6"
+        >
+          <span className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-4 py-1.5 font-mono text-[11px] font-semibold tracking-[0.2em] text-primary uppercase">
+            ECOSYSTEM
+          </span>
+          <h1 className="font-mono text-4xl font-black leading-[1.06] tracking-tight text-foreground sm:text-6xl lg:text-7xl">
+            Four native surfaces.{' '}
+            <span className="text-primary">One TypeScript monorepo.</span>
+          </h1>
+          <p className="mx-auto max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-lg">
+            Shared types, DST-safe time math, and Zod validation across web, API, Windows desktop,
+            browser, and VS Code.
+          </p>
+
+          {/* Compact Visual Topology Bar */}
+          <div className="mx-auto mt-6 inline-flex flex-wrap items-center justify-center gap-2.5 rounded-2xl border border-border/80 bg-card/85 px-5 py-3 font-mono text-xs text-foreground shadow-lg backdrop-blur-md">
+            <span className="rounded-lg bg-elevated px-3 py-1.5">4 Clients</span>
+            <span className="text-primary">→</span>
+            <span className="rounded-lg bg-primary/12 px-3 py-1.5 font-semibold text-primary">
+              NestJS 11 API
             </span>
-            <h1 className="font-mono text-3xl font-black tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-              Four Clients,{' '}
-              <span className="text-primary">One Cohesive Engine</span>
-            </h1>
-            <p className="mx-auto max-w-2xl font-mono text-xs leading-relaxed text-muted-foreground sm:text-sm">
-              Built with pnpm workspaces on Node 24 LTS — sharing strict types, DST-safe time math,
-              and Zod validation schemas across web, API, Windows desktop, browser, and VS Code.
-            </p>
-          </motion.div>
-        </div>
+            <span className="text-primary">→</span>
+            <span className="rounded-lg bg-elevated px-3 py-1.5">MongoDB Atlas</span>
+          </div>
+        </motion.div>
       </section>
 
-      {/* 4-Client Ecosystem Showcase */}
+      {/* Interactive 4-Client Window Explorer */}
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-        <ScrollReveal className="mb-12 max-w-2xl space-y-2">
-          <p className="inline-flex items-center gap-2 font-mono text-[11px] font-bold tracking-[0.2em] text-primary uppercase">
-            <Layers className="h-3.5 w-3.5" />
-            CLIENT SURFACES
-          </p>
-          <h2 className="font-mono text-2xl font-bold tracking-tight text-foreground sm:text-4xl">
-            Every Surface Works Offline-First
-          </h2>
-        </ScrollReveal>
+        <div className="mb-8 flex justify-center">
+          <div className="flex flex-wrap items-center justify-center gap-1 rounded-2xl border border-border/80 bg-card/90 p-1.5">
+            {CLIENTS.map((item, idx) => {
+              const Icon = item.icon;
+              const active = activeClient === idx;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  data-no-btn-hover
+                  onClick={() => setActiveClient(idx)}
+                  className={cn(
+                    'relative inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 font-mono text-xs font-semibold transition-colors',
+                    active
+                      ? 'text-primary-foreground'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {active ? (
+                    <motion.span
+                      layoutId="ecosystem-client-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 rounded-xl bg-primary shadow-md shadow-primary/30"
+                    />
+                  ) : null}
+                  <Icon className="relative z-10 h-3.5 w-3.5" />
+                  <span className="relative z-10">{item.tab}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          {CLIENT_SURFACES.map((client, idx) => {
-            const Icon = client.icon;
-            return (
-              <ScrollReveal
-                key={client.title}
-                delay={idx * 0.06}
-                className="flex flex-col justify-between rounded-3xl border border-border/80 bg-card/90 p-6 shadow-lg transition-all duration-300 hover:-translate-y-1 hover:border-primary/50 hover:shadow-2xl"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-primary/35 bg-primary/12 text-primary">
-                      <Icon className="h-6 w-6" />
-                    </div>
-                    <span className="rounded-full border border-border bg-elevated/70 px-3 py-1 font-mono text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-                      {client.badge}
-                    </span>
-                  </div>
-                  <h3 className="mt-4 font-mono text-lg font-bold text-foreground">
-                    {client.title}
-                  </h3>
-                  <p className="mt-0.5 font-mono text-xs text-primary">{client.subtitle}</p>
-                  <p className="mt-3 text-xs leading-relaxed text-muted-foreground sm:text-sm">
-                    {client.description}
-                  </p>
-                </div>
-
-                <ul className="mt-5 space-y-1.5 border-t border-border/60 pt-4 font-mono text-[11px] text-foreground/90">
+        <div className="overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-card via-card to-primary/[0.08] p-6 shadow-2xl sm:p-8">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={client.id}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12"
+            >
+              {/* Left Specs */}
+              <div className="space-y-4 lg:col-span-6">
+                <span className="inline-flex rounded-full border border-primary/35 bg-primary/10 px-3 py-0.5 font-mono text-[10px] font-bold tracking-[0.18em] text-primary uppercase">
+                  {client.badge}
+                </span>
+                <h2 className="font-mono text-2xl font-bold text-foreground sm:text-3xl">
+                  {client.title}
+                </h2>
+                <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                  {client.summary}
+                </p>
+                <ul className="space-y-2 border-t border-border/70 pt-4 font-mono text-xs text-foreground/90">
                   {client.specs.map((spec) => (
-                    <li key={spec} className="flex items-center gap-2">
+                    <li key={spec} className="flex items-center gap-2.5">
                       <span className="h-1.5 w-1.5 rounded-full bg-primary" />
                       <span>{spec}</span>
                     </li>
                   ))}
                 </ul>
-              </ScrollReveal>
-            );
-          })}
+              </div>
+
+              {/* Right Stylized Client Window Preview */}
+              <div className="lg:col-span-6">
+                <div className="overflow-hidden rounded-2xl border border-border/80 bg-background/85 shadow-xl">
+                  <div className="flex items-center justify-between border-b border-border/70 bg-elevated/60 px-4 py-2.5 font-mono text-[11px]">
+                    <div className="flex items-center gap-1.5">
+                      <span className="h-2.5 w-2.5 rounded-full bg-[color:var(--danger)]/75" />
+                      <span className="h-2.5 w-2.5 rounded-full bg-[color:var(--warning)]/75" />
+                      <span className="h-2.5 w-2.5 rounded-full bg-[color:var(--success)]/75" />
+                    </div>
+                    <span className="text-muted-foreground">{client.tab}</span>
+                  </div>
+
+                  <div className="p-5 font-mono text-xs">
+                    {client.id === 'web' ? (
+                      <div className="space-y-3">
+                        <div className="grid grid-cols-3 gap-2.5">
+                          <div className="rounded-xl border border-border bg-card p-3">
+                            <p className="text-[10px] text-muted-foreground">FOCUS</p>
+                            <p className="mt-1 text-lg font-black text-primary">92</p>
+                          </div>
+                          <div className="rounded-xl border border-border bg-card p-3">
+                            <p className="text-[10px] text-muted-foreground">COMMITS</p>
+                            <p className="mt-1 text-lg font-black text-foreground">412</p>
+                          </div>
+                          <div className="rounded-xl border border-border bg-card p-3">
+                            <p className="text-[10px] text-muted-foreground">ROUTES</p>
+                            <p className="mt-1 text-lg font-black text-foreground">38</p>
+                          </div>
+                        </div>
+                        <div className="rounded-xl border border-primary/30 bg-primary/8 px-3.5 py-2.5 text-foreground">
+                          Obsidian Ember · EN / FIL / 中文 / 日本語 / 한국어
+                        </div>
+                      </div>
+                    ) : client.id === 'desktop' ? (
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between rounded-xl border border-border bg-card px-3.5 py-2.5">
+                          <span className="text-foreground">Bridge 127.0.0.1:47891</span>
+                          <span className="font-bold text-primary">ONLINE</span>
+                        </div>
+                        <div className="flex items-center justify-between rounded-xl border border-border bg-card px-3.5 py-2.5">
+                          <span className="text-foreground">Offline Queue (v1)</span>
+                          <span className="text-muted-foreground">0 pending · 0 quarantined</span>
+                        </div>
+                        <div className="flex items-center justify-between rounded-xl border border-primary/35 bg-primary/10 px-3.5 py-2.5">
+                          <span className="text-foreground">Focus Overlay Timer</span>
+                          <span className="font-bold text-primary">24:18</span>
+                        </div>
+                      </div>
+                    ) : client.id === 'browser' ? (
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between rounded-xl border border-border bg-card px-3.5 py-2.5">
+                          <span className="text-foreground">github.com</span>
+                          <span className="font-bold text-primary">Allowed</span>
+                        </div>
+                        <div className="flex items-center justify-between rounded-xl border border-border bg-card px-3.5 py-2.5">
+                          <span className="text-foreground">docs.nestjs.com</span>
+                          <span className="font-bold text-primary">Allowed</span>
+                        </div>
+                        <div className="flex items-center justify-between rounded-xl border border-border bg-card px-3.5 py-2.5">
+                          <span className="text-muted-foreground">Incognito Windows</span>
+                          <span className="text-muted-foreground">Blocked</span>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-2.5">
+                        <div className="rounded-xl border border-border bg-card p-3.5">
+                          <p className="text-[10px] text-primary">IDE HEARTBEAT (OPT-IN)</p>
+                          <p className="mt-1.5 text-foreground">workspace: &quot;devtrack&quot;</p>
+                          <p className="text-muted-foreground">languageId: &quot;typescript&quot;</p>
+                          <p className="text-muted-foreground">branch: &quot;main&quot;</p>
+                        </div>
+                        <div className="flex items-center justify-between rounded-xl border border-primary/30 bg-primary/8 px-3.5 py-2">
+                          <span className="text-foreground">Status Bar</span>
+                          <span className="font-semibold text-primary">DevTrack · Active</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </AnimatePresence>
         </div>
       </section>
 
-      {/* Backend & Infrastructure Architecture Banner */}
-      <section className="border-y border-border/70 bg-card/35 px-4 py-16 sm:px-6 sm:py-24">
+      {/* Monochrome-to-Color Interactive Tech Stack Wall */}
+      <section className="border-y border-border/70 bg-card/30 px-4 py-16 sm:px-6 sm:py-20">
         <div className="mx-auto max-w-6xl">
-          <ScrollReveal className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div className="space-y-2">
-              <p className="inline-flex items-center gap-2 font-mono text-[11px] font-bold tracking-[0.2em] text-primary uppercase">
-                <Terminal className="h-3.5 w-3.5" />
-                BACKEND &amp; INFRASTRUCTURE
-              </p>
-              <h2 className="font-mono text-2xl font-bold tracking-tight text-foreground sm:text-4xl">
-                Engineered for Reliability at $0 Core Overhead
-              </h2>
-            </div>
-            <span className="inline-flex items-center gap-2 self-start rounded-full border border-border bg-card px-3.5 py-1.5 font-mono text-[11px] font-semibold text-foreground sm:self-auto">
-              Vercel + Render + MongoDB Atlas
-            </span>
+          <ScrollReveal className="mb-10 text-center">
+            <p className="font-mono text-[11px] font-bold tracking-[0.2em] text-primary uppercase">
+              TECH STACK
+            </p>
+            <h2 className="mt-2 font-mono text-2xl font-bold tracking-tight text-foreground sm:text-4xl">
+              Hover or Click to Illuminate
+            </h2>
           </ScrollReveal>
 
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {BACKEND_PILLARS.map((pillar, idx) => {
-              const Icon = pillar.icon;
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            {TECH_STACK_ITEMS.map((tech) => {
+              const isSelected = selectedTech === tech.id;
               return (
-                <ScrollReveal
-                  key={pillar.title}
-                  delay={idx * 0.05}
-                  className="rounded-2xl border border-border/80 bg-card/90 p-5 shadow-md transition-colors hover:border-primary/45"
+                <button
+                  key={tech.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() =>
+                    setSelectedTech((prev) => (prev === tech.id ? null : tech.id))
+                  }
+                  className={cn(
+                    'dt-btn dt-btn-outline group flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border bg-card/85 px-4 py-5 font-mono text-xs font-semibold hover:bg-card hover:text-foreground sm:text-sm',
+                    isSelected
+                      ? '-translate-y-1 border-primary/70 bg-card text-foreground shadow-[0_12px_28px_-14px_rgba(255,113,51,0.5)]'
+                      : 'border-border/80 text-muted-foreground',
+                  )}
                 >
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-primary/35 bg-primary/12 text-primary">
-                    <Icon className="h-5 w-5" />
-                  </div>
-                  <h3 className="mt-4 font-mono text-sm font-bold text-foreground">
-                    {pillar.title}
-                  </h3>
-                  <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                    {pillar.detail}
-                  </p>
-                </ScrollReveal>
+                  <span
+                    className={cn(
+                      'transition-all duration-300 group-hover:scale-110 group-hover:opacity-100 group-hover:grayscale-0',
+                      isSelected ? 'scale-110 opacity-100 grayscale-0' : 'opacity-75 grayscale',
+                    )}
+                  >
+                    {tech.icon}
+                  </span>
+                  <span>{tech.name}</span>
+                </button>
               );
             })}
           </div>
         </div>
       </section>
 
-      {/* Interactive Monochrome-to-Color Tech Stack Grid */}
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
-        <ScrollReveal className="mb-10 text-center">
-          <p className="font-mono text-[11px] font-bold tracking-[0.2em] text-primary uppercase">
-            TECHNOLOGY STACK
-          </p>
-          <h2 className="mt-2 font-mono text-2xl font-bold tracking-tight text-foreground sm:text-4xl">
-            Hover or Click Any Technology
-          </h2>
-          <p className="mx-auto mt-2 max-w-xl text-xs text-muted-foreground sm:text-sm">
-            Monochrome at rest, illuminating in full brand color on hover or selection.
-          </p>
-        </ScrollReveal>
-
-        <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-          {TECH_STACK_ITEMS.map((tech) => {
-            const isSelected = selectedTech === tech.id;
+      {/* Compact 3-Column Infrastructure Strip */}
+      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-16">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          {[
+            {
+              icon: Server,
+              title: 'NestJS 11 · Node 24 LTS',
+              summary: 'OpenAPI 3.1, Zod pipes, durable MongoDB job queue & correlation logs.',
+            },
+            {
+              icon: Database,
+              title: 'MongoDB Atlas · Mongoose 9',
+              summary: 'Compound indexes, TTL SyncLocks, up/down migrations & tested drills.',
+            },
+            {
+              icon: ShieldCheck,
+              title: 'Hardened Supply Chain CI',
+              summary: 'SHA-pinned Actions, CodeQL, critical audit gate & 177+ automated tests.',
+            },
+          ].map((item) => {
+            const Icon = item.icon;
             return (
-              <button
-                key={tech.id}
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() =>
-                  setSelectedTech((prev) => (prev === tech.id ? null : tech.id))
-                }
-                className={cn(
-                  'dt-btn dt-btn-outline group flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border bg-card/85 px-4 py-5 font-mono text-xs font-semibold hover:bg-card hover:text-foreground sm:text-sm',
-                  isSelected
-                    ? '-translate-y-1 border-primary/70 bg-card text-foreground shadow-[0_12px_28px_-14px_rgba(255,113,51,0.5)]'
-                    : 'border-border/80 text-muted-foreground',
-                )}
+              <div
+                key={item.title}
+                className="rounded-2xl border border-border/80 bg-card/85 p-5 transition-colors hover:border-primary/45"
               >
-                <span
-                  className={cn(
-                    'transition-all duration-300 group-hover:scale-110 group-hover:opacity-100 group-hover:grayscale-0',
-                    isSelected ? 'scale-110 opacity-100 grayscale-0' : 'opacity-75 grayscale',
-                  )}
-                >
-                  {tech.icon}
-                </span>
-                <span>{tech.name}</span>
-              </button>
+                <Icon className="h-5 w-5 text-primary" />
+                <h3 className="mt-3 font-mono text-sm font-bold text-foreground">{item.title}</h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                  {item.summary}
+                </p>
+              </div>
             );
           })}
         </div>
       </section>
 
       <LandingNextPageBanner
-        eyebrow="READY TO START"
-        title="See the Complete End-to-End Workflow"
-        description="Jump back to the interactive workflow walkthrough or create your personal DevTrack workspace now."
-        nextHref="/workflow"
-        nextLabel="View Workflow"
+        eyebrow="START BUILDING"
+        title="Return to Home or Launch Your Workspace"
+        description="Jump back to the root landing experience or sign up to connect GitHub in under a minute."
+        nextHref="/"
+        nextLabel="Back to Home"
         secondaryHref={isAuthenticated ? '/dashboard' : '/register'}
         secondaryLabel={isAuthenticated ? t('landing.openDashboard') : t('landing.getStarted')}
       />
