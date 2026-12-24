@@ -454,6 +454,7 @@
     }
   },
   "landing": {
+    "navHome": "홈",
     "navFeatures": "기능",
     "navWorkflow": "워크플로",
     "navPrivacy": "개인정보",

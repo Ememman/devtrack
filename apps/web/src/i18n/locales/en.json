@@ -454,6 +454,7 @@
     }
   },
   "landing": {
+    "navHome": "Home",
     "navFeatures": "Features",
     "navWorkflow": "Workflow",
     "navPrivacy": "Privacy",

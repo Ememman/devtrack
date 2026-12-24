@@ -27,7 +27,7 @@ import { cn } from '@/lib/utils';
 import { useI18n } from '@/providers/i18n-provider';
 
 export interface LandingNavItem {
-  id: 'workflow' | 'features' | 'privacy' | 'ecosystem';
+  id: 'home' | 'workflow' | 'features' | 'privacy' | 'ecosystem';
   href: string;
   label: string;
 }
@@ -68,6 +68,7 @@ export function LandingShell({
 
   const navItems: LandingNavItem[] = useMemo(
     () => [
+      { id: 'home', href: '/', label: t('landing.navHome') },
       { id: 'workflow', href: '/workflow', label: t('landing.navWorkflow') },
       { id: 'features', href: '/features', label: t('landing.navFeatures') },
       { id: 'privacy', href: '/privacy-architecture', label: t('landing.navPrivacy') },
@@ -319,7 +320,7 @@ export function LandingShell({
               <ul className="space-y-2 text-muted-foreground">
                 <li>
                   <Link href="/" className="transition-colors hover:text-foreground">
-                    Overview
+                    {t('landing.navHome')}
                   </Link>
                 </li>
                 <li>

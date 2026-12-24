@@ -131,29 +131,29 @@ const DEEP_DIVE_PAGES = [
   {
     href: '/workflow',
     tag: '01 · WORKFLOW',
-    title: 'End-to-End Pipeline',
-    description: 'Walk through capture, local redaction, deterministic rollups, and daily engineering rhythm.',
+    title: 'Interactive Pipeline',
+    description: 'Capture, redact, correlate & ship in four quiet steps.',
     icon: Workflow,
   },
   {
     href: '/features',
     tag: '02 · FEATURES',
-    title: '16+ Core Capabilities',
-    description: 'Filter GitHub Attention Inbox, CI/DORA metrics, VS Code, Calendar deep work, Wrapped & AI.',
+    title: 'Visual Bento & Index',
+    description: 'Attention Inbox, CI/DORA, Calendar, Wrapped & AI.',
     icon: Sparkles,
   },
   {
     href: '/privacy-architecture',
     tag: '03 · PRIVACY',
-    title: 'Verifiable Security',
-    description: 'Inspect our AES-256-GCM keyring, Passkeys, local redaction, and SHA-256 AI data preview.',
+    title: 'Live Redaction Simulator',
+    description: 'Toggle local rules and inspect SHA-256 AI payloads.',
     icon: ShieldCheck,
   },
   {
     href: '/ecosystem',
     tag: '04 · ECOSYSTEM',
-    title: '4 Native Clients',
-    description: 'Explore Next.js 16 web, Electron 45 Windows Companion, Chrome MV3, and VS Code extension.',
+    title: '4-Client Explorer',
+    description: 'Web, Electron 45, Chrome MV3 & VS Code monorepo.',
     icon: Cpu,
   },
 ];
@@ -263,7 +263,7 @@ export function LandingPage() {
       <ConfettiBurst trigger={confettiTrigger} />
 
       {/* SECTION 1 — Full-Viewport Hero with Diagonal Moving Squares Grid + Release Pill + DEVTRACK */}
-      <section className="relative flex min-h-[78svh] flex-col items-center justify-center overflow-hidden px-4 py-16 text-center sm:min-h-[84vh] sm:px-6 sm:py-24">
+      <section className="relative flex min-h-[calc(100svh-3.5rem)] flex-col items-center justify-center overflow-hidden px-4 py-14 text-center sm:min-h-[calc(100svh-4rem)] sm:px-6 sm:py-20">
         <MovingSquaresGrid squareSize={46} speed={0.28} />
 
         <div

@@ -1,11 +1,10 @@
 'use client';
 
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
   CalendarClock,
   CheckCircle2,
-  Clock,
   Cpu,
   Flame,
   GitBranch,
@@ -18,102 +17,76 @@ import {
   Timer,
 } from 'lucide-react';
 import Link from 'next/link';
-import { ScrollReveal, InteractiveWorkflowDemo } from '@/components/landing/landing-interactive-sections';
+import { useState } from 'react';
+import {
+  InteractiveWorkflowDemo,
+  ScrollReveal,
+} from '@/components/landing/landing-interactive-sections';
 import { LandingNextPageBanner, LandingShell } from '@/components/landing/landing-shell';
 import { MovingSquaresGrid } from '@/components/landing/moving-squares-grid';
 import { useAuth } from '@/hooks/use-auth';
+import { cn } from '@/lib/utils';
 import { useI18n } from '@/providers/i18n-provider';
 import { useToast } from '@/providers/toast-provider';
 
-const PIPELINE_STAGES = [
+const STAGES = [
   {
+    id: 'capture',
     step: '01',
-    tag: 'CAPTURE',
-    title: 'Zero-Friction Signal Collection',
-    description:
-      'Connect GitHub once for 24/7 incremental REST & GraphQL syncing across your personal and collaborator repos. Optionally pair the Electron 45 Windows Companion, Chrome/Edge MV3 extension, and VS Code extension.',
-    highlights: [
-      'Organization repo clutter filtered automatically',
-      'Disk-backed offline queue with idempotent batch retries',
-      'Workspace basename, languageId & branch only — never code',
-    ],
+    label: 'Capture',
+    title: 'Silent background signals',
+    summary: 'Personal & collab GitHub repos, desktop focus, MV3 domains, and VS Code metadata.',
     icon: Terminal,
   },
   {
+    id: 'protect',
     step: '02',
-    tag: 'PROTECT',
-    title: 'Local-First Redaction & Encryption',
-    description:
-      'Every privacy rule runs locally before data leaves your device. Sensitive apps, incognito windows, and private titles are stripped on-device, and server secrets are sealed inside an AES-256-GCM versioned keyring.',
-    highlights: [
-      'Password managers & banking titles dropped locally',
-      'Loopback-only 127.0.0.1 bridge with extension ID pinning',
-      'Re-enforced server-side privacy sanitizer on ingest',
-    ],
+    label: 'Protect',
+    title: 'Local redaction before sync',
+    summary: 'Sensitive apps and chat titles drop on-device before a single byte hits the network.',
     icon: Lock,
   },
   {
+    id: 'correlate',
     step: '03',
-    tag: 'CORRELATE',
-    title: 'Deterministic Time & DORA Engine',
-    description:
-      'Overlapping desktop, browser, and manual segments resolve deterministically into DST-safe DailyProductivityRollup snapshots alongside Focus Score, PR cycle time, CI/DORA metrics, and Calendar deep-work windows.',
-    highlights: [
-      'Split, merge, reassign & undo without breaking totals',
-      'Per-project classification overrides & rule packs',
-      'Meeting load compared directly against ≥90m focus blocks',
-    ],
+    label: 'Correlate',
+    title: 'Deterministic focus & DORA math',
+    summary: 'Overlap-free DST-safe rollups pair Focus Score with CI velocity and calendar blocks.',
     icon: Cpu,
   },
   {
+    id: 'reflect',
     step: '04',
-    tag: 'REFLECT',
-    title: 'Actionable Digests, Wrapped & AI Recaps',
-    description:
-      'Turn raw momentum into daily standups, Attention Inbox priorities, Weekly Recaps, story-grade Monthly & Yearly Wrapped decks, and opt-in AI summaries locked to a SHA-256 preview of aggregate counts.',
-    highlights: [
-      'Attention Inbox surfaces failing CI, reviews & stale PRs',
-      '1080×1920 PNG export & expiring masked share links',
-      'Preview exact JSON payload before any AI synthesis',
-    ],
+    label: 'Reflect',
+    title: 'Digests, Wrapped & verified AI',
+    summary: 'Auto-standups, Attention Inbox, Weekly Recaps, and SHA-256 previewed AI summaries.',
     icon: Sparkles,
   },
-];
+] as const;
 
-const DAILY_TIMELINE = [
+const DAY_BEATS = [
   {
-    time: '09:00 AM',
-    title: 'Morning Triage in Attention Inbox',
-    detail:
-      'Open DevTrack to see failing CI checks, pending PR reviews, and stale PRs sorted by severity alongside today’s Calendar meeting load.',
+    time: '09:00',
+    title: 'Triage',
+    summary: 'Spot failing CI, pending reviews & stale PRs in Attention Inbox.',
     icon: Inbox,
   },
   {
-    time: '10:30 AM',
-    title: 'Uninterrupted Deep-Work Block',
-    detail:
-      'Launch a 50-minute Focus Session with the floating PiP + desktop overlay. Electron Companion and VS Code silently log active language and focus momentum.',
+    time: '10:30',
+    title: 'Deep Focus',
+    summary: 'Start a floating Focus Timer across VS Code and browser tabs.',
     icon: Timer,
   },
   {
-    time: '02:00 PM',
-    title: 'Push, CI Webhooks & Calendar Balance',
-    detail:
-      'GitHub workflow_run and deployment_status webhooks update your CI pass rate, deploy frequency, and MTTR automatically while overlapping meetings merge cleanly.',
+    time: '14:00',
+    title: 'Ship & CI',
+    summary: 'Webhooks update DORA pass rate, deploy frequency & MTTR live.',
     icon: Rocket,
   },
   {
-    time: '05:30 PM',
-    title: '1-Click Standup & Engineering Journal',
-    detail:
-      'Copy an auto-generated standup digest summarizing today’s commits, merged PRs, and focus hours, or jot a quick technical note.',
-    icon: GitBranch,
-  },
-  {
-    time: 'FRIDAY',
-    title: 'Weekly Recap & Opt-In AI Summary',
-    detail:
-      'Review week-over-week deltas in your local timezone, inspect the exact sanitized JSON payload, and export a clean Markdown summary.',
+    time: '17:30',
+    title: 'Wrap Up',
+    summary: 'Copy your auto-standup digest or weekly recap in one click.',
     icon: Flame,
   },
 ];
@@ -122,40 +95,40 @@ export default function WorkflowPage() {
   const { isAuthenticated } = useAuth();
   const { t } = useI18n();
   const toast = useToast();
+  const [activeStage, setActiveStage] = useState<number>(0);
 
   return (
     <LandingShell>
-      {/* Hero Banner */}
-      <section className="relative overflow-hidden border-b border-border/70 px-4 py-16 sm:px-6 sm:py-24">
-        <MovingSquaresGrid squareSize={48} speed={0.22} />
+      {/* Full-Viewport Split Asymmetric Hero with Live Signal Preview */}
+      <section className="relative flex min-h-[calc(100svh-3.5rem)] flex-col items-center justify-center overflow-hidden border-b border-border/70 px-4 py-14 sm:min-h-[calc(100svh-4rem)] sm:px-6 sm:py-20">
+        <MovingSquaresGrid squareSize={46} speed={0.26} />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-1/2 h-64 w-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/14 blur-[120px]"
+          className="pointer-events-none absolute top-1/2 left-1/2 h-[320px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/14 blur-[120px] sm:h-[400px] sm:w-[760px] sm:blur-[150px]"
         />
 
-        <div className="relative z-10 mx-auto max-w-5xl text-center">
+        <div className="relative z-10 mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14">
           <motion.div
-            initial={{ opacity: 0, y: 16 }}
+            initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="space-y-5"
+            transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+            className="space-y-6 lg:col-span-6"
           >
-            <span className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-3.5 py-1 font-mono text-[11px] font-semibold tracking-[0.18em] text-primary uppercase">
-              <Clock className="h-3.5 w-3.5" />
-              END-TO-END DEVELOPER WORKFLOW
+            <span className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-4 py-1.5 font-mono text-[11px] font-semibold tracking-[0.2em] text-primary uppercase">
+              WORKFLOW
             </span>
-            <h1 className="font-mono text-3xl font-black tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-              From First Commit to{' '}
-              <span className="text-primary">Weekly Mastery</span>
+            <h1 className="font-mono text-4xl font-black leading-[1.08] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
+              Code as usual.{' '}
+              <span className="text-primary">Watch clarity build itself.</span>
             </h1>
-            <p className="mx-auto max-w-2xl font-mono text-xs leading-relaxed text-muted-foreground sm:text-sm">
-              See how DevTrack captures GitHub velocity, deep-work focus, CI health, and calendar
-              rhythm without interrupting your flow — and without ever storing source code.
+            <p className="max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base">
+              DevTrack runs quietly alongside your tools — turning commits, focus sessions, and
+              calendar rhythm into verifiable engineering insights.
             </p>
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <div className="flex flex-wrap items-center gap-3 pt-2">
               <Link
                 href={isAuthenticated ? '/dashboard' : '/register'}
-                className="dt-btn dt-btn-primary group inline-flex h-11 items-center gap-2 rounded-full bg-gradient-to-r from-primary to-primary-hover px-7 text-sm font-semibold text-primary-foreground"
+                className="dt-btn dt-btn-primary group inline-flex h-12 items-center gap-2 rounded-full bg-gradient-to-r from-primary to-primary-hover px-8 text-sm font-semibold text-primary-foreground"
               >
                 <span>
                   {isAuthenticated ? t('landing.openDashboard') : t('landing.getStarted')}
@@ -164,178 +137,343 @@ export default function WorkflowPage() {
               </Link>
               <Link
                 href="/features"
-                className="dt-btn dt-btn-outline inline-flex h-11 items-center gap-2 rounded-full border border-border bg-card/85 px-6 text-sm font-medium text-foreground"
+                className="dt-btn dt-btn-outline inline-flex h-12 items-center gap-2 rounded-full border border-border bg-card/85 px-7 text-sm font-medium text-foreground"
               >
-                <span>Browse All Features</span>
+                <span>Explore Features</span>
               </Link>
+            </div>
+          </motion.div>
+
+          {/* Right Hero Hook: Stylized Live Signal Flow Card */}
+          <motion.div
+            initial={{ opacity: 0, y: 20, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.55, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+            className="lg:col-span-6"
+          >
+            <div className="relative overflow-hidden rounded-3xl border border-primary/30 bg-card/90 p-5 shadow-2xl backdrop-blur-xl sm:p-6">
+              <div className="flex items-center justify-between border-b border-border/70 pb-3 font-mono text-[11px]">
+                <span className="flex items-center gap-2 font-semibold text-foreground">
+                  <span className="h-2 w-2 rounded-full bg-primary" />
+                  devtrack.pipeline
+                </span>
+                <span className="text-muted-foreground">offline-first · 0 source code</span>
+              </div>
+
+              <div className="mt-4 space-y-2.5 font-mono text-xs">
+                <div className="flex items-center justify-between rounded-xl border border-border/80 bg-elevated/60 px-3.5 py-2.5">
+                  <span className="flex items-center gap-2.5 text-foreground">
+                    <GitBranch className="h-4 w-4 text-primary" />
+                    <span>GitHub + VS Code + Companion</span>
+                  </span>
+                  <span className="rounded-md bg-primary/15 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                    Captured
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between rounded-xl border border-border/80 bg-elevated/60 px-3.5 py-2.5">
+                  <span className="flex items-center gap-2.5 text-foreground">
+                    <ShieldCheck className="h-4 w-4 text-[color:var(--success)]" />
+                    <span>Local Redaction + AES-256-GCM</span>
+                  </span>
+                  <span className="rounded-md bg-[color:var(--success)]/15 px-2 py-0.5 text-[10px] font-semibold text-foreground">
+                    Protected
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2.5 pt-1">
+                  <div className="rounded-xl border border-primary/35 bg-primary/8 p-3">
+                    <p className="text-[10px] text-muted-foreground">FOCUS SCORE</p>
+                    <p className="mt-1 text-xl font-black text-primary">92</p>
+                  </div>
+                  <div className="rounded-xl border border-border/80 bg-elevated/50 p-3">
+                    <p className="text-[10px] text-muted-foreground">DEEP WORK</p>
+                    <p className="mt-1 text-xl font-black text-foreground">5.4h</p>
+                  </div>
+                  <div className="rounded-xl border border-border/80 bg-elevated/50 p-3">
+                    <p className="text-[10px] text-muted-foreground">CI PASS</p>
+                    <p className="mt-1 text-xl font-black text-foreground">99%</p>
+                  </div>
+                </div>
+              </div>
             </div>
           </motion.div>
         </div>
       </section>
 
-      {/* Interactive Live Walkthrough Section */}
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-        <ScrollReveal className="mb-10 text-center">
+      {/* Interactive 4-Stage Explorer (Click Stage -> Live Visual Preview) */}
+      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
+        <ScrollReveal className="mb-10 max-w-xl space-y-2">
           <p className="font-mono text-[11px] font-bold tracking-[0.2em] text-primary uppercase">
-            INTERACTIVE WALKTHROUGH
+            HOW IT WORKS
           </p>
-          <h2 className="mt-2 font-mono text-2xl font-bold tracking-tight text-foreground sm:text-4xl">
-            Try the Live Workflow Preview
+          <h2 className="font-mono text-2xl font-bold tracking-tight text-foreground sm:text-4xl">
+            Four Quiet Steps. Complete Signal.
           </h2>
-          <p className="mx-auto mt-2 max-w-xl text-xs text-muted-foreground sm:text-sm">
-            Switch between GitHub Sync, Focus Companion, and Wrapped modes to inspect each step
-            hands-on.
-          </p>
         </ScrollReveal>
 
-        <ScrollReveal delay={0.06}>
-          <InteractiveWorkflowDemo
-            isAuthenticated={isAuthenticated}
-            signUpLabel={t('landing.signUp')}
-            dashboardLabel={t('landing.openDashboard')}
-            onSyncComplete={() =>
-              toast.success(
-                'Workflow preview synced',
-                'Commits, PR velocity, and Focus Score updated.',
-                2400,
-              )
-            }
-          />
-        </ScrollReveal>
-      </section>
-
-      {/* 4-Stage Pipeline Deep Dive */}
-      <section className="border-y border-border/70 bg-card/35 px-4 py-16 sm:px-6 sm:py-24">
-        <div className="mx-auto max-w-6xl">
-          <ScrollReveal className="mb-12 max-w-2xl space-y-2">
-            <p className="font-mono text-[11px] font-bold tracking-[0.2em] text-primary uppercase">
-              4-STAGE DATA PIPELINE
-            </p>
-            <h2 className="font-mono text-2xl font-bold tracking-tight text-foreground sm:text-4xl">
-              Deterministic, Offline-First &amp; Verifiable
-            </h2>
-            <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
-              Every signal follows an explicit, auditable path from capture to insight — with zero
-              black boxes and full rollback/undo support.
-            </p>
-          </ScrollReveal>
-
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            {PIPELINE_STAGES.map((stage, idx) => {
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+          {/* Left: Clean Clickable Stage Selector */}
+          <div className="space-y-2.5 lg:col-span-5">
+            {STAGES.map((stage, idx) => {
               const Icon = stage.icon;
+              const active = activeStage === idx;
               return (
-                <ScrollReveal
-                  key={stage.step}
-                  delay={idx * 0.06}
-                  className="group relative overflow-hidden rounded-3xl border border-border/80 bg-card/90 p-6 shadow-lg transition-all duration-300 hover:-translate-y-1 hover:border-primary/45 hover:shadow-2xl"
+                <button
+                  key={stage.id}
+                  type="button"
+                  data-no-btn-hover
+                  onClick={() => setActiveStage(idx)}
+                  className={cn(
+                    'flex w-full cursor-pointer items-start gap-3.5 rounded-2xl border p-4 text-left transition-all duration-200',
+                    active
+                      ? 'border-primary/55 bg-card shadow-lg'
+                      : 'border-border/70 bg-card/45 hover:border-border hover:bg-card/80',
+                  )}
                 >
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-primary/35 bg-primary/12 text-primary">
-                        <Icon className="h-5 w-5" />
-                      </div>
-                      <div>
-                        <span className="font-mono text-[10px] font-bold tracking-[0.2em] text-primary uppercase">
-                          STEP {stage.step} · {stage.tag}
-                        </span>
-                        <h3 className="font-mono text-base font-bold text-foreground sm:text-lg">
-                          {stage.title}
-                        </h3>
-                      </div>
-                    </div>
+                  <div
+                    className={cn(
+                      'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-colors',
+                      active
+                        ? 'border-primary/40 bg-primary/15 text-primary'
+                        : 'border-border bg-elevated/70 text-muted-foreground',
+                    )}
+                  >
+                    <Icon className="h-4 w-4" />
                   </div>
-
-                  <p className="mt-4 text-xs leading-relaxed text-muted-foreground sm:text-sm">
-                    {stage.description}
-                  </p>
-
-                  <ul className="mt-5 space-y-2 border-t border-border/70 pt-4">
-                    {stage.highlights.map((item) => (
-                      <li
-                        key={item}
-                        className="flex items-start gap-2 font-mono text-[11px] text-foreground/90"
-                      >
-                        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </ScrollReveal>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 font-mono text-[10px] font-bold tracking-[0.18em] text-primary uppercase">
+                      <span>{stage.step}</span>
+                      <span>·</span>
+                      <span>{stage.label}</span>
+                    </div>
+                    <p className="mt-0.5 font-mono text-sm font-bold text-foreground">
+                      {stage.title}
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                      {stage.summary}
+                    </p>
+                  </div>
+                </button>
               );
             })}
+          </div>
+
+          {/* Right: Animated Stage Visual Showcase */}
+          <div className="lg:col-span-7">
+            <div className="relative flex min-h-[340px] flex-col justify-between overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-card via-card to-primary/[0.08] p-6 shadow-2xl sm:p-8">
+              <div className="flex items-center justify-between border-b border-border/60 pb-3 font-mono text-[11px]">
+                <span className="font-bold text-primary">
+                  STAGE {STAGES[activeStage].step} / 04
+                </span>
+                <span className="text-muted-foreground">{STAGES[activeStage].label}</span>
+              </div>
+
+              <div className="my-6 flex-1">
+                <AnimatePresence mode="wait">
+                  {activeStage === 0 ? (
+                    <motion.div
+                      key="stage-0"
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -12 }}
+                      transition={{ duration: 0.22 }}
+                      className="space-y-3 font-mono text-xs"
+                    >
+                      {[
+                        { src: 'GitHub GraphQL', detail: 'devtrack · +4 commits · PR #192 merged', tag: 'Personal' },
+                        { src: 'VS Code Extension', detail: 'workspace: devtrack · typescript · main', tag: 'Opt-In' },
+                        { src: 'Windows Companion', detail: 'Cursor / Terminal · 48m active', tag: 'Offline Queue' },
+                      ].map((row) => (
+                        <div
+                          key={row.src}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border/80 bg-background/70 px-4 py-3"
+                        >
+                          <div>
+                            <p className="font-bold text-foreground">{row.src}</p>
+                            <p className="mt-0.5 text-[11px] text-muted-foreground">{row.detail}</p>
+                          </div>
+                          <span className="rounded-full border border-primary/35 bg-primary/10 px-2.5 py-0.5 text-[10px] font-semibold text-primary">
+                            {row.tag}
+                          </span>
+                        </div>
+                      ))}
+                    </motion.div>
+                  ) : activeStage === 1 ? (
+                    <motion.div
+                      key="stage-1"
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -12 }}
+                      transition={{ duration: 0.22 }}
+                      className="space-y-3 font-mono text-xs"
+                    >
+                      <div className="flex items-center justify-between rounded-2xl border border-border/80 bg-background/70 px-4 py-3">
+                        <span className="text-foreground">1Password — Vault</span>
+                        <span className="rounded-full bg-primary/15 px-2.5 py-0.5 text-[10px] font-bold text-primary">
+                          DROPPED LOCALLY
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between rounded-2xl border border-border/80 bg-background/70 px-4 py-3">
+                        <span className="text-foreground">Slack — Direct Message</span>
+                        <span className="rounded-full border border-border bg-elevated px-2.5 py-0.5 text-[10px] text-muted-foreground">
+                          TITLE STRIPPED
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between rounded-2xl border border-border/80 bg-background/70 px-4 py-3">
+                        <span className="text-foreground">GitHub OAuth &amp; .ics URL</span>
+                        <span className="rounded-full border border-primary/35 bg-primary/10 px-2.5 py-0.5 text-[10px] font-semibold text-primary">
+                          AES-256-GCM (kid:k1)
+                        </span>
+                      </div>
+                    </motion.div>
+                  ) : activeStage === 2 ? (
+                    <motion.div
+                      key="stage-2"
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -12 }}
+                      transition={{ duration: 0.22 }}
+                      className="space-y-4 font-mono text-xs"
+                    >
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="rounded-2xl border border-border/80 bg-background/70 p-4">
+                          <p className="text-[10px] text-muted-foreground">FOCUS SCORE</p>
+                          <p className="mt-1 text-2xl font-black text-primary">92 / 100</p>
+                        </div>
+                        <div className="rounded-2xl border border-border/80 bg-background/70 p-4">
+                          <p className="text-[10px] text-muted-foreground">DEEP-WORK WINDOWS</p>
+                          <p className="mt-1 text-2xl font-black text-foreground">3 × ≥90m</p>
+                        </div>
+                      </div>
+                      <div className="space-y-2 rounded-2xl border border-border/80 bg-background/70 p-4">
+                        <div className="flex justify-between text-[11px]">
+                          <span className="text-muted-foreground">Meetings vs. Tracked Focus</span>
+                          <span className="font-semibold text-foreground">1.5h / 6.2h</span>
+                        </div>
+                        <div className="flex h-2.5 overflow-hidden rounded-full bg-elevated">
+                          <div className="w-[20%] bg-[color:var(--warning)]" />
+                          <div className="w-[68%] bg-primary" />
+                        </div>
+                      </div>
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key="stage-3"
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -12 }}
+                      transition={{ duration: 0.22 }}
+                      className="space-y-3 font-mono text-xs"
+                    >
+                      <div className="rounded-2xl border border-primary/35 bg-primary/10 p-4">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-primary">WEEKLY RECAP · +18% WoW</span>
+                          <CheckCircle2 className="h-4 w-4 text-primary" />
+                        </div>
+                        <p className="mt-2 text-foreground">
+                          28 commits · 6 PRs merged · 31.4h tracked deep work · 98% CI pass rate
+                        </p>
+                      </div>
+                      <div className="flex items-center justify-between rounded-2xl border border-border/80 bg-background/70 px-4 py-3">
+                        <span className="text-foreground">AI Summary Payload Preview</span>
+                        <span className="text-[10px] font-semibold text-primary">
+                          SHA-256 Verified
+                        </span>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              <div className="flex items-center justify-between border-t border-border/60 pt-3 font-mono text-[11px] text-muted-foreground">
+                <span>Click any step on the left to inspect</span>
+                <button
+                  type="button"
+                  onClick={() => setActiveStage((s) => (s + 1) % STAGES.length)}
+                  className="cursor-pointer font-semibold text-primary hover:underline"
+                >
+                  Next step →
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* A Day in the Life Scrollable Timeline */}
-      <section className="mx-auto max-w-5xl px-4 py-16 sm:px-6 sm:py-24">
-        <ScrollReveal className="mb-12 text-center">
-          <p className="inline-flex items-center gap-2 font-mono text-[11px] font-bold tracking-[0.2em] text-primary uppercase">
-            <CalendarClock className="h-3.5 w-3.5" />
-            REAL-WORLD CADENCE
-          </p>
-          <h2 className="mt-2 font-mono text-2xl font-bold tracking-tight text-foreground sm:text-4xl">
-            How DevTrack Fits Your Engineering Day
-          </h2>
+      {/* Interactive Live Demo */}
+      <section className="border-y border-border/70 bg-card/30 px-4 py-16 sm:px-6 sm:py-24">
+        <div className="mx-auto max-w-5xl">
+          <ScrollReveal className="mb-10 text-center">
+            <p className="font-mono text-[11px] font-bold tracking-[0.2em] text-primary uppercase">
+              LIVE SANDBOX
+            </p>
+            <h2 className="mt-2 font-mono text-2xl font-bold tracking-tight text-foreground sm:text-4xl">
+              Try the Interactive Walkthrough
+            </h2>
+          </ScrollReveal>
+
+          <ScrollReveal delay={0.05}>
+            <InteractiveWorkflowDemo
+              isAuthenticated={isAuthenticated}
+              signUpLabel={t('landing.signUp')}
+              dashboardLabel={t('landing.openDashboard')}
+              onSyncComplete={() =>
+                toast.success(
+                  'Workflow preview synced',
+                  'Commits, PR velocity, and Focus Score updated.',
+                  2400,
+                )
+              }
+            />
+          </ScrollReveal>
+        </div>
+      </section>
+
+      {/* Clean 4-Beat Daily Cadence Strip */}
+      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+        <ScrollReveal className="mb-10 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+          <div>
+            <p className="inline-flex items-center gap-2 font-mono text-[11px] font-bold tracking-[0.2em] text-primary uppercase">
+              <CalendarClock className="h-3.5 w-3.5" />
+              DAILY RHYTHM
+            </p>
+            <h2 className="mt-1 font-mono text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              Built Around Real Maker Schedules
+            </h2>
+          </div>
+          <span className="font-mono text-xs text-muted-foreground">
+            Pause anytime with <kbd className="rounded border border-border bg-card px-1.5 py-0.5 text-[10px] text-foreground">Ctrl + Shift + P</kbd>
+          </span>
         </ScrollReveal>
 
-        <div className="relative space-y-4 before:absolute before:top-4 before:bottom-4 before:left-5 before:w-px before:bg-border sm:before:left-24">
-          {DAILY_TIMELINE.map((slot, idx) => {
-            const Icon = slot.icon;
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {DAY_BEATS.map((beat, idx) => {
+            const Icon = beat.icon;
             return (
               <ScrollReveal
-                key={slot.time}
+                key={beat.time}
                 delay={idx * 0.05}
-                className="relative flex flex-col gap-3 pl-12 sm:flex-row sm:items-start sm:gap-8 sm:pl-0"
+                className="rounded-2xl border border-border/80 bg-card/85 p-5 transition-colors hover:border-primary/45"
               >
-                <div className="shrink-0 font-mono text-xs font-bold text-primary sm:w-20 sm:pt-4 sm:text-right">
-                  {slot.time}
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-xs font-bold text-primary">{beat.time}</span>
+                  <Icon className="h-4 w-4 text-primary" />
                 </div>
-                <div className="absolute top-4 left-3.5 flex h-3.5 w-3.5 items-center justify-center rounded-full border-2 border-primary bg-background sm:left-[89px]" />
-                <div className="flex-1 rounded-2xl border border-border/80 bg-card/85 p-5 shadow-md transition-colors hover:border-primary/40">
-                  <div className="flex items-center gap-2.5">
-                    <Icon className="h-4 w-4 text-primary" />
-                    <h3 className="font-mono text-sm font-bold text-foreground sm:text-base">
-                      {slot.title}
-                    </h3>
-                  </div>
-                  <p className="mt-2 text-xs leading-relaxed text-muted-foreground sm:text-sm">
-                    {slot.detail}
-                  </p>
-                </div>
+                <h3 className="mt-3 font-mono text-sm font-bold text-foreground">{beat.title}</h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                  {beat.summary}
+                </p>
               </ScrollReveal>
             );
           })}
         </div>
-
-        {/* Highlight Banner */}
-        <ScrollReveal delay={0.1} className="mt-14">
-          <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-primary/30 bg-primary/8 p-5 sm:flex-row sm:items-center sm:p-6">
-            <div className="flex items-start gap-3">
-              <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-              <div>
-                <p className="font-mono text-xs font-bold text-foreground sm:text-sm">
-                  Pause everything globally in one shortcut
-                </p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  Press <kbd className="rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[10px] text-foreground">Ctrl + Shift + P</kbd> anytime in the Windows Companion to pause desktop tracking immediately.
-                </p>
-              </div>
-            </div>
-            <Link
-              href="/privacy-architecture"
-              className="dt-btn dt-btn-outline shrink-0 rounded-full border border-border bg-card px-4 py-2 font-mono text-xs font-semibold text-foreground"
-            >
-              Inspect Privacy →
-            </Link>
-          </div>
-        </ScrollReveal>
       </section>
 
       <LandingNextPageBanner
-        eyebrow="NEXT PAGE · FEATURES"
-        title="Explore Every DevTrack Capability"
-        description="Filter across GitHub & CI, Focus & Time, Developer Journey, Wrapped & AI Summaries, and offline Dev Tools."
+        eyebrow="NEXT · FEATURES"
+        title="See Every Capability in Detail"
+        description="Explore Attention Inbox, CI/DORA metrics, Calendar deep work, VS Code telemetry, Wrapped, and offline dev tools."
         nextHref="/features"
         nextLabel="Explore Features"
         secondaryHref={isAuthenticated ? '/dashboard' : '/register'}
