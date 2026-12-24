@@ -10,6 +10,8 @@ const buttonVariants = cva(
       variant: {
         default: 'dt-btn dt-btn-primary bg-primary text-primary-foreground',
         stroke: 'dt-btn dt-btn-stroke',
+        surface: 'dt-btn dt-btn-surface',
+        emberGhost: 'dt-btn dt-btn-ember-ghost',
         destructive:
           'dt-btn dt-btn-destructive bg-destructive text-destructive-foreground',
         outline:

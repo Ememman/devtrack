@@ -494,14 +494,14 @@ export function LandingNextPageBanner({
           <div className="flex flex-wrap items-center gap-3">
             <Link
               href={nextHref}
-              className="dt-btn dt-btn-outline group inline-flex h-11 items-center gap-2 rounded-full border border-border bg-card/90 px-6 text-xs font-semibold text-foreground sm:text-sm"
+              className="dt-btn dt-btn-surface group inline-flex h-11 items-center gap-2 rounded-2xl px-6 text-xs font-semibold backdrop-blur-md sm:text-sm"
             >
               <span>{nextLabel}</span>
               <ArrowRight className="h-4 w-4 text-primary transition-transform duration-200 group-hover:translate-x-1" />
             </Link>
             <Link
               href={secondaryHref}
-              className="dt-btn dt-btn-stroke group inline-flex h-11 items-center gap-2 rounded-full px-6 text-xs font-semibold backdrop-blur-md sm:text-sm"
+              className="dt-btn dt-btn-stroke group inline-flex h-11 items-center gap-2 rounded-2xl px-6 text-xs font-semibold backdrop-blur-md sm:text-sm"
             >
               <span>{secondaryLabel}</span>
               <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />

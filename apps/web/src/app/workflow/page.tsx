@@ -128,7 +128,7 @@ export default function WorkflowPage() {
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <Link
                 href={isAuthenticated ? '/dashboard' : '/register'}
-                className="dt-btn dt-btn-stroke group inline-flex h-12 items-center gap-2 rounded-full px-8 text-sm font-semibold backdrop-blur-md"
+                className="dt-btn dt-btn-stroke group inline-flex h-12 items-center gap-2.5 rounded-2xl px-8 text-sm font-semibold backdrop-blur-md"
               >
                 <span>
                   {isAuthenticated ? t('landing.openDashboard') : t('landing.getStarted')}
@@ -137,9 +137,10 @@ export default function WorkflowPage() {
               </Link>
               <Link
                 href="/features"
-                className="dt-btn dt-btn-outline inline-flex h-12 items-center gap-2 rounded-full border border-border bg-card/85 px-7 text-sm font-medium text-foreground"
+                className="dt-btn dt-btn-surface group inline-flex h-12 items-center gap-2 rounded-2xl px-7 text-sm font-semibold backdrop-blur-md"
               >
                 <span>Explore Features</span>
+                <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
               </Link>
             </div>
           </motion.div>

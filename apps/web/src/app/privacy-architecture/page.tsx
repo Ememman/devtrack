@@ -2,6 +2,7 @@
 
 import { motion } from 'framer-motion';
 import {
+  ArrowRight,
   CheckCircle2,
   Eye,
   FileText,
@@ -126,16 +127,18 @@ export default function PrivacyArchitecturePage() {
           <div className="flex flex-wrap items-center justify-center gap-3 pt-3">
             <Link
               href="/privacy-policy"
-              className="dt-btn dt-btn-outline inline-flex h-12 items-center gap-2 rounded-full border border-border bg-card/85 px-7 text-sm font-semibold text-foreground"
+              className="dt-btn dt-btn-surface group inline-flex h-12 items-center gap-2 rounded-2xl px-7 text-sm font-semibold backdrop-blur-md"
             >
               <FileText className="h-4 w-4 text-primary" />
               <span>Privacy Policy</span>
+              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
             </Link>
             <Link
               href="/terms"
-              className="dt-btn dt-btn-outline inline-flex h-12 items-center gap-2 rounded-full border border-border bg-card/85 px-7 text-sm font-semibold text-foreground"
+              className="dt-btn dt-btn-ember-ghost group inline-flex h-12 items-center gap-2 rounded-2xl px-6 text-sm font-semibold"
             >
               <span>Terms of Service</span>
+              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
             </Link>
           </div>
         </motion.div>
