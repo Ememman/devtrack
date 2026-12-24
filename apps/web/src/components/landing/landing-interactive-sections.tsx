@@ -474,7 +474,7 @@ export function CrosshairFlipCard({
         {/* FRONT FACE — Icon Only + Glassmorphic Transformation on Hover */}
         <div
           style={{ backfaceVisibility: 'hidden' }}
-          className="absolute inset-0 flex flex-col items-center justify-center border border-border/80 bg-card/70 p-8 transition-all duration-300 group-hover:border-primary/50 group-hover:bg-card/35 group-hover:shadow-[0_24px_54px_-18px_rgba(255,113,51,0.36),inset_0_1px_0_rgba(255,255,255,0.22)] group-hover:backdrop-blur-2xl"
+          className="absolute inset-0 flex flex-col items-center justify-center border border-border/80 bg-card/80 p-8 transition-all duration-300 group-hover:border-primary/55 group-hover:bg-card/95 dark:bg-card/70 dark:group-hover:bg-card/40 group-hover:shadow-[0_22px_48px_-18px_rgba(204,65,11,0.28)] dark:group-hover:shadow-[0_24px_54px_-18px_rgba(255,113,51,0.36),inset_0_1px_0_rgba(255,255,255,0.22)] group-hover:backdrop-blur-2xl"
         >
           {/* Frosted glass inner sheen & cursor-tracking specular reflection */}
           <div

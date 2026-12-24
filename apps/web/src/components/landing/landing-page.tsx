@@ -51,7 +51,7 @@ const ECOSYSTEM_BADGES = [
     label: 'GitHub GraphQL',
     icon: Github,
     activeClass:
-      'border-foreground/50 text-foreground bg-card shadow-[0_8px_22px_-12px_rgba(255,255,255,0.35)]',
+      'border-foreground/50 text-foreground bg-card shadow-[0_8px_22px_-12px_rgba(20,23,31,0.28)] dark:shadow-[0_8px_22px_-12px_rgba(255,255,255,0.35)]',
     hoverClass: 'hover:border-foreground/45 hover:text-foreground',
     iconActive: 'text-foreground',
     iconHover: 'group-hover:text-foreground',
@@ -60,25 +60,27 @@ const ECOSYSTEM_BADGES = [
     label: 'MongoDB Atlas',
     icon: Layers,
     activeClass:
-      'border-emerald-400/55 text-emerald-400 bg-card shadow-[0_8px_22px_-12px_rgba(52,211,153,0.45)]',
-    hoverClass: 'hover:border-emerald-400/50 hover:text-emerald-400',
-    iconActive: 'text-emerald-400',
-    iconHover: 'group-hover:text-emerald-400',
+      'border-emerald-600/55 dark:border-emerald-400/55 text-emerald-700 dark:text-emerald-400 bg-card shadow-[0_8px_22px_-12px_rgba(16,185,129,0.4)]',
+    hoverClass:
+      'hover:border-emerald-600/50 dark:hover:border-emerald-400/50 hover:text-emerald-700 dark:hover:text-emerald-400',
+    iconActive: 'text-emerald-700 dark:text-emerald-400',
+    iconHover: 'group-hover:text-emerald-700 dark:group-hover:text-emerald-400',
   },
   {
     label: 'Electron 45 Companion',
     icon: Terminal,
     activeClass:
-      'border-sky-400/55 text-sky-400 bg-card shadow-[0_8px_22px_-12px_rgba(56,189,248,0.45)]',
-    hoverClass: 'hover:border-sky-400/50 hover:text-sky-400',
-    iconActive: 'text-sky-400',
-    iconHover: 'group-hover:text-sky-400',
+      'border-sky-600/55 dark:border-sky-400/55 text-sky-700 dark:text-sky-400 bg-card shadow-[0_8px_22px_-12px_rgba(14,165,233,0.4)]',
+    hoverClass:
+      'hover:border-sky-600/50 dark:hover:border-sky-400/50 hover:text-sky-700 dark:hover:text-sky-400',
+    iconActive: 'text-sky-700 dark:text-sky-400',
+    iconHover: 'group-hover:text-sky-700 dark:group-hover:text-sky-400',
   },
   {
     label: 'Chrome / Edge MV3',
     icon: Rocket,
     activeClass:
-      'border-primary/60 text-primary bg-card shadow-[0_8px_22px_-12px_rgba(255,113,51,0.5)]',
+      'border-primary/60 text-primary bg-card shadow-[0_8px_22px_-12px_rgba(204,65,11,0.42)] dark:shadow-[0_8px_22px_-12px_rgba(255,113,51,0.5)]',
     hoverClass: 'hover:border-primary/55 hover:text-primary',
     iconActive: 'text-primary',
     iconHover: 'group-hover:text-primary',
@@ -87,19 +89,21 @@ const ECOSYSTEM_BADGES = [
     label: 'AES-256-GCM Keyring',
     icon: Lock,
     activeClass:
-      'border-amber-400/55 text-amber-400 bg-card shadow-[0_8px_22px_-12px_rgba(251,191,36,0.45)]',
-    hoverClass: 'hover:border-amber-400/50 hover:text-amber-400',
-    iconActive: 'text-amber-400',
-    iconHover: 'group-hover:text-amber-400',
+      'border-amber-600/55 dark:border-amber-400/55 text-amber-700 dark:text-amber-400 bg-card shadow-[0_8px_22px_-12px_rgba(217,119,6,0.4)]',
+    hoverClass:
+      'hover:border-amber-600/50 dark:hover:border-amber-400/50 hover:text-amber-700 dark:hover:text-amber-400',
+    iconActive: 'text-amber-700 dark:text-amber-400',
+    iconHover: 'group-hover:text-amber-700 dark:group-hover:text-amber-400',
   },
   {
     label: 'WebAuthn Passkeys',
     icon: ShieldCheck,
     activeClass:
-      'border-violet-400/55 text-violet-400 bg-card shadow-[0_8px_22px_-12px_rgba(167,139,250,0.45)]',
-    hoverClass: 'hover:border-violet-400/50 hover:text-violet-400',
-    iconActive: 'text-violet-400',
-    iconHover: 'group-hover:text-violet-400',
+      'border-violet-600/55 dark:border-violet-400/55 text-violet-700 dark:text-violet-400 bg-card shadow-[0_8px_22px_-12px_rgba(124,58,237,0.4)]',
+    hoverClass:
+      'hover:border-violet-600/50 dark:hover:border-violet-400/50 hover:text-violet-700 dark:hover:text-violet-400',
+    iconActive: 'text-violet-700 dark:text-violet-400',
+    iconHover: 'group-hover:text-violet-700 dark:group-hover:text-violet-400',
   },
 ];
 
@@ -478,7 +482,7 @@ export function LandingPage() {
         id="ecosystem"
         className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24"
       >
-        <ScrollReveal className="group/arch relative mx-auto max-w-4xl overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-card/90 via-card/80 to-primary/[0.08] p-5 shadow-[0_28px_70px_-24px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-2xl transition-colors duration-300 hover:border-primary/45 sm:p-8">
+        <ScrollReveal className="group/arch relative mx-auto max-w-4xl overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-card/95 via-card/85 to-primary/[0.08] p-5 shadow-[0_24px_56px_-24px_rgba(15,23,42,0.16)] dark:shadow-[0_28px_70px_-24px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-2xl transition-colors duration-300 hover:border-primary/45 sm:p-8">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -top-24 -right-12 h-56 w-56 rounded-full bg-primary/20 blur-3xl transition-opacity duration-500 group-hover/arch:opacity-100"

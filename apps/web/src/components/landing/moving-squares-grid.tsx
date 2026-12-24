@@ -117,7 +117,7 @@ export function MovingSquaresGrid({
       // Subtle grid stroke color matching Obsidian Ember dark / light surfaces
       const lineStroke = isDark
         ? 'rgba(148, 163, 184, 0.11)'
-        : 'rgba(15, 23, 42, 0.08)';
+        : 'rgba(20, 23, 31, 0.065)';
 
       ctx.lineWidth = 1;
       ctx.strokeStyle = lineStroke;
@@ -131,11 +131,13 @@ export function MovingSquaresGrid({
 
           if (glow && glow > 0.01) {
             ctx.fillStyle = isDark
-              ? `rgba(255, 113, 51, ${(0.22 * glow).toFixed(3)})`
-              : `rgba(255, 113, 51, ${(0.18 * glow).toFixed(3)})`;
+              ? `rgba(255, 113, 51, ${(0.24 * glow).toFixed(3)})`
+              : `rgba(204, 65, 11, ${(0.16 * glow).toFixed(3)})`;
             ctx.fillRect(x + 0.5, y + 0.5, squareSize - 1, squareSize - 1);
 
-            ctx.strokeStyle = `rgba(255, 113, 51, ${(0.55 * glow).toFixed(3)})`;
+            ctx.strokeStyle = isDark
+              ? `rgba(255, 137, 87, ${(0.62 * glow).toFixed(3)})`
+              : `rgba(204, 65, 11, ${(0.56 * glow).toFixed(3)})`;
             ctx.strokeRect(x + 0.5, y + 0.5, squareSize - 1, squareSize - 1);
             ctx.strokeStyle = lineStroke;
           } else {
@@ -154,19 +156,22 @@ export function MovingSquaresGrid({
         }
       }
 
-      // Soft radial vignette so edges melt smoothly into the page canvas
+      // Soft radial vignette using theme-matched transparent stops (avoids grey mud in light mode)
       const vignette = ctx.createRadialGradient(
         width * 0.5,
         height * 0.5,
-        Math.min(width, height) * 0.18,
+        Math.min(width, height) * 0.2,
         width * 0.5,
         height * 0.5,
-        Math.max(width, height) * 0.72,
+        Math.max(width, height) * 0.74,
       );
-      vignette.addColorStop(0, 'rgba(0,0,0,0)');
+      vignette.addColorStop(
+        0,
+        isDark ? 'rgba(13, 15, 19, 0)' : 'rgba(250, 249, 247, 0)',
+      );
       vignette.addColorStop(
         1,
-        isDark ? 'rgba(13, 15, 19, 0.92)' : 'rgba(248, 250, 252, 0.9)',
+        isDark ? 'rgba(13, 15, 19, 0.92)' : 'rgba(250, 249, 247, 0.94)',
       );
       ctx.fillStyle = vignette;
       ctx.fillRect(0, 0, width, height);
