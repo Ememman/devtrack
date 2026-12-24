@@ -119,7 +119,7 @@ export function LandingShell({
             className={cn(
               'mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-2 px-3 transition-all duration-300 sm:h-16 sm:gap-3 sm:px-6 lg:px-8',
               scrolled
-                ? 'rounded-2xl border border-primary/25 bg-card/90 shadow-[0_14px_32px_-14px_rgba(15,23,42,0.14)] dark:shadow-[0_14px_38px_-14px_rgba(0,0,0,0.65)] backdrop-blur-xl'
+                ? 'dt-header-3d rounded-2xl border border-border/80 bg-card/90 backdrop-blur-xl dark:border-white/[0.08]'
                 : 'border-b border-border/70 bg-background/85 backdrop-blur-xl',
             )}
           >
@@ -136,38 +136,44 @@ export function LandingShell({
               </span>
             </Link>
 
-            {/* Center Sliding-Pill Dedicated Page Navigation */}
+            {/* Center 3D Recessed Tactile Dock Navigation */}
             <nav
               aria-label="Landing navigation"
               onMouseLeave={() => setHoveredNav(null)}
-              className="hidden items-center gap-1 rounded-full border border-border/70 bg-elevated/45 p-1 md:flex"
+              className="dt-nav-dock hidden items-center gap-1 rounded-full p-1.5 md:flex"
             >
               {navItems.map((item) => {
                 const isActive = pathname === item.href;
-                const isHighlighted = hoveredNav ? hoveredNav === item.id : isActive;
+                const isHovered = hoveredNav === item.id && !isActive;
                 return (
                   <Link
                     key={item.id}
                     href={item.href}
                     aria-current={isActive ? 'page' : undefined}
                     onMouseEnter={() => setHoveredNav(item.id)}
+                    onFocus={() => setHoveredNav(item.id)}
+                    onBlur={() => setHoveredNav(null)}
                     className={cn(
-                      'relative rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors',
-                      isActive || hoveredNav === item.id
-                        ? 'text-foreground'
-                        : 'text-muted-foreground hover:text-foreground',
+                      'dt-nav-item relative inline-flex items-center justify-center rounded-full px-4 py-1.5 text-xs font-semibold select-none',
+                      isActive
+                        ? 'text-[#A63206] dark:text-[#FF8D5A]'
+                        : isHovered
+                          ? 'text-foreground'
+                          : 'text-muted-foreground hover:text-foreground',
                     )}
                   >
-                    {isHighlighted ? (
+                    {isActive ? (
+                      <motion.span
+                        layoutId="landing-nav-active"
+                        transition={{ type: 'spring', stiffness: 460, damping: 32 }}
+                        className="dt-nav-pill-active absolute inset-0 rounded-full"
+                      />
+                    ) : null}
+                    {isHovered ? (
                       <motion.span
                         layoutId="landing-nav-hover"
-                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                        className={cn(
-                          'absolute inset-0 rounded-full ring-1',
-                          isActive
-                            ? 'bg-primary/20 ring-primary/50'
-                            : 'bg-primary/15 ring-primary/35',
-                        )}
+                        transition={{ type: 'spring', stiffness: 480, damping: 34 }}
+                        className="dt-nav-pill-hover absolute inset-0 rounded-full"
                       />
                     ) : null}
                     <span className="relative z-10">{item.label}</span>
@@ -240,10 +246,10 @@ export function LandingShell({
                           href={item.href}
                           onClick={() => setMobileMenuOpen(false)}
                           className={cn(
-                            'block rounded-xl px-3 py-2 text-xs font-medium transition-colors',
+                            'dt-nav-item block rounded-xl px-3.5 py-2 text-xs font-semibold transition-all',
                             active
-                              ? 'bg-primary/15 text-primary'
-                              : 'text-foreground hover:bg-elevated hover:text-primary',
+                              ? 'dt-nav-pill-active text-[#A63206] dark:text-[#FF8D5A]'
+                              : 'text-muted-foreground hover:bg-elevated/80 hover:text-foreground',
                           )}
                         >
                           {item.label}
