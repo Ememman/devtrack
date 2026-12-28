@@ -129,7 +129,7 @@ export function LandingShell({
             className={cn(
               'mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-2 px-3 transition-all duration-300 sm:h-16 sm:gap-3 sm:px-6 lg:px-8',
               scrolled
-                ? 'dt-header-3d rounded-2xl border border-border/80 bg-card/90 backdrop-blur-xl dark:border-white/[0.08]'
+                ? 'dt-header-3d rounded-2xl border border-border/80 bg-card/90 backdrop-blur-xl dark:border-white/8'
                 : 'border-b border-border/70 bg-background/85 backdrop-blur-xl',
             )}
           >
@@ -490,7 +490,7 @@ export function LandingNextPageBanner({
   return (
     <ScrollStage>
       <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 sm:pb-24">
-        <div className="relative overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-card via-card to-primary/10 p-5 shadow-2xl sm:p-10">
+        <div className="relative overflow-hidden rounded-3xl border border-primary/30 bg-linear-to-br from-card via-card to-primary/10 p-5 shadow-2xl sm:p-10">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -top-20 right-0 h-52 w-52 rounded-full bg-primary/20 blur-3xl"
