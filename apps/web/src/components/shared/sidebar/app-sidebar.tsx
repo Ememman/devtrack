@@ -81,6 +81,7 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
   const { t } = useI18n();
   const { isSyncing, requestSync } = useGitHubSync();
   const [collapsed, setCollapsed] = useState(false);
+  const [timeZone, setTimeZone] = useState<string>('UTC');
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
     overview: true,
     github: true,
@@ -92,6 +93,12 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
   useEffect(() => {
     const saved = window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY);
     if (saved === 'true') setCollapsed(true);
+    try {
+      const detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (detected) setTimeZone(detected);
+    } catch {
+      // Keep UTC fallback when Intl timezone lookup is unavailable
+    }
   }, []);
 
   const toggleCollapsed = () => {
@@ -353,12 +360,15 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
             </div>
           ) : (
             <div className="space-y-2 rounded-xl border border-border bg-elevated/60 p-3">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-semibold text-foreground">
                   {t('nav.sidebar.quickActions')}
                 </span>
-                <span className="font-mono text-[10px] text-muted-foreground">
-                  Asia/Manila
+                <span
+                  title={timeZone}
+                  className="max-w-[110px] truncate font-mono text-[10px] text-muted-foreground"
+                >
+                  {timeZone}
                 </span>
               </div>
               <div className="grid grid-cols-2 gap-1.5">
