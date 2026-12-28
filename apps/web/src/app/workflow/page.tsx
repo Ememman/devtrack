@@ -21,6 +21,7 @@ import { useState } from 'react';
 import {
   InteractiveWorkflowDemo,
   ScrollReveal,
+  ScrollStage,
 } from '@/components/landing/landing-interactive-sections';
 import { LandingNextPageBanner, LandingShell } from '@/components/landing/landing-shell';
 import { MovingSquaresGrid } from '@/components/landing/moving-squares-grid';
@@ -100,6 +101,7 @@ export default function WorkflowPage() {
   return (
     <LandingShell>
       {/* Full-Viewport Split Asymmetric Hero with Live Signal Preview */}
+      <ScrollStage variant="hero">
       <section className="relative flex min-h-[calc(100svh-3.5rem)] flex-col items-center justify-center overflow-hidden border-b border-border/70 px-4 py-14 sm:min-h-[calc(100svh-4rem)] sm:px-6 sm:py-20">
         <MovingSquaresGrid squareSize={46} speed={0.26} />
         <div
@@ -201,8 +203,10 @@ export default function WorkflowPage() {
           </motion.div>
         </div>
       </section>
+      </ScrollStage>
 
       {/* Interactive 4-Stage Explorer (Click Stage -> Live Visual Preview) */}
+      <ScrollStage>
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
         <ScrollReveal className="mb-10 max-w-xl space-y-2">
           <p className="font-mono text-[11px] font-bold tracking-[0.2em] text-primary uppercase">
@@ -401,8 +405,10 @@ export default function WorkflowPage() {
           </div>
         </div>
       </section>
+      </ScrollStage>
 
       {/* Interactive Live Demo */}
+      <ScrollStage>
       <section className="border-y border-border/70 bg-card/30 px-4 py-16 sm:px-6 sm:py-24">
         <div className="mx-auto max-w-5xl">
           <ScrollReveal className="mb-10 text-center">
@@ -430,8 +436,10 @@ export default function WorkflowPage() {
           </ScrollReveal>
         </div>
       </section>
+      </ScrollStage>
 
       {/* Clean 4-Beat Daily Cadence Strip */}
+      <ScrollStage>
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
         <ScrollReveal className="mb-10 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
           <div>
@@ -470,6 +478,7 @@ export default function WorkflowPage() {
           })}
         </div>
       </section>
+      </ScrollStage>
 
       <LandingNextPageBanner
         eyebrow="NEXT · FEATURES"
