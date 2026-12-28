@@ -1,0 +1,40 @@
+name: Feature Request (`feat`)
+description: Suggest a new feature or enhancement for DevTrack
+title: "[feat]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Target Area
+      options:
+        - apps/web (Web Dashboard / Landing)
+        - apps/api (NestJS Backend API)
+        - apps/desktop (Electron Windows Companion)
+        - apps/browser-extension (Chrome / Edge MV3)
+        - apps/vscode-extension (VS Code Extension)
+        - packages/* (Shared Packages)
+        - Cross-Platform / Full Stack
+    validations:
+      required: true
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: What Should Be Added?
+      description: Describe the feature and the problem it solves.
+      placeholder: Clearly explain what you want to add and why...
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution / Behavior
+      placeholder: How should it work or look?
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional Context / Mockups
+      placeholder: Add screenshots, links, or examples if available.
