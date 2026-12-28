@@ -48,9 +48,9 @@ export function OAuthButtons() {
         <motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.985 }}>
           <Button
             type="button"
-            variant="outline"
+            variant="surface"
             disabled={loadingProvider !== null}
-            className="h-11 w-full rounded-xl border-border/90 bg-background/40 font-medium transition-colors hover:border-primary/40 hover:bg-muted/60"
+            className="h-11 w-full rounded-xl font-medium backdrop-blur-md"
             onClick={() => handleOAuth('google')}
           >
             {loadingProvider === 'google' ? (
@@ -65,9 +65,9 @@ export function OAuthButtons() {
         <motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.985 }}>
           <Button
             type="button"
-            variant="outline"
+            variant="surface"
             disabled={loadingProvider !== null}
-            className="h-11 w-full rounded-xl border-border/90 bg-background/40 font-medium transition-colors hover:border-primary/40 hover:bg-muted/60"
+            className="h-11 w-full rounded-xl font-medium backdrop-blur-md"
             onClick={() => handleOAuth('github')}
           >
             {loadingProvider === 'github' ? (
