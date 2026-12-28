@@ -104,7 +104,7 @@ export default function PrivacyArchitecturePage() {
         <MovingSquaresGrid squareSize={46} speed={0.26} />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-1/2 h-[320px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/14 blur-[120px] sm:h-[400px] sm:w-[760px] sm:blur-[150px]"
+          className="pointer-events-none absolute top-1/2 left-1/2 h-80 w-105 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/14 blur-[120px] sm:h-100 sm:w-190 sm:blur-[150px]"
         />
 
         <motion.div
@@ -241,7 +241,7 @@ export default function PrivacyArchitecturePage() {
         <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6 md:grid-cols-2">
           <ScrollReveal className="rounded-3xl border border-border/80 bg-card/90 p-6">
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 text-[color:var(--success)]" />
+              <CheckCircle2 className="h-4 w-4 text-success" />
               <h2 className="font-mono text-sm font-bold text-foreground">
                 Opt-In Signals Stored
               </h2>
@@ -249,7 +249,7 @@ export default function PrivacyArchitecturePage() {
             <ul className="mt-4 space-y-2.5 text-xs text-foreground/90 sm:text-sm">
               {STORED_ITEMS.map((item) => (
                 <li key={item} className="flex items-center gap-2.5">
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[color:var(--success)]" />
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-success" />
                   <span>{item}</span>
                 </li>
               ))}

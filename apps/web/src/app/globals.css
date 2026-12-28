@@ -746,6 +746,27 @@ body {
   }
 }
 
+/* Ensure icons inside solid-hover buttons inherit the button's active contrast color
+   (overrides resting utility colors like text-primary / text-muted-foreground on hover/focus). */
+@media (hover: hover) {
+  .dt-btn-primary:not(:disabled):not([aria-disabled="true"]):hover svg,
+  .dt-btn-stroke:not(:disabled):not([aria-disabled="true"]):hover svg,
+  .dt-btn-surface:not(:disabled):not([aria-disabled="true"]):hover svg,
+  .dt-btn-outline.dt-btn-surface:not(:disabled):not([aria-disabled="true"]):hover svg,
+  .dt-btn-destructive:not(:disabled):not([aria-disabled="true"]):hover svg {
+    color: inherit;
+    transition: color 200ms ease;
+  }
+}
+
+.dt-btn-primary:not(:disabled):not([aria-disabled="true"]):focus-visible svg,
+.dt-btn-stroke:not(:disabled):not([aria-disabled="true"]):focus-visible svg,
+.dt-btn-surface:not(:disabled):not([aria-disabled="true"]):focus-visible svg,
+.dt-btn-outline.dt-btn-surface:not(:disabled):not([aria-disabled="true"]):focus-visible svg,
+.dt-btn-destructive:not(:disabled):not([aria-disabled="true"]):focus-visible svg {
+  color: inherit;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dt-btn:hover,
   .dt-btn:active,

@@ -188,7 +188,7 @@ const PILLAR_BANDS: PillarBand[] = [
     subtitleColor: 'text-orange-300/90',
     badgeText: 'CONSISTENCY MATTERS',
     badgeClass:
-      'border-amber-400/40 bg-gradient-to-r from-amber-500/80 to-orange-700/80 text-white shadow-md',
+      'border-amber-400/40 bg-linear-to-r from-amber-500/80 to-orange-700/80 text-white shadow-md',
     badgeIcon: GitCommitHorizontal,
     cardBgClass: 'border-orange-500/20 bg-black/45',
     ctaColor: 'text-amber-300',
@@ -347,7 +347,7 @@ function StickyScrollBand({ band }: { band: PillarBand }) {
     <section
       id={band.id === 'privacy' ? 'privacy' : undefined}
       className={cn(
-        'relative border-b border-border/50 bg-gradient-to-b px-4 py-14 text-white sm:px-6 sm:py-28',
+        'relative border-b border-border/50 bg-linear-to-b px-4 py-14 text-white sm:px-6 sm:py-28',
         band.bgClass,
       )}
     >
@@ -438,7 +438,7 @@ function StickyScrollBand({ band }: { band: PillarBand }) {
           {/* Right: Sticky geometric mosaic artwork that smoothly changes with scroll */}
           <div className="hidden md:sticky md:top-32 md:col-span-6 md:flex md:items-center md:justify-center md:py-10">
             <Tilt3DCard maxTilt={5}>
-              <div className="relative flex min-h-[220px] items-center justify-center">
+              <div className="relative flex min-h-55 items-center justify-center">
                 <AnimatePresence mode="popLayout">
                   <motion.div
                     key={activeFeature.id}
@@ -509,12 +509,12 @@ export function CrosshairFlipCard({
       viewport={{ once: false, amount: 0.2 }}
       transition={{ duration: 0.48, delay, ease: [0.22, 1, 0.36, 1] }}
       style={{ perspective: 1300 }}
-      className="group relative h-[270px] w-full sm:h-[300px]"
+      className="group relative h-67.5 w-full sm:h-75"
     >
       {/* Ambient ember glow behind the frosted glass card on hover */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -inset-1 rounded-2xl bg-gradient-to-br from-primary/25 via-amber-400/10 to-primary/20 opacity-0 blur-xl transition-opacity duration-500 group-hover:opacity-100"
+        className="pointer-events-none absolute -inset-1 rounded-2xl bg-linear-to-br from-primary/25 via-amber-400/10 to-primary/20 opacity-0 blur-xl transition-opacity duration-500 group-hover:opacity-100"
       />
 
       <motion.button
@@ -541,7 +541,7 @@ export function CrosshairFlipCard({
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 overflow-hidden"
           >
-            <div className="absolute inset-0 bg-gradient-to-br from-white/[0.14] via-white/[0.03] to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+            <div className="absolute inset-0 bg-linear-to-br from-white/14 via-white/3 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
             <div
               className="absolute inset-0 transition-opacity duration-300"
               style={{
@@ -575,13 +575,13 @@ export function CrosshairFlipCard({
             backfaceVisibility: 'hidden',
             transform: 'rotateY(180deg)',
           }}
-          className="absolute inset-0 flex flex-col justify-between border border-primary/55 bg-gradient-to-br from-card/85 via-card/75 to-primary/15 p-6 shadow-[0_24px_54px_-18px_rgba(255,113,51,0.34),inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-2xl transition-all duration-300 group-hover:border-primary/70 group-hover:from-card/65 group-hover:via-card/55 group-hover:to-primary/20"
+          className="absolute inset-0 flex flex-col justify-between border border-primary/55 bg-linear-to-br from-card/85 via-card/75 to-primary/15 p-6 shadow-[0_24px_54px_-18px_rgba(255,113,51,0.34),inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-2xl transition-all duration-300 group-hover:border-primary/70 group-hover:from-card/65 group-hover:via-card/55 group-hover:to-primary/20"
         >
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 overflow-hidden"
           >
-            <div className="absolute inset-0 bg-gradient-to-br from-white/[0.12] via-transparent to-primary/[0.06]" />
+            <div className="absolute inset-0 bg-linear-to-br from-white/12 via-transparent to-primary/6" />
             <div
               className="absolute inset-0 transition-opacity duration-300"
               style={{
@@ -676,7 +676,7 @@ export function SpotlightFinale({
       >
         <motion.div
           style={{ scaleX: barScaleX, opacity: barOpacity }}
-          className="h-[4px] w-56 origin-center rounded-full bg-gradient-to-r from-primary/20 via-primary to-primary/20 shadow-[0_0_26px_6px_rgba(204,65,11,0.7)] dark:h-[3px] dark:from-transparent dark:via-primary dark:to-transparent dark:shadow-[0_0_28px_6px_rgba(255,113,51,0.85)] sm:w-96"
+          className="h-1 w-56 origin-center rounded-full bg-linear-to-r from-primary/20 via-primary to-primary/20 shadow-[0_0_26px_6px_rgba(204,65,11,0.7)] dark:h-0.75 dark:from-transparent dark:via-primary dark:to-transparent dark:shadow-[0_0_28px_6px_rgba(255,113,51,0.85)] sm:w-96"
         />
         <div className="relative flex justify-center">
           {/* Soft ambient bloom behind the clipped cone */}
@@ -686,7 +686,7 @@ export function SpotlightFinale({
               scaleY: beamScaleY,
               transformOrigin: 'top center',
             }}
-            className="absolute top-0 h-44 w-[280px] -translate-y-1 rounded-full bg-gradient-to-b from-primary/45 via-primary/18 to-transparent blur-2xl dark:from-primary/30 dark:via-primary/10 sm:h-56 sm:w-[560px]"
+            className="absolute top-0 h-44 w-70 -translate-y-1 rounded-full bg-linear-to-b from-primary/45 via-primary/18 to-transparent blur-2xl dark:from-primary/30 dark:via-primary/10 sm:h-56 sm:w-140"
           />
           {/* Focused volumetric trapezoid beam */}
           <motion.div
@@ -695,7 +695,7 @@ export function SpotlightFinale({
               scaleY: beamScaleY,
               transformOrigin: 'top center',
             }}
-            className="h-52 w-[300px] -translate-y-0.5 bg-gradient-to-b from-primary/70 via-primary/28 to-transparent [clip-path:polygon(20%_0%,80%_0%,100%_100%,0%_100%)] blur-md dark:from-primary/45 dark:via-primary/14 dark:blur-xl sm:h-64 sm:w-[640px]"
+            className="h-52 w-75 -translate-y-0.5 bg-linear-to-b from-primary/70 via-primary/28 to-transparent [clip-path:polygon(20%_0%,80%_0%,100%_100%,0%_100%)] blur-md dark:from-primary/45 dark:via-primary/14 dark:blur-xl sm:h-64 sm:w-160"
           />
         </div>
       </div>
@@ -1007,7 +1007,7 @@ export function InteractiveWorkflowDemo({
 
       {/* Framed 3D Tilt Interactive Tutorial Container */}
       <Tilt3DCard maxTilt={2}>
-        <div className="overflow-hidden rounded-2xl border border-primary/35 bg-gradient-to-b from-card via-card to-primary/25 p-3.5 shadow-2xl sm:rounded-3xl sm:p-8">
+        <div className="overflow-hidden rounded-2xl border border-primary/35 bg-linear-to-b from-card via-card to-primary/25 p-3.5 shadow-2xl sm:rounded-3xl sm:p-8">
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}
@@ -1062,7 +1062,7 @@ export function InteractiveWorkflowDemo({
                           initial={{ scaleX: 0 }}
                           animate={{ scaleX: 1 }}
                           transition={{ duration: 4.1, ease: 'linear' }}
-                          className="absolute right-0 bottom-0 left-0 h-[2px] origin-left bg-primary"
+                          className="absolute right-0 bottom-0 left-0 h-0.5 origin-left bg-primary"
                         />
                       ) : null}
                     </button>
@@ -1079,7 +1079,7 @@ export function InteractiveWorkflowDemo({
                     <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
                     <span className="h-2.5 w-2.5 rounded-full bg-emerald-500/80" />
                   </div>
-                  <div className="min-w-0 max-w-[165px] truncate rounded-md border border-border/80 bg-background/80 px-2.5 py-0.5 font-mono text-[10px] text-muted-foreground sm:max-w-none sm:px-3">
+                  <div className="min-w-0 max-w-41.25 truncate rounded-md border border-border/80 bg-background/80 px-2.5 py-0.5 font-mono text-[10px] text-muted-foreground sm:max-w-none sm:px-3">
                     {currentConfig.route}
                   </div>
                   <span className="inline-flex shrink-0 items-center gap-1.5 font-mono text-[10px] font-semibold text-primary">
@@ -1111,7 +1111,7 @@ export function InteractiveWorkflowDemo({
                       </div>
                     }
                   >
-                    <div className="min-h-[215px] rounded-xl border border-border bg-card p-4 font-mono text-xs">
+                    <div className="min-h-53.75 rounded-xl border border-border bg-card p-4 font-mono text-xs">
                       <AnimatePresence mode="wait">
                         {/* ==================== GITHUB STEPS ==================== */}
                         {activeTab === 'github' && stepIndex === 0 ? (
@@ -1465,7 +1465,7 @@ export function InteractiveWorkflowDemo({
                                     initial={{ width: 0 }}
                                     animate={{ width: `${row.pct}%` }}
                                     transition={{ duration: 0.7, delay: idx * 0.12 }}
-                                    className="h-full rounded-full bg-gradient-to-r from-primary to-amber-400"
+                                    className="h-full rounded-full bg-linear-to-r from-primary to-amber-400"
                                   />
                                 </div>
                               </div>
@@ -1478,7 +1478,7 @@ export function InteractiveWorkflowDemo({
                             animate={{ opacity: 1, x: 0 }}
                             exit={{ opacity: 0, x: -16 }}
                             transition={{ duration: 0.28 }}
-                            className="flex flex-col items-center justify-between gap-4 rounded-xl border border-primary/40 bg-gradient-to-br from-primary/20 via-card to-background p-4 sm:flex-row"
+                            className="flex flex-col items-center justify-between gap-4 rounded-xl border border-primary/40 bg-linear-to-br from-primary/20 via-card to-background p-4 sm:flex-row"
                           >
                             <div className="space-y-2">
                               <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-2.5 py-0.5 text-[10px] font-bold text-primary-foreground">
