@@ -5,7 +5,6 @@ import {
   ArrowRight,
   CheckCircle2,
   Eye,
-  FileText,
   Fingerprint,
   KeyRound,
   Lock,
@@ -127,15 +126,14 @@ export default function PrivacyArchitecturePage() {
           <div className="mx-auto flex w-full max-w-xs flex-col items-stretch justify-center gap-2.5 pt-3 sm:max-w-none sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
             <Link
               href="/privacy-policy"
-              className="dt-btn dt-btn-surface group inline-flex h-12 items-center justify-center gap-2 rounded-2xl px-7 text-sm font-semibold backdrop-blur-md"
+              className="dt-btn dt-btn-stroke group inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-2xl px-8 text-sm font-semibold backdrop-blur-md sm:w-auto"
             >
-              <FileText className="h-4 w-4 text-primary" />
               <span>Privacy Policy</span>
               <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
             </Link>
             <Link
               href="/terms"
-              className="dt-btn dt-btn-ember-ghost group inline-flex h-12 items-center justify-center gap-2 rounded-2xl px-6 text-sm font-semibold"
+              className="dt-btn dt-btn-surface group inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl px-7 text-sm font-semibold backdrop-blur-md sm:w-auto"
             >
               <span>Terms of Service</span>
               <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
