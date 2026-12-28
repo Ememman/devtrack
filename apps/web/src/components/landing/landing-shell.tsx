@@ -494,7 +494,7 @@ export function LandingNextPageBanner({
           className="pointer-events-none absolute -top-20 right-0 h-52 w-52 rounded-full bg-primary/20 blur-3xl"
         />
         <div className="relative flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
-          <div className="max-w-2xl space-y-2">
+          <div className="min-w-0 max-w-xl flex-1 space-y-2">
             <p className="inline-flex items-center gap-2 font-mono text-[11px] font-bold tracking-[0.2em] text-primary uppercase">
               <Flame className="h-3.5 w-3.5" />
               {eyebrow}
@@ -506,17 +506,17 @@ export function LandingNextPageBanner({
               {description}
             </p>
           </div>
-          <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+          <div className="flex w-full shrink-0 flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-nowrap sm:items-center sm:gap-3">
             <Link
               href={nextHref}
-              className="dt-btn dt-btn-surface group inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl px-6 text-xs font-semibold backdrop-blur-md sm:w-auto sm:text-sm"
+              className="dt-btn dt-btn-surface group inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl px-6 text-xs font-semibold whitespace-nowrap backdrop-blur-md sm:w-auto sm:text-sm"
             >
               <span>{nextLabel}</span>
               <ArrowRight className="h-4 w-4 text-primary transition-transform duration-200 group-hover:translate-x-1" />
             </Link>
             <Link
               href={secondaryHref}
-              className="dt-btn dt-btn-stroke group inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl px-6 text-xs font-semibold backdrop-blur-md sm:w-auto sm:text-sm"
+              className="dt-btn dt-btn-stroke group inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl px-6 text-xs font-semibold whitespace-nowrap backdrop-blur-md sm:w-auto sm:text-sm"
             >
               <span>{secondaryLabel}</span>
               <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
