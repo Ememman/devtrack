@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
-import { ScrollReveal } from '@/components/landing/landing-interactive-sections';
+import { ScrollReveal, ScrollStage } from '@/components/landing/landing-interactive-sections';
 import { LandingNextPageBanner, LandingShell } from '@/components/landing/landing-shell';
 import { MovingSquaresGrid } from '@/components/landing/moving-squares-grid';
 import { TECH_STACK_ITEMS } from '@/components/landing/tech-icons';
@@ -172,6 +172,7 @@ export default function EcosystemPage() {
   return (
     <LandingShell>
       {/* Full-Viewport Editorial Hero + Architecture Topology */}
+      <ScrollStage variant="hero">
       <section className="relative flex min-h-[calc(100svh-3.5rem)] flex-col items-center justify-center overflow-hidden border-b border-border/70 px-4 py-14 text-center sm:min-h-[calc(100svh-4rem)] sm:px-6 sm:py-20">
         <MovingSquaresGrid squareSize={46} speed={0.26} />
         <div
@@ -240,8 +241,10 @@ export default function EcosystemPage() {
           </div>
         </motion.div>
       </section>
+      </ScrollStage>
 
       {/* Interactive 4-Client Window Explorer */}
+      <ScrollStage>
       <section id="clients" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-14 sm:px-6 sm:py-20">
         <ScrollReveal className="mb-8 text-center">
           <p className="inline-flex items-center gap-2 font-mono text-[11px] font-bold tracking-[0.2em] text-primary uppercase">
@@ -451,8 +454,10 @@ export default function EcosystemPage() {
           })}
         </div>
       </section>
+      </ScrollStage>
 
       {/* Monochrome-to-Color Interactive Tech Stack Wall */}
+      <ScrollStage>
       <section className="border-y border-border/70 bg-card/30 px-4 py-16 sm:px-6 sm:py-20">
         <div className="mx-auto max-w-6xl">
           <ScrollReveal className="mb-10 text-center">
@@ -531,8 +536,10 @@ export default function EcosystemPage() {
           </AnimatePresence>
         </div>
       </section>
+      </ScrollStage>
 
       {/* Compact 3-Column Infrastructure Strip */}
+      <ScrollStage>
       <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-16">
         <ScrollReveal className="mb-8 flex flex-col items-start justify-between gap-2 sm:flex-row sm:items-end">
           <div>
@@ -572,6 +579,7 @@ export default function EcosystemPage() {
           })}
         </div>
       </section>
+      </ScrollStage>
 
       <LandingNextPageBanner
         eyebrow="START BUILDING"

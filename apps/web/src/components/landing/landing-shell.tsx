@@ -14,6 +14,7 @@ import {
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { ScrollStage } from '@/components/landing/landing-interactive-sections';
 import { DevTrackLogo } from '@/components/shared/devtrack-logo';
 import { LanguageSwitcher } from '@/components/shared/language-switcher';
 import { ThemeToggle } from '@/components/shared/theme-toggle';
@@ -487,43 +488,45 @@ export function LandingNextPageBanner({
   secondaryLabel?: string;
 }) {
   return (
-    <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 sm:pb-24">
-      <div className="relative overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-card via-card to-primary/10 p-5 shadow-2xl sm:p-10">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-20 right-0 h-52 w-52 rounded-full bg-primary/20 blur-3xl"
-        />
-        <div className="relative flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
-          <div className="min-w-0 max-w-xl flex-1 space-y-2">
-            <p className="inline-flex items-center gap-2 font-mono text-[11px] font-bold tracking-[0.2em] text-primary uppercase">
-              <Flame className="h-3.5 w-3.5" />
-              {eyebrow}
-            </p>
-            <h2 className="font-mono text-xl font-bold tracking-tight text-foreground sm:text-3xl">
-              {title}
-            </h2>
-            <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
-              {description}
-            </p>
-          </div>
-          <div className="flex w-full shrink-0 flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-nowrap sm:items-center sm:gap-3">
-            <Link
-              href={nextHref}
-              className="dt-btn dt-btn-surface group inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl px-6 text-xs font-semibold whitespace-nowrap backdrop-blur-md sm:w-auto sm:text-sm"
-            >
-              <span>{nextLabel}</span>
-              <ArrowRight className="h-4 w-4 text-primary transition-transform duration-200 group-hover:translate-x-1" />
-            </Link>
-            <Link
-              href={secondaryHref}
-              className="dt-btn dt-btn-stroke group inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl px-6 text-xs font-semibold whitespace-nowrap backdrop-blur-md sm:w-auto sm:text-sm"
-            >
-              <span>{secondaryLabel}</span>
-              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
-            </Link>
+    <ScrollStage>
+      <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 sm:pb-24">
+        <div className="relative overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-card via-card to-primary/10 p-5 shadow-2xl sm:p-10">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-20 right-0 h-52 w-52 rounded-full bg-primary/20 blur-3xl"
+          />
+          <div className="relative flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
+            <div className="min-w-0 max-w-xl flex-1 space-y-2">
+              <p className="inline-flex items-center gap-2 font-mono text-[11px] font-bold tracking-[0.2em] text-primary uppercase">
+                <Flame className="h-3.5 w-3.5" />
+                {eyebrow}
+              </p>
+              <h2 className="font-mono text-xl font-bold tracking-tight text-foreground sm:text-3xl">
+                {title}
+              </h2>
+              <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                {description}
+              </p>
+            </div>
+            <div className="flex w-full shrink-0 flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-nowrap sm:items-center sm:gap-3">
+              <Link
+                href={nextHref}
+                className="dt-btn dt-btn-surface group inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl px-6 text-xs font-semibold whitespace-nowrap backdrop-blur-md sm:w-auto sm:text-sm"
+              >
+                <span>{nextLabel}</span>
+                <ArrowRight className="h-4 w-4 text-primary transition-transform duration-200 group-hover:translate-x-1" />
+              </Link>
+              <Link
+                href={secondaryHref}
+                className="dt-btn dt-btn-stroke group inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl px-6 text-xs font-semibold whitespace-nowrap backdrop-blur-md sm:w-auto sm:text-sm"
+              >
+                <span>{secondaryLabel}</span>
+                <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
+              </Link>
+            </div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </ScrollStage>
   );
 }

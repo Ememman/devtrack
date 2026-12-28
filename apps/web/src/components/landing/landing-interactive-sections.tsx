@@ -3,6 +3,7 @@
 import {
   AnimatePresence,
   motion,
+  useReducedMotion,
   useScroll,
   useSpring,
   useTransform,
@@ -86,6 +87,65 @@ export function ScrollReveal({
     >
       {children}
     </motion.div>
+  );
+}
+
+/**
+ * Continuous scroll-driven reveal & fade wrapper:
+ * - Scrolling down smoothly fades exiting sections out (`opacity`, `y`, `scale`).
+ * - Scrolling back up smoothly reveals sections back into focus.
+ * - Respects `prefers-reduced-motion` for WCAG 2.1 AA accessibility.
+ */
+export function ScrollStage({
+  children,
+  className,
+  variant = 'section',
+}: {
+  children: ReactNode;
+  className?: string;
+  variant?: 'hero' | 'section';
+}) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const prefersReducedMotion = useReducedMotion();
+
+  const { scrollYProgress } = useScroll({
+    target: containerRef,
+    offset: variant === 'hero' ? ['start start', 'end start'] : ['start end', 'end start'],
+  });
+
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 180,
+    damping: 28,
+    mass: 0.25,
+  });
+
+  const opacity = useTransform(
+    smoothProgress,
+    variant === 'hero' ? [0, 0.2, 0.9] : [0, 0.16, 0.82, 1],
+    variant === 'hero' ? [1, 1, 0] : [0, 1, 1, 0],
+  );
+
+  const y = useTransform(
+    smoothProgress,
+    variant === 'hero' ? [0, 0.2, 0.9] : [0, 0.16, 0.82, 1],
+    variant === 'hero' ? [0, 0, -36] : [32, 0, 0, -32],
+  );
+
+  const scale = useTransform(
+    smoothProgress,
+    variant === 'hero' ? [0, 0.2, 0.9] : [0, 0.16, 0.82, 1],
+    variant === 'hero' ? [1, 1, 0.965] : [0.97, 1, 1, 0.97],
+  );
+
+  return (
+    <div ref={containerRef} className={className}>
+      <motion.div
+        style={prefersReducedMotion ? undefined : { opacity, y, scale }}
+        className="will-change-transform"
+      >
+        {children}
+      </motion.div>
+    </div>
   );
 }
 
