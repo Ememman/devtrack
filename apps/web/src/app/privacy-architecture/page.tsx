@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { ScrollReveal } from '@/components/landing/landing-interactive-sections';
+import { ScrollReveal, ScrollStage } from '@/components/landing/landing-interactive-sections';
 import { LandingNextPageBanner, LandingShell } from '@/components/landing/landing-shell';
 import { MovingSquaresGrid } from '@/components/landing/moving-squares-grid';
 import { CraftCheckbox } from '@/components/ui/craft-transitions';
@@ -99,6 +99,7 @@ export default function PrivacyArchitecturePage() {
   return (
     <LandingShell>
       {/* Full-Viewport Editorial Hero */}
+      <ScrollStage variant="hero">
       <section className="relative flex min-h-[calc(100svh-3.5rem)] flex-col items-center justify-center overflow-hidden border-b border-border/70 px-4 py-14 text-center sm:min-h-[calc(100svh-4rem)] sm:px-6 sm:py-20">
         <MovingSquaresGrid squareSize={46} speed={0.26} />
         <div
@@ -141,8 +142,10 @@ export default function PrivacyArchitecturePage() {
           </div>
         </motion.div>
       </section>
+      </ScrollStage>
 
       {/* Interactive Hook: Live Local Redaction & SHA-256 AI Preview Simulator */}
+      <ScrollStage>
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
         <ScrollReveal className="mb-10 max-w-2xl space-y-2">
           <p className="inline-flex items-center gap-2 font-mono text-[11px] font-bold tracking-[0.2em] text-primary uppercase">
@@ -230,8 +233,10 @@ export default function PrivacyArchitecturePage() {
           </ScrollReveal>
         </div>
       </section>
+      </ScrollStage>
 
       {/* Clean Stored vs Never Stored Matrix */}
+      <ScrollStage>
       <section className="border-y border-border/70 bg-card/30 px-4 py-16 sm:px-6 sm:py-20">
         <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6 md:grid-cols-2">
           <ScrollReveal className="rounded-3xl border border-border/80 bg-card/90 p-6">
@@ -269,8 +274,10 @@ export default function PrivacyArchitecturePage() {
           </ScrollReveal>
         </div>
       </section>
+      </ScrollStage>
 
       {/* Compact 4-Column Security Strip */}
+      <ScrollStage>
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {SECURITY_STRIP.map((item, idx) => {
@@ -291,6 +298,7 @@ export default function PrivacyArchitecturePage() {
           })}
         </div>
       </section>
+      </ScrollStage>
 
       <LandingNextPageBanner
         eyebrow="NEXT · ECOSYSTEM"

@@ -21,7 +21,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { ScrollReveal } from '@/components/landing/landing-interactive-sections';
+import { ScrollReveal, ScrollStage } from '@/components/landing/landing-interactive-sections';
 import { LandingNextPageBanner, LandingShell } from '@/components/landing/landing-shell';
 import { MovingSquaresGrid } from '@/components/landing/moving-squares-grid';
 import { useAuth } from '@/hooks/use-auth';
@@ -391,6 +391,7 @@ export default function FeaturesPage() {
   return (
     <LandingShell>
       {/* Full-Viewport Editorial Hero */}
+      <ScrollStage variant="hero">
       <section className="relative flex min-h-[calc(100svh-3.5rem)] flex-col items-center justify-center overflow-hidden border-b border-border/70 px-4 py-14 text-center sm:min-h-[calc(100svh-4rem)] sm:px-6 sm:py-20">
         <MovingSquaresGrid squareSize={46} speed={0.26} />
         <div
@@ -427,8 +428,10 @@ export default function FeaturesPage() {
           </div>
         </motion.div>
       </section>
+      </ScrollStage>
 
       {/* Editorial Split Feature Showcase (Vertical Indicator Rail + Framed Live Visual Canvas) */}
+      <ScrollStage>
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
         <ScrollReveal className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14">
           {/* Left Column: Clean Vertical Editorial List with Sliding Active Rail */}
@@ -743,8 +746,10 @@ export default function FeaturesPage() {
           </div>
         </ScrollReveal>
       </section>
+      </ScrollStage>
 
       {/* Clean Filterable Capability Index */}
+      <ScrollStage>
       <section className="border-t border-border/70 bg-card/30 px-4 py-16 sm:px-6 sm:py-24">
         <div className="mx-auto max-w-6xl">
           <div className="mb-8 flex flex-col items-center justify-between gap-4 text-center sm:mb-10 sm:flex-row sm:text-left">
@@ -801,6 +806,7 @@ export default function FeaturesPage() {
           </div>
         </div>
       </section>
+      </ScrollStage>
 
       <LandingNextPageBanner
         eyebrow="NEXT · PRIVACY"
