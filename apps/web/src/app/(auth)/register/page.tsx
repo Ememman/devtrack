@@ -329,7 +329,8 @@ export default function RegisterPage() {
             >
               <Button
                 type="submit"
-                className="group h-11 w-full rounded-xl font-semibold shadow-md shadow-primary/20"
+                variant="stroke"
+                className="group h-11 w-full rounded-xl font-semibold backdrop-blur-md"
                 disabled={isSubmitting || !acceptedTerms}
               >
                 {isSubmitting ? (

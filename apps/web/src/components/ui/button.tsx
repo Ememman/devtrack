@@ -8,18 +8,14 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: 'dt-btn dt-btn-primary bg-primary text-primary-foreground',
+        default: 'dt-btn dt-btn-primary',
         stroke: 'dt-btn dt-btn-stroke',
         surface: 'dt-btn dt-btn-surface',
         emberGhost: 'dt-btn dt-btn-ember-ghost',
-        destructive:
-          'dt-btn dt-btn-destructive bg-destructive text-destructive-foreground',
-        outline:
-          'dt-btn dt-btn-outline border border-border bg-card text-foreground hover:bg-elevated/90',
-        secondary:
-          'dt-btn dt-btn-secondary border border-transparent bg-elevated text-foreground hover:border-border/90 hover:bg-elevated/80',
-        ghost:
-          'dt-btn dt-btn-ghost text-muted-foreground hover:bg-elevated/80 hover:text-foreground',
+        destructive: 'dt-btn dt-btn-destructive',
+        outline: 'dt-btn dt-btn-outline dt-btn-surface',
+        secondary: 'dt-btn dt-btn-secondary',
+        ghost: 'dt-btn dt-btn-ghost',
         link: 'dt-btn-link text-primary transition-colors hover:text-primary-hover',
       },
       size: {
