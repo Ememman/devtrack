@@ -1,0 +1,42 @@
+name: Docs, Chore, Refactor, or Style (`docs` / `chore` / `refactor` / `style`)
+description: Track documentation updates, maintenance, refactoring, styling, performance, tests, or CI tasks
+title: "[chore]: "
+labels: ["chore"]
+body:
+  - type: dropdown
+    id: type
+    attributes:
+      label: Task Type
+      options:
+        - docs — Documentation update
+        - chore — Maintenance / dependencies / tooling
+        - refactor — Code refactoring
+        - style — UI / theme / styling polish
+        - perf — Performance optimization
+        - test — Unit / integration / E2E tests
+        - ci — GitHub Actions / build / release workflows
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Target Area
+      options:
+        - apps/web
+        - apps/api
+        - apps/desktop
+        - apps/browser-extension
+        - apps/vscode-extension
+        - packages/*
+        - docs / root config
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: What Needs to Change or Be Added?
+      placeholder: Describe the specific changes or improvements...
+    validations:
+      required: true
