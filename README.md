@@ -2,12 +2,12 @@
 
 # DevTrack
 
-**Personal Developer Journey, 24/7 GitHub Activity & Desktop Productivity Tracking Platform**
+**Personal Developer Journey, 24/7 GitHub & CI/DORA Analytics, IDE Telemetry & Desktop Productivity Platform**
 
 [![Live Demo](https://img.shields.io/badge/Live%20App-Vercel-FF7133?style=for-the-badge&logo=vercel&logoColor=white)](https://devtrack-dun-gamma.vercel.app)
 [![API Status](https://img.shields.io/badge/API-Render-46E3B7?style=for-the-badge&logo=render&logoColor=black)](https://devtrack-vqsz.onrender.com/api/v1/health)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](./LICENSE)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![pnpm](https://img.shields.io/badge/pnpm-Monorepo-F69220?style=for-the-badge&logo=pnpm&logoColor=white)](https://pnpm.io/)
 
 > *"Don't just track how much time I spend coding. Track what I build, what I learn, how I work, where my time goes, and how I evolve as a developer."*
@@ -18,41 +18,36 @@
 
 ## About DevTrack
 
-**DevTrack** is a full-stack personal developer analytics platform built as a **pnpm workspaces monorepo** uniting four connected applications: a **Next.js** web dashboard, a **NestJS + MongoDB** REST API, a native **Electron Windows desktop companion**, and a **Chrome/Edge Manifest V3 browser extension**.
+**DevTrack** is a privacy-first, full-stack personal developer analytics platform built as a **TypeScript pnpm workspaces monorepo** uniting **5 applications** and **4 shared packages**: a **Next.js 16** web dashboard, a **NestJS 11 + MongoDB Atlas (Mongoose 9)** REST API, an **Electron 45** Windows desktop companion, a **Chrome/Edge Manifest V3** browser extension, and a strictly opt-in **VS Code** IDE telemetry extension.
 
-Unlike basic CRUD trackers or mock dashboards, DevTrack connects to **real GitHub APIs** (REST + GraphQL + Webhooks) 24/7 and uses **real Win32 foreground window and idle detection** during your configured working hours—automatically combining your engineering output, focus patterns, distractions, projects, journal entries, and **Monthly & Yearly Spotify Wrapped-style reports** into one workspace.
+Every sensor is **100% opt-in**, redacted locally before leaving your machine, and exportable or erasable in one step—never collecting source code, file contents, keystrokes, screenshots, or incognito sessions.
 
 ---
 
 ## Key Features
 
-### 1. 24/7 GitHub Activity Tracking
-- **Always-on tracking** independent of working hours, weekends, or whether the desktop companion is running.
-- Full historical backfill, real-time **HMAC-SHA256 verified webhooks**, scheduled background fallback sync, and manual on-demand sync.
-- **Multi-year GitHub Contribution Heatmap** powered by GitHub's GraphQL `contributionCalendar` (spanning from your GitHub join year to present, including private contribution counts and click-to-inspect daily activity).
-- Detailed searchable, paginated views for **Repositories**, **Commits**, **Pull Requests**, **Issues**, **Releases**, and **Language/Tech breakdowns**.
+### 1. 24/7 GitHub, Attention Inbox & CI/DORA Analytics
+- **Always-on GitHub tracking** via REST + GraphQL + **HMAC-SHA256** verified webhooks, durable background jobs, and TTL `SyncLock` concurrency protection (scoped to personal & collaborator repos).
+- **Attention Inbox** triaging failing CI runs, pending PR reviews, and stale pull requests.
+- **CI/DORA Engineering Metrics** tracking workflow pass rates, deployment frequency, change lead time, and MTTR.
+- **Multi-year Contribution Heatmap** plus searchable, paginated views for **Repositories**, **Commits**, **Pull Requests**, **Issues**, and **Technologies**.
 
-### 2. Scheduled Windows Desktop Activity Companion (`apps/desktop`)
-- Real Win32 foreground window detection (tracks **VS Code**, **Spotify**, **Discord**, browsers, terminals, and user-registered apps).
-- **Smart classification engine** (`Productive`, `Neutral`, `Distracting`) with customizable rules—separates background Spotify playback from distractions and lets Discord be categorized flexibly.
-- **Automatic working schedule** (default `Asia/Manila`: Mon 8:00 AM–5:00 PM, Tue–Fri 9:00 AM–6:00 PM, Sat–Sun disabled) with manual pause/resume.
-- **Idle, Lock & Sleep detection** (configurable 5-minute idle threshold—idle time is never attributed as productive or distracting).
-- Local privacy-preserving bridge (`127.0.0.1:47891`) that coordinates with the browser extension to prevent double-counting.
+### 2. Opt-In Desktop, Browser & VS Code Telemetry
+- **Windows Companion (`apps/desktop` — Electron 45):** Real Win32 foreground window & idle/lock/sleep detection, automatic working schedules, global `Ctrl+Shift+P` instant privacy pause, local redaction (drops password managers/banking apps and strips chat/email titles), DPAPI `safeStorage`, disk-backed offline queue with poison-message quarantine, and floating Focus overlay.
+- **Chrome / Edge Extension (`apps/browser-extension` — Manifest V3):** Strict domain allow-list tracking, active foreground window only, skips incognito completely, and coordinates via the loopback bridge (`127.0.0.1:47891`) with pinned extension ID + rotatable secret to prevent double-counting.
+- **VS Code Extension (`apps/vscode-extension`):** Strictly opt-in coding rhythm per workspace basename, `languageId`, and optional Git branch—authenticated with scoped `dt_pat_*` (`write:ide`) tokens stored in the OS keychain and backed by a 500-cap offline FIFO buffer.
 
-### 3. Chrome & Edge Browser Extension (`apps/browser-extension`)
-- Manifest V3 extension tracking only explicitly authorized domains (e.g. `github.com`, `stackoverflow.com`, `developer.mozilla.org`, `facebook.com`, `youtube.com`).
-- Counts active tab time **only** when the browser window is in the foreground and ignores incognito sessions by default.
+### 3. Productivity, Calendar Deep Work & Developer Journey
+- **Overlap-Free DST-Safe Time Engine:** Deterministic Focus Score (0–100), daily unified timeline, custom classification packs, and manual time correction (split/merge/undo).
+- **Calendar Deep Work:** Read-only `.ics` feed sync measuring meeting load vs. uninterrupted `>= 90m` focus windows (strips attendee emails and meeting links).
+- **Developer Journey & Offline Tools:** Projects & Milestones, Developer Journal, one-click Auto-Standup digests, Focus Sessions (in-app + Picture-in-Picture + Electron sync), Goals, uncapped multiplier Achievements, Snippets, and an offline Dev Toolbox.
+- **Weekly Recap, Monthly/Yearly Wrapped & Opt-In AI Summaries:** WoW deltas, animated Wrapped story decks, 1080×1920 PNG cards, repo-masked public share links, and **SHA-256 preview-locked** AI summaries with `$0` deterministic local synthesis.
+- **Obsidian Ember UX:** Dual Light/Dark/System themes, **5 languages** (`EN`, `FIL`, `中文`, `日本語`, `한국어`), `Ctrl+K` Command Palette, and WCAG 2.1 AA accessibility.
 
-### 4. Productivity, Developer Journey & Wrapped Analytics
-- **Obsidian Ember** UI with Light, Dark, and System theme modes, `Ctrl+K` Command Palette, and interactive Recharts visualizations.
-- **Daily Activity Timeline** unifying GitHub events, desktop segments, browser domains, journal entries, and focus sessions with search, date filtering, and pagination.
-- **Developer Journey:** Projects & Milestones, Developer Journal, Focus Sessions (Pomodoro/deep work), Goals, and unlocked Achievements.
-- **Monthly & Yearly Wrapped:** Immutable snapshot reports combining commits, top languages, productive hours, focus streaks, and personalized insights.
-
-### 5. Security & Authentication
-- Email/password authentication plus **GitHub OAuth** and **Google OAuth 2.0** (with `HttpOnly` CSRF state cookies and single-use exchange codes).
-- **AES-256-GCM** encrypted GitHub tokens at rest, revocable `X-Device-Token` desktop credentials, rate limiting, and Helmet/HSTS hardening.
-- Full data export (JSON) and account management in Settings.
+### 4. Security, Privacy & Governance
+- Memory-only JWT access tokens + rotating `HttpOnly` refresh cookies, double-submit CSRF protection, **Google & GitHub OAuth 2.0**, **WebAuthn Passkeys**, **TOTP 2FA**, and scoped `dt_pat_*` API keys.
+- **AES-256-GCM** versioned `kid`-tagged keyring for encrypted tokens at rest, NoSQL injection sanitization, Helmet/HSTS, rate limiting, and OpenAPI 3.1 docs.
+- Formula-safe JSON/CSV data exports, dry-run data compaction, audit logs, and full cascade account wipe.
 
 ---
 
@@ -60,11 +55,12 @@ Unlike basic CRUD trackers or mock dashboards, DevTrack connects to **real GitHu
 
 ```mermaid
 flowchart LR
-    GH["GitHub REST / GraphQL\n& Webhooks (24/7)"] --> API["NestJS API\n(apps/api)"]
-    EXT["Chrome / Edge Extension\n(apps/browser-extension)"] --> DESK["Electron Companion\n(apps/desktop)"]
-    DESK -->|"X-Device-Token\nBatched Sync"| API
-    WEB["Next.js Dashboard\n(apps/web)"] <-->|"JWT + HTTPS REST"| API
-    API <--> DB[("MongoDB Atlas")]
+    GH["GitHub REST / GraphQL\n& HMAC Webhooks (24/7)"] --> API["NestJS 11 API\n(apps/api)"]
+    EXT["Chrome / Edge MV3\n(apps/browser-extension)"] -->|"127.0.0.1:47891"| DESK["Electron 45 Companion\n(apps/desktop)"]
+    DESK -->|"X-Device-Token\nOffline Queue"| API
+    VSC["VS Code Extension\n(apps/vscode-extension)"] -->|"dt_pat_* (write:ide)"| API
+    WEB["Next.js 16 Web App\n(apps/web)"] <-->|"JWT + HTTPS REST"| API
+    API <--> DB[("MongoDB Atlas\n(Mongoose 9)")]
 ```
 
 ---
@@ -74,20 +70,18 @@ flowchart LR
 ```text
 devtrack/
 ├── apps/
-│   ├── web/                  # Next.js 15 App Router dashboard (Tailwind CSS, TanStack Query, Recharts)
-│   ├── api/                  # NestJS 11 REST API + Mongoose + GitHub GraphQL/REST + OAuth 2.0
-│   ├── desktop/              # Electron Windows companion (Win32 foreground/idle tracker + tray)
-│   └── browser-extension/    # Chrome / Microsoft Edge Manifest V3 extension
+│   ├── web/                  # Next.js 16 App Router dashboard (React 19, Tailwind CSS v4, TanStack Query, Recharts)
+│   ├── api/                  # NestJS 11 REST API + Mongoose 9 + GitHub/OAuth/Calendar/AI/Telemetry engines
+│   ├── desktop/              # Electron 45 Windows companion (Win32 tracker, privacy filter, offline queue, tray)
+│   ├── browser-extension/    # Chrome / Microsoft Edge Manifest V3 allow-list domain tracker
+│   └── vscode-extension/     # Strictly opt-in VS Code workspace/language/branch telemetry extension
 ├── packages/
 │   ├── shared-types/         # Shared TypeScript interfaces & DTO contracts
-│   ├── shared-utils/         # Date/timezone helpers, default schedules & classification rules
-│   ├── validation/           # Shared Zod schemas
-│   └── config/               # Shared TypeScript configurations
-├── docs/                     # Architecture, database schema, API, desktop & deployment guides
-├── CODE_OF_CONDUCT.md
-├── CONTRIBUTING.md
-├── LICENSE
-├── SECURITY.md
+│   ├── shared-utils/         # DST-safe date/timezone helpers & default working schedules
+│   ├── validation/           # Shared Zod v4 validation schemas
+│   └── config/               # Shared TypeScript compiler configurations
+├── docs/                     # Architecture, DB schema, API, privacy & deployment guides
+├── DEVTRACK_SYSTEM_REFERENCE.md
 └── render.yaml               # Render deployment blueprint for apps/api
 ```
 
@@ -97,18 +91,18 @@ devtrack/
 
 | Layer | Technologies |
 | --- | --- |
-| **Web Frontend** | Next.js (App Router), React 19, TypeScript, Tailwind CSS v4, TanStack Query, React Hook Form, Zod, Recharts, Framer Motion, Lucide & Gravity UI Icons |
-| **Backend API** | NestJS, TypeScript, MongoDB, Mongoose, JWT + Refresh Rotation, GitHub REST & GraphQL APIs, Google & GitHub OAuth 2.0, Helmet, Throttler |
-| **Desktop Companion** | Electron, TypeScript, Windows Native APIs (foreground window & idle detection), Context Isolation + Preload IPC |
-| **Browser Extension** | Manifest V3, TypeScript, Chrome/Edge `tabs` & `idle` APIs |
-| **Infrastructure** | MongoDB Atlas, Vercel (`apps/web`), Render (`apps/api`), pnpm Workspaces |
+| **Web Frontend** | Next.js 16 (App Router), React 19, TypeScript 5.8, Tailwind CSS v4, TanStack Query, React Hook Form, Zod v4, Recharts, Framer Motion, Radix UI, Lucide & Gravity UI Icons |
+| **Backend API** | NestJS 11, TypeScript 5.8, MongoDB Atlas, Mongoose 9, Passport JWT + Refresh Rotation, WebAuthn Passkeys, TOTP 2FA, Zod v4, Helmet, Throttler, OpenAPI 3.1 |
+| **Desktop & Extensions** | Electron 45 (Win32 APIs, DPAPI `safeStorage`, `electron-builder`), Chrome/Edge Manifest V3, VS Code Extension API |
+| **Testing & CI/CD** | Vitest, `fast-check` property-based tests, GitHub Actions (CI, CodeQL, Desktop Releases, Deployments) |
+| **Infrastructure** | MongoDB Atlas, Vercel (`apps/web`), Render (`apps/api`), pnpm Workspaces (Node.js 24 LTS) |
 
 ---
 
 ## Quick Start
 
 ### Prerequisites
-- **Node.js** `>= 20` (LTS 22 recommended)
+- **Node.js** `24.x` LTS
 - **pnpm** `>= 10`
 - **MongoDB Atlas** cluster (or local MongoDB instance)
 
@@ -122,7 +116,7 @@ pnpm build:packages
 
 ### 2. Configure Environment Variables
 - **Backend (`apps/api/.env`):** Copy `.env.example` to `apps/api/.env` and configure `MONGODB_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `ENCRYPTION_KEY`, and your GitHub/Google OAuth credentials.
-- **Frontend (`apps/web/.env.local`):** Copy `apps/web/.env.example` to `apps/web/.env.local` (`NEXT_PUBLIC_API_URL=http://localhost:4000/api/v1`).
+- **Frontend (`apps/web/.env.local`):** Set `NEXT_PUBLIC_API_URL=http://localhost:4000/api/v1` (and `NEXT_PUBLIC_SITE_URL` for production SEO/OpenGraph metadata).
 
 ### 3. Run Locally
 ```bash
@@ -138,6 +132,9 @@ pnpm --filter @devtrack/desktop dev
 
 # Build the Chrome/Edge browser extension (load apps/browser-extension/dist as unpacked)
 pnpm --filter @devtrack/browser-extension build
+
+# Build the VS Code extension
+pnpm --filter @devtrack/vscode-extension build
 ```
 
 ### 4. Verify & Test
@@ -151,6 +148,7 @@ pnpm build
 
 ## Documentation
 
+- [Complete System Reference](./DEVTRACK_SYSTEM_REFERENCE.md)
 - [System Architecture](./docs/architecture.md)
 - [Database Schema](./docs/database-schema.md)
 - [API Documentation](./docs/api-documentation.md)

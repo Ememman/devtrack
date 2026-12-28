@@ -15,10 +15,50 @@ const jetbrainsMono = JetBrains_Mono({
   variable: '--font-geist-mono',
 });
 
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '') ||
+  'https://devtrack-dun-gamma.vercel.app';
+
 export const metadata: Metadata = {
-  title: 'DevTrack — Developer Journey & Productivity Analytics',
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: 'DevTrack — Developer Journey & Productivity Analytics',
+    template: '%s · DevTrack',
+  },
   description:
-    'Personal developer activity tracking, GitHub analytics, desktop productivity monitoring, and Monthly/Yearly Wrapped platform.',
+    'Privacy-first personal developer analytics platform uniting 24/7 GitHub activity, CI/DORA metrics, opt-in VS Code & desktop focus telemetry, calendar deep work, and Monthly/Yearly Wrapped.',
+  applicationName: 'DevTrack',
+  keywords: [
+    'DevTrack',
+    'developer analytics',
+    'GitHub activity tracker',
+    'DORA metrics',
+    'VS Code telemetry',
+    'developer productivity',
+    'privacy-first time tracking',
+    'developer wrapped',
+  ],
+  authors: [{ name: 'James Emmanel Mendoza', url: 'https://github.com/Ememman' }],
+  creator: 'James Emmanel Mendoza',
+  openGraph: {
+    type: 'website',
+    locale: 'en_US',
+    url: SITE_URL,
+    siteName: 'DevTrack',
+    title: 'DevTrack — Developer Journey & Productivity Analytics',
+    description:
+      'Track what you build, how you focus, and how you evolve as a developer — 100% opt-in, locally redacted, zero surveillance.',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'DevTrack — Developer Journey & Productivity Analytics',
+    description:
+      'Privacy-first 24/7 GitHub activity, CI/DORA metrics, focus sessions, and Developer Wrapped.',
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 const THEME_INIT_SCRIPT = `
