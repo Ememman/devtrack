@@ -202,7 +202,7 @@ export function LandingShell({
               {isAuthenticated ? (
                 <Link
                   href="/dashboard"
-                  className="dt-btn dt-btn-primary group inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold whitespace-nowrap text-primary-foreground sm:px-3.5"
+                  className="dt-btn dt-btn-stroke group inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold whitespace-nowrap backdrop-blur-md sm:px-3.5"
                 >
                   <span>{t('landing.openDashboard')}</span>
                   <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1" />
@@ -217,7 +217,7 @@ export function LandingShell({
                   </Link>
                   <Link
                     href="/register"
-                    className="dt-btn dt-btn-primary group inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold whitespace-nowrap text-primary-foreground"
+                    className="dt-btn dt-btn-stroke group inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold whitespace-nowrap backdrop-blur-md"
                   >
                     <span>{t('landing.signUp')}</span>
                     <ArrowRight className="hidden h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1 sm:inline" />

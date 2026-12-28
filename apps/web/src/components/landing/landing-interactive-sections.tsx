@@ -676,16 +676,28 @@ export function SpotlightFinale({
       >
         <motion.div
           style={{ scaleX: barScaleX, opacity: barOpacity }}
-          className="h-[3px] w-56 origin-center rounded-full bg-gradient-to-r from-transparent via-primary to-transparent shadow-[0_0_28px_6px_rgba(255,113,51,0.85)] sm:w-96"
+          className="h-[4px] w-56 origin-center rounded-full bg-gradient-to-r from-primary/20 via-primary to-primary/20 shadow-[0_0_26px_6px_rgba(204,65,11,0.7)] dark:h-[3px] dark:from-transparent dark:via-primary dark:to-transparent dark:shadow-[0_0_28px_6px_rgba(255,113,51,0.85)] sm:w-96"
         />
-        <motion.div
-          style={{
-            opacity: beamOpacity,
-            scaleY: beamScaleY,
-            transformOrigin: 'top center',
-          }}
-          className="h-52 w-[300px] -translate-y-0.5 bg-gradient-to-b from-primary/45 via-primary/14 to-transparent [clip-path:polygon(20%_0%,80%_0%,100%_100%,0%_100%)] blur-xl sm:h-64 sm:w-[640px]"
-        />
+        <div className="relative flex justify-center">
+          {/* Soft ambient bloom behind the clipped cone */}
+          <motion.div
+            style={{
+              opacity: beamOpacity,
+              scaleY: beamScaleY,
+              transformOrigin: 'top center',
+            }}
+            className="absolute top-0 h-44 w-[280px] -translate-y-1 rounded-full bg-gradient-to-b from-primary/45 via-primary/18 to-transparent blur-2xl dark:from-primary/30 dark:via-primary/10 sm:h-56 sm:w-[560px]"
+          />
+          {/* Focused volumetric trapezoid beam */}
+          <motion.div
+            style={{
+              opacity: beamOpacity,
+              scaleY: beamScaleY,
+              transformOrigin: 'top center',
+            }}
+            className="h-52 w-[300px] -translate-y-0.5 bg-gradient-to-b from-primary/70 via-primary/28 to-transparent [clip-path:polygon(20%_0%,80%_0%,100%_100%,0%_100%)] blur-md dark:from-primary/45 dark:via-primary/14 dark:blur-xl sm:h-64 sm:w-[640px]"
+          />
+        </div>
       </div>
 
       <motion.div
@@ -1531,7 +1543,7 @@ export function InteractiveWorkflowDemo({
                     </Link>
                     <Link
                       href={isAuthenticated ? '/dashboard' : '/register'}
-                      className="dt-btn dt-btn-primary group inline-flex items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-semibold text-primary-foreground"
+                      className="dt-btn dt-btn-primary group inline-flex items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-semibold"
                     >
                       <span>{isAuthenticated ? dashboardLabel : signUpLabel}</span>
                       <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1" />
