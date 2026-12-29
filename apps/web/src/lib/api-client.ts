@@ -57,6 +57,53 @@ const IDEMPOTENT_METHODS = new Set(['GET', 'HEAD']);
 const DEFAULT_REQUEST_TIMEOUT_MS = 22_000;
 const SLOW_WAKE_THRESHOLD_MS = 3_500;
 const RETRY_DELAYS_MS = [1_500, 3_500];
+const WARMUP_TTL_MS = 5 * 60_000;
+const WARMUP_RETRY_DELAYS_MS = [2_000, 4_000];
+
+let lastWarmAt = 0;
+let warmUpInFlight: Promise<boolean> | null = null;
+
+/**
+ * Quietly wakes up the Render API (`/api/v1/health/ping`) in the background
+ * with deduplication, 5-minute warm cache, and silent cold-start retries
+ * so login/signup requests are instant without showing any waking banner.
+ */
+export function warmUpApi(): Promise<boolean> {
+  if (typeof window === 'undefined') return Promise.resolve(false);
+  if (Date.now() - lastWarmAt < WARMUP_TTL_MS) return Promise.resolve(true);
+  if (warmUpInFlight) return warmUpInFlight;
+
+  warmUpInFlight = (async () => {
+    const maxAttempts = WARMUP_RETRY_DELAYS_MS.length + 1;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        const res = await fetchWithTimeout(
+          `${API_BASE_URL}/health/ping`,
+          { method: 'GET', cache: 'no-store' },
+          DEFAULT_REQUEST_TIMEOUT_MS,
+        );
+        if (res.ok) {
+          lastWarmAt = Date.now();
+          return true;
+        }
+        if (!COLD_START_STATUSES.has(res.status)) {
+          return false;
+        }
+      } catch {
+        // Network/timeout during Render cold boot — retry silently below
+      }
+
+      if (attempt < maxAttempts) {
+        await new Promise((r) => setTimeout(r, WARMUP_RETRY_DELAYS_MS[attempt - 1] ?? 3_000));
+      }
+    }
+    return false;
+  })().finally(() => {
+    warmUpInFlight = null;
+  });
+
+  return warmUpInFlight;
+}
 
 async function fetchWithTimeout(
   url: string,
