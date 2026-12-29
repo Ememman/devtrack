@@ -5,8 +5,6 @@ import {
   ArrowRight,
   ArrowUp,
   Flame,
-  Github,
-  Linkedin,
   Menu,
   ShieldCheck,
   Sparkles,
@@ -16,6 +14,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ScrollStage } from '@/components/landing/landing-interactive-sections';
+import { GitHubIcon as Github, LinkedInIcon as Linkedin } from '@/components/shared/brand-icons';
 import { DevTrackLogo } from '@/components/shared/devtrack-logo';
 import { LanguageSwitcher } from '@/components/shared/language-switcher';
 import { ThemeToggle } from '@/components/shared/theme-toggle';
