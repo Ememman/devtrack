@@ -173,6 +173,10 @@ interface PillarBand {
   badgeClass: string;
   badgeIcon: typeof GitCommitHorizontal;
   cardBgClass: string;
+  activeStepClass: string;
+  activeBorderClass: string;
+  artGlowClass: string;
+  dotActiveClass: string;
   ctaColor: string;
   features: PillarFeatureItem[];
 }
@@ -180,18 +184,25 @@ interface PillarBand {
 const PILLAR_BANDS: PillarBand[] = [
   {
     id: 'discipline',
-    bgClass: 'from-[#2A0A08] via-[#1B0605] to-[#0D0506]',
+    bgClass:
+      'from-[#FFF8F4] via-[#FFF1E8] to-[#FFE7D8] dark:from-[#2A0A08] dark:via-[#1B0605] dark:to-[#0D0506]',
     title: 'Build with Discipline',
-    titleColor: 'text-amber-300',
+    titleColor: 'text-[#B53808] dark:text-amber-300',
     subtitle:
       'Connect your GitHub once — track every commit, pull request, review, and daily contribution automatically.',
-    subtitleColor: 'text-orange-300/90',
+    subtitleColor: 'text-[#6E3B23] dark:text-orange-200/85',
     badgeText: 'CONSISTENCY MATTERS',
     badgeClass:
-      'border-amber-400/40 bg-linear-to-r from-amber-500/80 to-orange-700/80 text-white shadow-md',
+      'border-orange-500/30 bg-orange-500/12 text-[#A63206] dark:border-amber-400/40 dark:bg-linear-to-r dark:from-amber-500/80 dark:to-orange-700/80 dark:text-white dark:shadow-md',
     badgeIcon: GitCommitHorizontal,
-    cardBgClass: 'border-orange-500/20 bg-black/45',
-    ctaColor: 'text-amber-300',
+    cardBgClass:
+      'border-orange-500/20 bg-white/85 shadow-orange-950/8 backdrop-blur-md dark:border-orange-500/20 dark:bg-black/45 dark:shadow-black/50',
+    activeStepClass:
+      'border-orange-500/35 bg-orange-500/12 text-[#B53808] dark:border-amber-400/40 dark:bg-amber-400/15 dark:text-amber-300',
+    activeBorderClass: 'border-orange-500 dark:border-amber-400',
+    artGlowClass: 'bg-orange-400/25 dark:bg-orange-500/25',
+    dotActiveClass: 'bg-[#CC410B] dark:bg-amber-300',
+    ctaColor: 'text-[#B53808] dark:text-amber-300',
     features: [
       {
         id: 'gh-sync',
@@ -224,18 +235,25 @@ const PILLAR_BANDS: PillarBand[] = [
   },
   {
     id: 'clarity',
-    bgClass: 'from-[#071535] via-[#061028] to-[#070B14]',
+    bgClass:
+      'from-[#F3F9FF] via-[#E9F4FF] to-[#DFEEFF] dark:from-[#071535] dark:via-[#061028] dark:to-[#070B14]',
     title: 'Focus with Clarity',
-    titleColor: 'text-sky-400',
+    titleColor: 'text-[#0369A1] dark:text-sky-400',
     subtitle:
       'Pair the Windows Electron Companion and Chrome/Edge MV3 extension for accurate deep-work time and Focus Score rollups.',
-    subtitleColor: 'text-sky-300/85',
+    subtitleColor: 'text-[#1E4B6E] dark:text-sky-200/85',
     badgeText: 'OFFLINE-FIRST ENGINE',
     badgeClass:
-      'border-sky-400/40 bg-sky-600/80 text-white shadow-md shadow-sky-500/25',
+      'border-sky-500/30 bg-sky-500/12 text-[#0369A1] dark:border-sky-400/40 dark:bg-sky-600/80 dark:text-white dark:shadow-md dark:shadow-sky-500/25',
     badgeIcon: Cpu,
-    cardBgClass: 'border-sky-400/20 bg-[#0B1D46]/80',
-    ctaColor: 'text-sky-300',
+    cardBgClass:
+      'border-sky-500/20 bg-white/85 shadow-sky-950/8 backdrop-blur-md dark:border-sky-400/20 dark:bg-[#0B1D46]/80 dark:shadow-black/50',
+    activeStepClass:
+      'border-sky-500/35 bg-sky-500/12 text-[#0369A1] dark:border-sky-400/40 dark:bg-sky-400/15 dark:text-sky-300',
+    activeBorderClass: 'border-sky-500 dark:border-sky-400',
+    artGlowClass: 'bg-sky-400/25 dark:bg-sky-400/25',
+    dotActiveClass: 'bg-[#0284C7] dark:bg-sky-400',
+    ctaColor: 'text-[#0369A1] dark:text-sky-300',
     features: [
       {
         id: 'focus-companion',
@@ -268,17 +286,25 @@ const PILLAR_BANDS: PillarBand[] = [
   },
   {
     id: 'privacy',
-    bgClass: 'from-[#230B3F] via-[#170829] to-[#0A0812]',
+    bgClass:
+      'from-[#F8F5FF] via-[#F2ECFF] to-[#EBE2FF] dark:from-[#230B3F] dark:via-[#170829] dark:to-[#0A0812]',
     title: 'Own Your Telemetry',
-    titleColor: 'text-violet-300',
+    titleColor: 'text-[#6D28D9] dark:text-violet-300',
     subtitle:
       'Personal developer analytics — never employee surveillance. Every redaction rule runs locally before anything leaves your machine.',
-    subtitleColor: 'text-violet-200/85',
+    subtitleColor: 'text-[#4C2F7A] dark:text-violet-200/85',
     badgeText: 'PRIVACY BY DESIGN',
-    badgeClass: 'border-violet-400/40 bg-violet-950/85 text-violet-100',
+    badgeClass:
+      'border-violet-500/30 bg-violet-500/12 text-[#6D28D9] dark:border-violet-400/40 dark:bg-violet-950/85 dark:text-violet-100',
     badgeIcon: ShieldCheck,
-    cardBgClass: 'border-violet-400/20 bg-[#2E0F54]/80',
-    ctaColor: 'text-violet-300',
+    cardBgClass:
+      'border-violet-500/20 bg-white/85 shadow-violet-950/8 backdrop-blur-md dark:border-violet-400/20 dark:bg-[#2E0F54]/80 dark:shadow-black/50',
+    activeStepClass:
+      'border-violet-500/35 bg-violet-500/12 text-[#6D28D9] dark:border-violet-400/40 dark:bg-violet-400/15 dark:text-violet-300',
+    activeBorderClass: 'border-violet-500 dark:border-violet-400',
+    artGlowClass: 'bg-violet-400/25 dark:bg-violet-400/25',
+    dotActiveClass: 'bg-[#7C3AED] dark:bg-violet-300',
+    ctaColor: 'text-[#6D28D9] dark:text-violet-300',
     features: [
       {
         id: 'priv-redact',
@@ -311,10 +337,17 @@ const PILLAR_BANDS: PillarBand[] = [
   },
 ];
 
-function StickyScrollBand({ band }: { band: PillarBand }) {
+function StickyScrollBand({
+  band,
+  bandIndex,
+}: {
+  band: PillarBand;
+  bandIndex: number;
+}) {
   const [activeIdx, setActiveIdx] = useState(0);
   const itemRefs = useRef<Array<HTMLDivElement | null>>([]);
   const BadgeIcon = band.badgeIcon;
+  const isReversed = bandIndex % 2 === 1;
 
   useEffect(() => {
     const observers: IntersectionObserver[] = [];
@@ -347,21 +380,35 @@ function StickyScrollBand({ band }: { band: PillarBand }) {
     <section
       id={band.id === 'privacy' ? 'privacy' : undefined}
       className={cn(
-        'relative border-b border-border/50 bg-linear-to-b px-4 py-14 text-white sm:px-6 sm:py-28',
+        'relative border-b border-border/60 bg-linear-to-b px-4 py-14 text-foreground transition-colors sm:px-6 sm:py-28 dark:text-white',
         band.bgClass,
       )}
     >
       <div
         aria-hidden="true"
-        className="devtrack-dot-matrix pointer-events-none absolute inset-0 opacity-22"
+        className="devtrack-dot-matrix pointer-events-none absolute inset-0 opacity-20 dark:opacity-22"
       />
 
       <div className="relative z-10 mx-auto max-w-5xl space-y-8 sm:space-y-12">
-        {/* Band Header with bi-directional ScrollReveal */}
-        <ScrollReveal className="space-y-3">
+        {/* Band Header — alternates alignment to match zigzag layout */}
+        <ScrollReveal
+          className={cn(
+            'space-y-3',
+            isReversed && 'md:ml-auto md:flex md:max-w-2xl md:flex-col md:items-end md:text-right',
+          )}
+        >
+          <span
+            className={cn(
+              'inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 font-mono text-[10px] font-bold tracking-widest uppercase sm:px-4 sm:text-[11px]',
+              band.badgeClass,
+            )}
+          >
+            <BadgeIcon className="h-3.5 w-3.5" />
+            {band.badgeText}
+          </span>
           <h2
             className={cn(
-              'font-mono text-2xl font-bold tracking-tight sm:text-5xl',
+              'font-mono text-2xl font-black tracking-tight sm:text-5xl',
               band.titleColor,
             )}
           >
@@ -375,28 +422,22 @@ function StickyScrollBand({ band }: { band: PillarBand }) {
           >
             {band.subtitle}
           </p>
-          <div className="pt-1">
-            <span
-              className={cn(
-                'inline-flex items-center gap-2 rounded-md border px-3 py-1.5 font-mono text-[10px] font-bold tracking-widest uppercase sm:px-4 sm:py-2 sm:text-[11px]',
-                band.badgeClass,
-              )}
-            >
-              <BadgeIcon className="h-3.5 w-3.5" />
-              {band.badgeText}
-            </span>
-          </div>
         </ScrollReveal>
 
-        {/* Native Smooth Sticky-Scroll Card (Left scrolls naturally, Right art sticks & transitions) */}
+        {/* Native Smooth Sticky-Scroll Card with Alternating Left/Right Columns */}
         <div
           className={cn(
-            'grid grid-cols-1 items-start gap-6 rounded-2xl border p-4 shadow-2xl sm:p-10 md:grid-cols-12 md:gap-8',
+            'grid grid-cols-1 items-start gap-6 rounded-3xl border p-4 shadow-2xl sm:p-10 md:grid-cols-12 md:gap-10',
             band.cardBgClass,
           )}
         >
-          {/* Left: Naturally scrolling feature descriptions */}
-          <div className="space-y-9 py-1 md:col-span-6 md:space-y-24 md:py-10">
+          {/* Text Column (Left on even bands, Right on odd bands) */}
+          <div
+            className={cn(
+              'space-y-8 py-1 md:col-span-6 md:space-y-20 md:py-8',
+              isReversed && 'md:order-last',
+            )}
+          >
             {band.features.map((feat, idx) => {
               const isActive = idx === activeIdx;
               return (
@@ -407,16 +448,33 @@ function StickyScrollBand({ band }: { band: PillarBand }) {
                   }}
                   onClick={() => setActiveIdx(idx)}
                   animate={{
-                    opacity: isActive ? 1 : 0.6,
+                    opacity: isActive ? 1 : 0.52,
                     y: isActive ? 0 : 4,
                   }}
                   transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-                  className="cursor-pointer space-y-2.5 sm:space-y-3"
+                  className={cn(
+                    'cursor-pointer space-y-2.5 border-l-2 pl-4 transition-colors sm:space-y-3 sm:pl-5',
+                    isActive
+                      ? band.activeBorderClass
+                      : 'border-border/60 dark:border-white/15',
+                  )}
                 >
-                  <h3 className="font-mono text-base font-bold text-white sm:text-xl">
-                    {feat.title}
-                  </h3>
-                  <p className="font-mono text-xs leading-relaxed text-white/85 sm:text-sm">
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      className={cn(
+                        'inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold transition-colors',
+                        isActive
+                          ? band.activeStepClass
+                          : 'border-border/70 bg-elevated/70 text-muted-foreground dark:border-white/15 dark:bg-white/5 dark:text-white/60',
+                      )}
+                    >
+                      0{idx + 1}
+                    </span>
+                    <h3 className="font-mono text-base font-bold text-foreground sm:text-xl dark:text-white">
+                      {feat.title}
+                    </h3>
+                  </div>
+                  <p className="font-mono text-xs leading-relaxed text-muted-foreground sm:text-sm dark:text-white/80">
                     {feat.description}
                   </p>
                   <div className="pt-1">
@@ -435,23 +493,59 @@ function StickyScrollBand({ band }: { band: PillarBand }) {
             })}
           </div>
 
-          {/* Right: Sticky geometric mosaic artwork that smoothly changes with scroll */}
-          <div className="hidden md:sticky md:top-32 md:col-span-6 md:flex md:items-center md:justify-center md:py-10">
-            <Tilt3DCard maxTilt={5}>
-              <div className="relative flex min-h-55 items-center justify-center">
-                <AnimatePresence mode="popLayout">
-                  <motion.div
-                    key={activeFeature.id}
-                    initial={{ opacity: 0, scale: 0.92, y: 14 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.94, y: -14 }}
-                    transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-                  >
-                    {activeFeature.art}
-                  </motion.div>
-                </AnimatePresence>
-              </div>
-            </Tilt3DCard>
+          {/* Sticky Geometric Mosaic Artwork (Right on even bands, Left on odd bands) */}
+          <div
+            className={cn(
+              'hidden md:sticky md:top-32 md:col-span-6 md:flex md:flex-col md:items-center md:justify-center md:gap-5 md:py-8',
+              isReversed && 'md:order-first',
+            )}
+          >
+            <div className="relative flex w-full items-center justify-center">
+              <div
+                aria-hidden="true"
+                className={cn(
+                  'pointer-events-none absolute h-48 w-64 rounded-full blur-3xl',
+                  band.artGlowClass,
+                )}
+              />
+              <Tilt3DCard maxTilt={5}>
+                <div className="relative flex min-h-55 items-center justify-center">
+                  <AnimatePresence mode="popLayout">
+                    <motion.div
+                      key={activeFeature.id}
+                      initial={{ opacity: 0, scale: 0.92, y: 14 }}
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.94, y: -14 }}
+                      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                    >
+                      {activeFeature.art}
+                    </motion.div>
+                  </AnimatePresence>
+                </div>
+              </Tilt3DCard>
+            </div>
+
+            {/* Interactive Step Indicator Pills */}
+            <div className="flex items-center gap-2">
+              {band.features.map((feat, idx) => {
+                const isActive = idx === activeIdx;
+                return (
+                  <button
+                    key={feat.id}
+                    type="button"
+                    data-no-btn-hover
+                    aria-label={`Show ${feat.title}`}
+                    onClick={() => setActiveIdx(idx)}
+                    className={cn(
+                      'h-2 cursor-pointer rounded-full transition-all duration-300',
+                      isActive
+                        ? cn('w-7', band.dotActiveClass)
+                        : 'w-2 bg-foreground/20 hover:bg-foreground/40 dark:bg-white/25 dark:hover:bg-white/50',
+                    )}
+                  />
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>
@@ -462,8 +556,8 @@ function StickyScrollBand({ band }: { band: PillarBand }) {
 export function StickyPillarsShowcase() {
   return (
     <div id="features" className="w-full">
-      {PILLAR_BANDS.map((band) => (
-        <StickyScrollBand key={band.id} band={band} />
+      {PILLAR_BANDS.map((band, idx) => (
+        <StickyScrollBand key={band.id} band={band} bandIndex={idx} />
       ))}
     </div>
   );
