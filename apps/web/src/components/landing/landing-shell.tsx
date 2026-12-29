@@ -24,6 +24,7 @@ import {
   IconSwap,
 } from '@/components/ui/craft-transitions';
 import { useAuth } from '@/hooks/use-auth';
+import { warmUpApi } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/providers/i18n-provider';
 
@@ -55,9 +56,9 @@ export function LandingShell({
   const [hoveredNav, setHoveredNav] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // Quietly warm Render API in the background without showing any banner
+  // Quietly warm Render API in the background (deduplicated + cold-start retries, no banner)
   useEffect(() => {
-    void fetch('/api/v1/health/ping').catch(() => {});
+    void warmUpApi();
   }, []);
 
   useEffect(() => {
