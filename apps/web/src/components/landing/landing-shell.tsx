@@ -6,6 +6,7 @@ import {
   ArrowUp,
   Flame,
   Github,
+  Linkedin,
   Menu,
   ShieldCheck,
   Sparkles,
@@ -317,7 +318,7 @@ export function LandingShell({
               <p className="font-mono text-[11px] tracking-[0.18em] text-muted-foreground uppercase">
                 {t('landing.footerTagline')}
               </p>
-              <div className="flex items-center gap-3 text-muted-foreground">
+              <div className="flex items-center gap-2.5 text-muted-foreground">
                 <a
                   href="https://github.com/Ememman"
                   target="_blank"
@@ -326,6 +327,15 @@ export function LandingShell({
                   className="dt-btn dt-btn-outline flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card hover:text-primary"
                 >
                   <Github className="h-4 w-4" />
+                </a>
+                <a
+                  href="https://www.linkedin.com/in/james-emmanuel-mendoza-46b377373"
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="James Emmanuel Mendoza on LinkedIn"
+                  className="dt-btn dt-btn-outline flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card hover:text-primary"
+                >
+                  <Linkedin className="h-4 w-4" />
                 </a>
               </div>
             </div>
@@ -441,17 +451,6 @@ export function LandingShell({
           <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-border/70 pt-6 font-mono text-[11px] text-muted-foreground sm:flex-row">
             <span>
               © Copyright 2026, DevTrack — Personal Developer Journey &amp; Productivity Analytics.
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span>Developed By:</span>
-              <a
-                href="https://github.com/Ememman"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 font-semibold text-primary underline decoration-primary/40 underline-offset-4 transition-colors hover:decoration-primary"
-              >
-                James Emmanel Mendoza
-              </a>
             </span>
           </div>
         </div>
