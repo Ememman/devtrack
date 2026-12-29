@@ -15,6 +15,7 @@ Implemented in `apps/api/src/productivity/time-engine.ts` (`resolveForegroundOve
   4. **Priority 10 — Idle (`isIdle: true` or `classification === 'idle'`)**.
 - **Multi-Device Tie-Breaker**: When two segments share equal priority (e.g., two laptops syncing simultaneously), the **most recently started** segment (`startedAt` descending) wins, with lexicographical `segmentId` ascending as the final deterministic tie-breaker.
 - **Guarantee**: Total resolved foreground duration never exceeds the union of input intervals.
+- **IDE Telemetry Separation (`IdeTelemetrySegment`)**: Opt-in VS Code heartbeats are stored in `idetelemetrysegments` and rolled up per workspace/language/branch independently of desktop `ActivitySegment` intervals. IDE telemetry is never double-counted into desktop Focus Score or foreground totals.
 
 ---
 

@@ -49,10 +49,14 @@
   },
   "nav": {
     "groups": {
+      "today": "Ngayon",
+      "code": "Code",
+      "time": "Oras",
+      "journey": "Paglalakbay",
+      "recaps": "Mga Buod",
+      "devtools": "Mga Kasangkapan",
       "overview": "Pangkalahatan",
       "github": "GitHub",
-      "journey": "Paglalakbay ng Dev",
-      "devtools": "Mga Kasangkapan",
       "wrapped": "Wrapped at Sistema"
     },
     "items": {

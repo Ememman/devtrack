@@ -49,10 +49,14 @@
   },
   "nav": {
     "groups": {
+      "today": "今日",
+      "code": "コード",
+      "time": "時間",
+      "journey": "ジャーニー",
+      "recaps": "まとめ",
+      "devtools": "開発ツール",
       "overview": "概要",
       "github": "GitHub",
-      "journey": "開発ジャーニー",
-      "devtools": "開発ツール",
       "wrapped": "Wrapped・システム"
     },
     "items": {

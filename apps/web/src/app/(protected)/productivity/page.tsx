@@ -33,6 +33,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { hasEnoughProductivityData } from '@/lib/trust-metrics';
 import { useI18n } from '@/providers/i18n-provider';
 import { devtrackService } from '@/services/devtrack.service';
 
@@ -105,8 +106,16 @@ export default function ProductivityPage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatisticCard
               title="Productivity Score"
-              value={`${summary.productivityPercentage}%`}
-              subtitle={summary.methodology}
+              value={
+                hasEnoughProductivityData(summary.totalActiveSeconds)
+                  ? `${summary.productivityPercentage}%`
+                  : 'Not enough data'
+              }
+              subtitle={
+                hasEnoughProductivityData(summary.totalActiveSeconds)
+                  ? `${summary.methodology} · Manual time excluded from Focus Score`
+                  : 'Requires at least 5 minutes of tracked active time'
+              }
               icon={<ChartColumn className="h-4 w-4" />}
               accentClassName="text-[color:var(--success)]"
             />

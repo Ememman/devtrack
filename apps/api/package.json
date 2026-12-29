@@ -48,8 +48,8 @@
     "@types/node": "^26.6.12",
     "@types/passport-jwt": "^4.0.1",
     "fast-check": "^5.0.0",
-    "typescript": "^7.1.2",
-    "unplugin-swc": "^1.5.5",
+    "typescript": "^5.8.2",
+    "unplugin-swc": "^2.0.0",
     "vitest": "^3.1.1"
   }
 }

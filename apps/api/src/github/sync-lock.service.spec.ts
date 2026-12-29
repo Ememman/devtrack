@@ -4,6 +4,7 @@ import { SyncLockService } from './sync-lock.service';
 describe('SyncLockService (MongoDB distributed lease lock)', () => {
   const mockLockModel = {
     findOneAndUpdate: vi.fn(),
+    updateOne: vi.fn(),
     deleteOne: vi.fn(),
   };
 
@@ -42,5 +43,33 @@ describe('SyncLockService (MongoDB distributed lease lock)', () => {
 
     const ownerId = await service.acquireLease('github:user-1', 60_000);
     expect(ownerId).toBeNull();
+  });
+
+  it('renews an active lease only for the matching ownerId and unexpired expiresAt', async () => {
+    mockLockModel.updateOne.mockReturnValue({
+      exec: vi.fn().mockResolvedValue({ modifiedCount: 1 }),
+    });
+
+    const renewed = await service.renewLease('github:user-1', 'owner-a', 120_000);
+    expect(renewed).toBe(true);
+    expect(mockLockModel.updateOne).toHaveBeenCalledWith(
+      expect.objectContaining({
+        lockKey: 'github:user-1',
+        ownerId: 'owner-a',
+        expiresAt: expect.objectContaining({ $gt: expect.any(Date) }),
+      }),
+      expect.objectContaining({
+        $set: expect.objectContaining({ expiresAt: expect.any(Date) }),
+      }),
+    );
+  });
+
+  it('returns false when renewing an expired or stolen lease', async () => {
+    mockLockModel.updateOne.mockReturnValue({
+      exec: vi.fn().mockResolvedValue({ modifiedCount: 0 }),
+    });
+
+    const renewed = await service.renewLease('github:user-1', 'stale-owner', 120_000);
+    expect(renewed).toBe(false);
   });
 });

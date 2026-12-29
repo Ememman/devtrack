@@ -1,10 +1,11 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { Eye, EyeOff, SlidersHorizontal } from 'lucide-react';
+import { Eye, EyeOff, FlaskConical, SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { AttentionInboxWidget } from '@/components/shared/attention-inbox-widget';
 import { SetupHealthChecklist } from '@/components/shared/setup-health-checklist';
+import { readDemoMode, writeDemoMode } from '@/lib/demo-mode';
 import { cn } from '@/lib/utils';
 import { FoundationOverview } from './_components/foundation-overview';
 
@@ -20,8 +21,10 @@ export default function DashboardPage() {
     density: 'comfortable',
     showChecklist: true,
   });
+  const [demoMode, setDemoMode] = useState(false);
 
   useEffect(() => {
+    setDemoMode(readDemoMode());
     try {
       const raw = localStorage.getItem(DASHBOARD_PREFS_KEY);
       if (raw) {
@@ -45,6 +48,11 @@ export default function DashboardPage() {
     }
   };
 
+  const toggleDemoMode = (next: boolean) => {
+    setDemoMode(next);
+    writeDemoMode(next);
+  };
+
   return (
     <div
       className={cn(
@@ -64,7 +72,12 @@ export default function DashboardPage() {
         >
           {(['comfortable', 'compact'] as const).map((mode) => {
             const active = prefs.density === mode;
-            return (
+            const toggleDemoMode = (next: boolean) => {
+    setDemoMode(next);
+    writeDemoMode(next);
+  };
+
+  return (
               <button
                 key={mode}
                 type="button"
@@ -100,11 +113,52 @@ export default function DashboardPage() {
           )}
           {prefs.showChecklist ? 'Hide Checklist' : 'Show Checklist'}
         </button>
+        <button
+          type="button"
+          onClick={() => toggleDemoMode(!demoMode)}
+          className={cn(
+            'inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11px] font-medium transition-colors',
+            demoMode
+              ? 'border-warning/60 bg-warning/15 text-foreground'
+              : 'border-border bg-card/90 text-muted-foreground hover:border-primary/45 hover:text-foreground',
+          )}
+        >
+          <FlaskConical className="h-3 w-3 text-primary" />
+          {demoMode ? 'Exit Demo Mode' : 'Demo Mode'}
+        </button>
       </div>
 
-      {prefs.showChecklist && <SetupHealthChecklist />}
+      {demoMode ? (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-warning/50 bg-warning/12 px-4 py-2.5 text-xs text-foreground"
+        >
+          <div className="flex items-center gap-2">
+            <FlaskConical className="h-4 w-4 shrink-0 text-warning" />
+            <span>
+              <strong className="font-mono uppercase">Demo Mode — Sample Data:</strong>{' '}
+              Showing clearly labeled example metrics. No sample data is saved to your account.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => toggleDemoMode(false)}
+            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 font-mono text-[11px] font-semibold text-foreground transition-colors hover:border-primary/50"
+          >
+            <X className="h-3 w-3" />
+            Exit Demo
+          </button>
+        </div>
+      ) : null}
+
+      {prefs.showChecklist && (
+        <SetupHealthChecklist
+          demoMode={demoMode}
+          onEnableDemo={() => toggleDemoMode(true)}
+        />
+      )}
       <AttentionInboxWidget />
-      <FoundationOverview />
+      <FoundationOverview demoMode={demoMode} />
     </div>
   );
 }

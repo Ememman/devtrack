@@ -4,7 +4,7 @@ import { Magnifier } from '@gravity-ui/icons';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { NAVIGATION_GROUPS } from '@/constants/navigation';
+import { COMMAND_PALETTE_TOOLS, NAVIGATION_GROUPS } from '@/constants/navigation';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/providers/i18n-provider';
 
@@ -30,14 +30,20 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   }, [open]);
 
   const allItems = useMemo(
-    () =>
-      NAVIGATION_GROUPS.flatMap((g) =>
+    () => [
+      ...NAVIGATION_GROUPS.flatMap((g) =>
         g.items.map((item) => ({
           ...item,
           translatedLabel: t(item.labelKey),
           translatedGroup: t(g.titleKey),
         })),
       ),
+      ...COMMAND_PALETTE_TOOLS.map((item) => ({
+        ...item,
+        translatedLabel: t(item.labelKey),
+        translatedGroup: t(item.groupTitleKey),
+      })),
+    ],
     [t],
   );
 

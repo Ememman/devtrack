@@ -621,14 +621,21 @@ export class DesktopTrackingService {
         inserted++;
 
         if (seg.source === 'browser' && seg.domain) {
-          await this.browserSessionModel.create({
-            userId: userObjId,
-            domain: seg.domain.toLowerCase(),
-            browserName: seg.browserName ?? seg.appName,
-            startedAt,
-            endedAt,
-            durationSeconds: Math.round(seg.durationSeconds),
-          });
+          await this.browserSessionModel.updateOne(
+            { userId: userObjId, segmentId: seg.segmentId },
+            {
+              $setOnInsert: {
+                userId: userObjId,
+                segmentId: seg.segmentId,
+                domain: seg.domain.toLowerCase(),
+                browserName: seg.browserName ?? seg.appName,
+                startedAt,
+                endedAt,
+                durationSeconds: Math.round(seg.durationSeconds),
+              },
+            },
+            { upsert: true },
+          );
         }
 
         if (classification === 'distracting' && !seg.isIdle && !seg.isBackgroundAudio) {
