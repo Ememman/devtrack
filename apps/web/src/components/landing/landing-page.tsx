@@ -8,7 +8,6 @@ import {
   Flame,
   GitBranch,
   GitPullRequest,
-  Github,
   Layers,
   Lock,
   Rocket,
@@ -19,6 +18,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
+import { GitHubIcon as Github } from '@/components/shared/brand-icons';
 import {
   AvatarGroupHover,
   CardStackHover,
