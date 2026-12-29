@@ -4,7 +4,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
   Boxes,
-  Chrome,
   Code2,
   Cpu,
   Database,
@@ -22,6 +21,7 @@ import { ScrollReveal, ScrollStage } from '@/components/landing/landing-interact
 import { LandingNextPageBanner, LandingShell } from '@/components/landing/landing-shell';
 import { MovingSquaresGrid } from '@/components/landing/moving-squares-grid';
 import { TECH_STACK_ITEMS } from '@/components/landing/tech-icons';
+import { ChromeIcon as Chrome } from '@/components/shared/brand-icons';
 import { useAuth } from '@/hooks/use-auth';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/providers/i18n-provider';

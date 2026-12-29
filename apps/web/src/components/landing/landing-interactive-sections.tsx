@@ -13,7 +13,6 @@ import {
   Cpu,
   Flame,
   GitCommitHorizontal,
-  Github,
   Layers,
   Lock,
   Monitor,
@@ -35,6 +34,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
+import { GitHubIcon as Github } from '@/components/shared/brand-icons';
 import {
   CraftCheckbox,
   DissolveClearInput,
