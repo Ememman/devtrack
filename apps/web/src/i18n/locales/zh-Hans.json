@@ -49,10 +49,14 @@
   },
   "nav": {
     "groups": {
+      "today": "今日",
+      "code": "代码",
+      "time": "时间",
+      "journey": "旅程",
+      "recaps": "回顾",
+      "devtools": "开发工具",
       "overview": "总览",
       "github": "GitHub",
-      "journey": "开发旅程",
-      "devtools": "开发工具",
       "wrapped": "年度总结与系统"
     },
     "items": {

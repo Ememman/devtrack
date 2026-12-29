@@ -49,10 +49,14 @@
   },
   "nav": {
     "groups": {
+      "today": "오늘",
+      "code": "코드",
+      "time": "시간",
+      "journey": "여정",
+      "recaps": "요약",
+      "devtools": "개발 도구",
       "overview": "개요",
       "github": "GitHub",
-      "journey": "개발 여정",
-      "devtools": "개발 도구",
       "wrapped": "Wrapped 및 시스템"
     },
     "items": {
