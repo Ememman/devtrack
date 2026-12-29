@@ -3,7 +3,7 @@
 import { Circle, CircleCheck, Plus, TrashBin } from '@gravity-ui/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { FolderKanban, Search } from 'lucide-react';
+import { FolderCode, FolderKanban, GitBranch, Globe, Link2, RefreshCw, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
 import { PageHeader } from '@/components/shared/page-header';
@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { parseDomainInput } from '@/lib/eod-review';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/providers/i18n-provider';
 import { useToast } from '@/providers/toast-provider';
@@ -43,10 +44,73 @@ export default function ProjectsPage() {
   const [milestoneInputs, setMilestoneInputs] = useState<Record<string, string>>({});
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [editingLinksId, setEditingLinksId] = useState<string | null>(null);
+  const [linkRepoIds, setLinkRepoIds] = useState<string[]>([]);
+  const [linkWorkspace, setLinkWorkspace] = useState('');
+  const [linkDomainsRaw, setLinkDomainsRaw] = useState('');
 
   const { data: projects, isLoading } = useQuery({
     queryKey: ['projects'],
     queryFn: () => devtrackService.listProjects(),
+  });
+
+  const { data: reposRes } = useQuery({
+    queryKey: ['projects-link-repos'],
+    queryFn: () => devtrackService.listRepositories({ page: 1, limit: 100 }),
+    retry: false,
+  });
+
+  const repos = useMemo(() => reposRes?.items ?? [], [reposRes]);
+  const repoNameById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const r of repos) {
+      map.set(r.id, r.fullName || r.name);
+    }
+    return map;
+  }, [repos]);
+
+  const saveLinks = useMutation({
+    mutationFn: ({
+      id,
+      repositoryIds,
+      workspaceName,
+      domains,
+    }: {
+      id: string;
+      repositoryIds: string[];
+      workspaceName: string;
+      domains: string[];
+    }) =>
+      devtrackService.updateProject(id, {
+        repositoryIds,
+        workspaceName: workspaceName.trim(),
+        domains,
+      }),
+    onSuccess: () => {
+      setEditingLinksId(null);
+      toast.success(
+        'Project links saved',
+        'Future desktop, browser, and VS Code activity will auto-map to this project.',
+      );
+      void queryClient.invalidateQueries({ queryKey: ['projects'] });
+    },
+    onError: () => {
+      toast.error('Save failed', 'Could not update project links.');
+    },
+  });
+
+  const autoMapMutation = useMutation({
+    mutationFn: () => devtrackService.autoMapSegments(),
+    onSuccess: (res) => {
+      toast.success(
+        'Auto-mapping complete',
+        `Matched ${res.mapped} of ${res.scanned} unassigned activity segments to your linked projects.`,
+      );
+      void queryClient.invalidateQueries({ queryKey: ['projects'] });
+    },
+    onError: () => {
+      toast.error('Auto-map failed', 'Could not map unassigned time segments.');
+    },
   });
 
   const createProject = useMutation({
@@ -132,6 +196,18 @@ export default function ProjectsPage() {
         kicker={t('pages.projects.kicker')}
         title={t('pages.projects.title')}
         description={t('pages.projects.description')}
+        actions={
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={autoMapMutation.isPending}
+            onClick={() => autoMapMutation.mutate()}
+          >
+            <RefreshCw className={cn('h-3.5 w-3.5', autoMapMutation.isPending && 'animate-spin')} />
+            {autoMapMutation.isPending ? 'Syncing Time…' : 'Sync Unassigned Time'}
+          </Button>
+        }
       />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -369,6 +445,153 @@ export default function ProjectsPage() {
                         ))}
                       </div>
                     ) : null}
+
+                    {/* Project Links: GitHub Repos, Workspace, and Domains */}
+                    <div className="space-y-2.5 rounded-xl border border-border/80 bg-elevated/30 p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                          <Link2 className="h-3.5 w-3.5 text-primary" />
+                          Linked Sources
+                        </span>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          className="h-6 px-2 text-[11px]"
+                          onClick={() => {
+                            if (editingLinksId === p.id) {
+                              setEditingLinksId(null);
+                            } else {
+                              setEditingLinksId(p.id);
+                              setLinkRepoIds(p.repositoryIds ?? []);
+                              setLinkWorkspace(p.workspaceName ?? '');
+                              setLinkDomainsRaw((p.domains ?? []).join(', '));
+                            }
+                          }}
+                        >
+                          {editingLinksId === p.id ? 'Close' : 'Edit Links'}
+                        </Button>
+                      </div>
+
+                      {editingLinksId === p.id ? (
+                        <div className="space-y-3 pt-1 text-xs">
+                          <div className="space-y-1">
+                            <label className="block text-[11px] font-medium text-foreground">
+                              VS Code / Desktop Workspace Name (folder basename)
+                            </label>
+                            <Input
+                              value={linkWorkspace}
+                              onChange={(e) => setLinkWorkspace(e.target.value)}
+                              placeholder="e.g. devtrack"
+                              className="h-8 font-mono text-xs"
+                            />
+                          </div>
+
+                          <div className="space-y-1">
+                            <label className="block text-[11px] font-medium text-foreground">
+                              Tracked Domains (comma-separated hostnames)
+                            </label>
+                            <Input
+                              value={linkDomainsRaw}
+                              onChange={(e) => setLinkDomainsRaw(e.target.value)}
+                              placeholder="e.g. docs.nestjs.com, localhost, vercel.com"
+                              className="h-8 font-mono text-xs"
+                            />
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <label className="block text-[11px] font-medium text-foreground">
+                              Linked GitHub Repositories ({linkRepoIds.length} selected)
+                            </label>
+                            {repos.length === 0 ? (
+                              <p className="text-[11px] text-muted-foreground">
+                                Connect and sync GitHub to select repositories.
+                              </p>
+                            ) : (
+                              <div className="flex max-h-28 flex-wrap gap-1.5 overflow-auto rounded-lg border border-border bg-background/70 p-2">
+                                {repos.map((repo) => {
+                                  const selected = linkRepoIds.includes(repo.id);
+                                  return (
+                                    <button
+                                      key={repo.id}
+                                      type="button"
+                                      onClick={() =>
+                                        setLinkRepoIds((prev) =>
+                                          selected
+                                            ? prev.filter((id) => id !== repo.id)
+                                            : [...prev, repo.id],
+                                        )
+                                      }
+                                      className={cn(
+                                        'cursor-pointer rounded-full border px-2.5 py-0.5 font-mono text-[11px] transition-colors',
+                                        selected
+                                          ? 'border-primary bg-primary/15 text-primary'
+                                          : 'border-border bg-card text-muted-foreground hover:text-foreground',
+                                      )}
+                                    >
+                                      {repo.name}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="flex justify-end gap-2">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => setEditingLinksId(null)}
+                            >
+                              Cancel
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              disabled={saveLinks.isPending}
+                              onClick={() =>
+                                saveLinks.mutate({
+                                  id: p.id,
+                                  repositoryIds: linkRepoIds,
+                                  workspaceName: linkWorkspace,
+                                  domains: parseDomainInput(linkDomainsRaw),
+                                })
+                              }
+                            >
+                              {saveLinks.isPending ? 'Saving…' : 'Save Links'}
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (p.repositoryIds?.length ?? 0) === 0 &&
+                        !p.workspaceName &&
+                        (p.domains?.length ?? 0) === 0 ? (
+                        <p className="text-[11px] text-muted-foreground">
+                          No repos, workspace, or domains linked yet. Link sources to auto-group desktop, browser, and VS Code time.
+                        </p>
+                      ) : (
+                        <div className="flex flex-wrap gap-1.5 text-[11px]">
+                          {p.workspaceName ? (
+                            <Badge variant="outline" className="gap-1 font-mono text-[10px]">
+                              <FolderCode className="h-3 w-3 text-primary" />
+                              {p.workspaceName}
+                            </Badge>
+                          ) : null}
+                          {(p.repositoryIds ?? []).map((rid) => (
+                            <Badge key={rid} variant="outline" className="gap-1 font-mono text-[10px]">
+                              <GitBranch className="h-3 w-3 text-[color:var(--info)]" />
+                              {repoNameById.get(rid) ?? rid.slice(0, 8)}
+                            </Badge>
+                          ))}
+                          {(p.domains ?? []).map((dom) => (
+                            <Badge key={dom} variant="outline" className="gap-1 font-mono text-[10px]">
+                              <Globe className="h-3 w-3 text-[color:var(--success)]" />
+                              {dom}
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   </CardContent>
                 </Card>
               </motion.div>

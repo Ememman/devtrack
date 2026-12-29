@@ -12,6 +12,7 @@ import {
   Res,
 } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
+import type { TelemetryPreviewResponse } from '@devtrack/shared-types';
 import { IsBoolean, IsIn, IsNumber, IsOptional, IsString, MaxLength } from 'class-validator';
 import { randomBytes } from 'crypto';
 import type { Request, Response } from 'express';
@@ -602,9 +603,14 @@ export class SettingsController {
         .exec();
       returnedCount = rows.length;
       totalCount = rows.length;
+      const csvRows = rows.map((row) => ({
+        ...row,
+        domains: Array.isArray(row.domains) ? row.domains.join('; ') : '',
+        repositoryIds: Array.isArray(row.repositoryIds) ? row.repositoryIds.join('; ') : '',
+      }));
       csv = buildCsv(
-        ['name', 'status', 'progressPercentage', 'workspaceName', 'description'],
-        rows as unknown as Array<Record<string, unknown>>,
+        ['name', 'status', 'progressPercentage', 'workspaceName', 'domains', 'repositoryIds', 'description'],
+        csvRows as unknown as Array<Record<string, unknown>>,
       );
     }
 
@@ -632,6 +638,209 @@ export class SettingsController {
       `attachment; filename="devtrack-${target}-${new Date().toISOString().slice(0, 10)}.csv"`,
     );
     res.send(csv);
+  }
+
+  @Get('telemetry-preview')
+  async getTelemetryPreview(
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<TelemetryPreviewResponse> {
+    const userObjId = new Types.ObjectId(user.userId);
+    const ideTelemetryModel = this.connection.models['IdeTelemetrySegment'];
+    const calendarEventModel = this.connection.models['CalendarEvent'];
+
+    const [pref, desktopRows, browserRows, ideRows, calendarRows] = await Promise.all([
+      this.prefModel
+        .findOne({ userId: userObjId })
+        .select({
+          trackingConsentAcceptedAt: 1,
+          optInDesktopTracking: 1,
+          optInBrowserExtension: 1,
+          optInIdeTelemetry: 1,
+          optInCalendarSync: 1,
+        })
+        .lean()
+        .exec(),
+      this.segmentModel
+        .find({ userId: userObjId, source: 'desktop' })
+        .sort({ startedAt: -1 })
+        .limit(5)
+        .select({
+          startedAt: 1,
+          endedAt: 1,
+          durationSeconds: 1,
+          appName: 1,
+          executableName: 1,
+          windowTitle: 1,
+          workspaceName: 1,
+          classification: 1,
+          isIdle: 1,
+          isBackgroundAudio: 1,
+        })
+        .lean()
+        .exec(),
+      this.segmentModel
+        .find({ userId: userObjId, source: 'browser' })
+        .sort({ startedAt: -1 })
+        .limit(5)
+        .select({
+          startedAt: 1,
+          endedAt: 1,
+          durationSeconds: 1,
+          domain: 1,
+          browserName: 1,
+          classification: 1,
+        })
+        .lean()
+        .exec(),
+      ideTelemetryModel
+        ? ideTelemetryModel
+            .find({ userId: userObjId })
+            .sort({ startedAt: -1 })
+            .limit(5)
+            .select({
+              startedAt: 1,
+              endedAt: 1,
+              durationSeconds: 1,
+              workspaceName: 1,
+              language: 1,
+              branch: 1,
+            })
+            .lean()
+            .exec()
+        : Promise.resolve([]),
+      calendarEventModel
+        ? calendarEventModel
+            .find({ userId: userObjId })
+            .sort({ startedAt: -1 })
+            .limit(5)
+            .select({
+              startedAt: 1,
+              endedAt: 1,
+              durationMinutes: 1,
+              title: 1,
+              isAllDay: 1,
+              isMeeting: 1,
+            })
+            .lean()
+            .exec()
+        : Promise.resolve([]),
+    ]);
+
+    const consentAccepted = Boolean(pref?.trackingConsentAcceptedAt);
+
+    return {
+      generatedAt: new Date().toISOString(),
+      sensors: {
+        desktop: {
+          optedIn: consentAccepted && pref?.optInDesktopTracking === true,
+          storedFields: [
+            'startedAt',
+            'endedAt',
+            'durationSeconds',
+            'appName',
+            'executableName',
+            'windowTitle (redacted for chat/email/banking)',
+            'workspaceName (basename only)',
+            'classification',
+            'isIdle',
+            'isBackgroundAudio',
+          ],
+          neverStoredFields: [
+            'keystrokes',
+            'screenshots',
+            'clipboard contents',
+            'password manager or banking titles',
+          ],
+          recentPayloads: desktopRows.map((row) => ({
+            startedAt: new Date(row.startedAt).toISOString(),
+            endedAt: new Date(row.endedAt).toISOString(),
+            durationSeconds: Number(row.durationSeconds ?? 0),
+            appName: String(row.appName ?? ''),
+            executableName: row.executableName ? String(row.executableName) : null,
+            windowTitle: row.windowTitle ? String(row.windowTitle) : null,
+            workspaceName: row.workspaceName ? String(row.workspaceName) : null,
+            classification: String(row.classification ?? 'unclassified'),
+            isIdle: Boolean(row.isIdle),
+            isBackgroundAudio: Boolean(row.isBackgroundAudio),
+          })),
+        },
+        browser: {
+          optedIn: consentAccepted && pref?.optInBrowserExtension === true,
+          storedFields: [
+            'startedAt',
+            'endedAt',
+            'durationSeconds',
+            'domain (allow-listed hostname only)',
+            'browserName',
+            'classification',
+          ],
+          neverStoredFields: [
+            'full URLs or paths',
+            'query strings or form inputs',
+            'page content or DOM',
+            'incognito / private tabs',
+          ],
+          recentPayloads: browserRows.map((row) => ({
+            startedAt: new Date(row.startedAt).toISOString(),
+            endedAt: new Date(row.endedAt).toISOString(),
+            durationSeconds: Number(row.durationSeconds ?? 0),
+            domain: row.domain ? String(row.domain) : null,
+            browserName: row.browserName ? String(row.browserName) : null,
+            classification: String(row.classification ?? 'unclassified'),
+          })),
+        },
+        ide: {
+          optedIn: consentAccepted && pref?.optInIdeTelemetry === true,
+          storedFields: [
+            'startedAt',
+            'endedAt',
+            'durationSeconds',
+            'workspaceName (folder basename only)',
+            'language (VS Code languageId)',
+            'branch (optional Git branch)',
+          ],
+          neverStoredFields: [
+            'source code or diffs',
+            'file names or absolute file paths',
+            'keystrokes or cursor positions',
+            'terminal output or env vars',
+          ],
+          recentPayloads: (ideRows as Array<Record<string, unknown>>).map((row) => ({
+            startedAt: new Date(String(row.startedAt)).toISOString(),
+            endedAt: new Date(String(row.endedAt)).toISOString(),
+            durationSeconds: Number(row.durationSeconds ?? 0),
+            workspaceName: String(row.workspaceName ?? ''),
+            language: String(row.language ?? ''),
+            branch: row.branch ? String(row.branch) : null,
+          })),
+        },
+        calendar: {
+          optedIn: consentAccepted && pref?.optInCalendarSync === true,
+          storedFields: [
+            'startedAt',
+            'endedAt',
+            'durationMinutes',
+            'title (null unless storeTitles opted in)',
+            'isAllDay',
+            'isMeeting',
+          ],
+          neverStoredFields: [
+            'attendee emails or names',
+            'event descriptions or notes',
+            'meeting links or dial-in codes',
+            'unencrypted ICS feed URL',
+          ],
+          recentPayloads: (calendarRows as Array<Record<string, unknown>>).map((row) => ({
+            startedAt: new Date(String(row.startedAt)).toISOString(),
+            endedAt: new Date(String(row.endedAt)).toISOString(),
+            durationMinutes: Number(row.durationMinutes ?? 0),
+            title: row.title ? String(row.title) : null,
+            isAllDay: Boolean(row.isAllDay),
+            isMeeting: Boolean(row.isMeeting),
+          })),
+        },
+      },
+    };
   }
 
   @Get('api-keys')

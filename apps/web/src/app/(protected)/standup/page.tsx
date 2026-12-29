@@ -1,8 +1,9 @@
 'use client';
 
 import { formatDurationSeconds } from '@devtrack/shared-utils';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  BookOpen,
   Check,
   ClipboardList,
   Copy,
@@ -27,6 +28,7 @@ type OutputFormat = 'markdown' | 'slack' | 'plain';
 
 export default function StandupDigestPage() {
   const { t } = useI18n();
+  const queryClient = useQueryClient();
   const toast = useToast();
   const [range, setRange] = useState<ReportRange>('daily');
   const [format, setFormat] = useState<OutputFormat>('markdown');
@@ -268,6 +270,33 @@ export default function StandupDigestPage() {
     toast.success('Markdown downloaded', 'Your engineering digest file is ready.');
   };
 
+  const saveToJournal = useMutation({
+    mutationFn: () => {
+      const dateLabel = new Date().toLocaleDateString(undefined, {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+      });
+      return devtrackService.createJournal({
+        title:
+          range === 'daily'
+            ? `End-of-Day Standup — ${dateLabel}`
+            : `Weekly Digest — ${dateLabel}`,
+        description: generatedReport,
+        category: 'reflection',
+        tags: [range === 'daily' ? 'eod-review' : 'weekly-digest', 'standup'],
+        tomorrowsGoals: todayPlan.trim() || undefined,
+      });
+    },
+    onSuccess: () => {
+      toast.success('Saved to Journal', 'Recorded as a reflection in your Developer Journal.');
+      void queryClient.invalidateQueries({ queryKey: ['journal'] });
+    },
+    onError: () => {
+      toast.error('Save failed', 'Could not save digest to Journal.');
+    },
+  });
+
   const isLoading = loadingCommits || loadingPrs;
 
   return (
@@ -306,6 +335,16 @@ export default function StandupDigestPage() {
             <Button type="button" size="sm" variant="outline" onClick={handleDownload}>
               <Download className="h-3.5 w-3.5" />
               Export .md
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={saveToJournal.isPending}
+              onClick={() => saveToJournal.mutate()}
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              {saveToJournal.isPending ? 'Saving…' : 'Save to Journal'}
             </Button>
           </div>
         }

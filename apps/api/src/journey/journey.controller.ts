@@ -32,6 +32,10 @@ class CreateProjectDto {
   @IsOptional()
   workspaceName?: string;
 
+  @IsArray()
+  @IsOptional()
+  domains?: string[];
+
   @IsString()
   @IsOptional()
   startDate?: string;

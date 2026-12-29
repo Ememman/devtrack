@@ -24,6 +24,7 @@ import type {
   ProjectRecord,
   PullRequestRecord,
   RepositorySummary,
+  TelemetryPreviewResponse,
   TrackingStatus,
   WeeklyRecapRecord,
   WrappedReportRecord,
@@ -339,6 +340,9 @@ export const devtrackService = {
     description?: string;
     status?: string;
     technologies?: string[];
+    repositoryIds?: string[];
+    workspaceName?: string;
+    domains?: string[];
   }) => apiRequest<ProjectRecord>('/projects', { method: 'POST', body }),
   updateProject: (id: string, body: Record<string, unknown>) =>
     apiRequest<ProjectRecord>(`/projects/${id}`, { method: 'PATCH', body }),
@@ -508,6 +512,8 @@ export const devtrackService = {
     apiRequest<Record<string, unknown>>('/settings/export', {
       headers: buildStepUpHeaders(proof),
     }),
+  getTelemetryPreview: () =>
+    apiRequest<TelemetryPreviewResponse>('/settings/telemetry-preview'),
   listAuditLogs: (limit = 25) =>
     apiRequest<
       Array<{
