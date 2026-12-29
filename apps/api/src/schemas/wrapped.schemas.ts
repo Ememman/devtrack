@@ -21,6 +21,12 @@ export class MonthlyReport {
   @Prop({ default: true })
   snapshotLocked!: boolean;
 
+  @Prop({ type: Date, default: () => new Date() })
+  snapshotGeneratedAt?: Date;
+
+  @Prop({ default: 1 })
+  revision?: number;
+
   @Prop({ type: Object, required: true })
   snapshot!: Record<string, unknown>;
 }
@@ -42,6 +48,12 @@ export class YearlyReport {
 
   @Prop({ default: true })
   snapshotLocked!: boolean;
+
+  @Prop({ type: Date, default: () => new Date() })
+  snapshotGeneratedAt?: Date;
+
+  @Prop({ default: 1 })
+  revision?: number;
 
   @Prop({ type: Object, required: true })
   snapshot!: Record<string, unknown>;

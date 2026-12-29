@@ -164,6 +164,8 @@ export interface WrappedReportRecord {
   label: string;
   generatedAt: string;
   snapshotLocked: boolean;
+  hasLateData?: boolean;
+  revision?: number;
   githubHighlights: {
     totalContributions: number;
     totalCommits: number;

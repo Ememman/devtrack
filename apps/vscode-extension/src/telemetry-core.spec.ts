@@ -56,11 +56,49 @@ describe('VS Code IdeTelemetryTracker (metadata-only, idle cutoff, FIFO buffer)'
     );
   });
 
+  it('coalesces contiguous same-context flushes and defers premature periodic splits', () => {
+    const tracker = new IdeTelemetryTracker();
+    const t0 = Date.parse('2026-12-23T02:00:00.000Z');
+
+    tracker.recordHeartbeat(
+      { workspaceName: 'devtrack', language: 'typescript', branch: 'main' },
+      t0,
+    );
+    tracker.recordHeartbeat(
+      { workspaceName: 'devtrack', language: 'typescript', branch: 'main' },
+      t0 + 60_000,
+    );
+
+    // Periodic 60s check should NOT fragment an active <5m session
+    expect(tracker.flushIfIdleOrLong(t0 + 60_000)).toBeNull();
+    expect(tracker.getBuffered()).toHaveLength(0);
+
+    // Explicit flush #1 (60s)
+    const first = tracker.flushActive(t0 + 60_000);
+    expect(first).not.toBeNull();
+    const firstId = first!.segmentId;
+
+    // Resumes same context 30s later and flushes again -> coalesces into 1 buffered segment
+    tracker.recordHeartbeat(
+      { workspaceName: 'devtrack', language: 'typescript', branch: 'main' },
+      t0 + 90_000,
+    );
+    tracker.flushActive(t0 + 150_000);
+
+    const buffered = tracker.getBuffered();
+    expect(buffered).toHaveLength(1);
+    expect(buffered[0].segmentId).toBe(firstId);
+    expect(buffered[0].durationSeconds).toBe(150);
+  });
+
   it('bounds offline buffer size to MAX_BUFFERED_SEGMENTS (FIFO)', () => {
     const tracker = new IdeTelemetryTracker();
     let t = Date.parse('2026-12-23T02:00:00.000Z');
     for (let i = 0; i < MAX_BUFFERED_SEGMENTS + 25; i++) {
-      tracker.recordHeartbeat({ workspaceName: 'devtrack', language: 'typescript', branch: 'main' }, t);
+      tracker.recordHeartbeat(
+        { workspaceName: `project-${i}`, language: 'typescript', branch: 'main' },
+        t,
+      );
       tracker.flushActive(t + 10_000);
       t += 20_000;
     }
