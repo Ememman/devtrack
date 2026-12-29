@@ -48,9 +48,13 @@ export class SyncLockService implements DistributedLockPort {
     ownerId: string,
     ttlMs = 10 * 60_000,
   ): Promise<boolean> {
-    const expiresAt = new Date(Date.now() + ttlMs);
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + ttlMs);
     const res = await this.lockModel
-      .updateOne({ lockKey, ownerId }, { $set: { expiresAt } })
+      .updateOne(
+        { lockKey, ownerId, expiresAt: { $gt: now } },
+        { $set: { expiresAt } },
+      )
       .exec();
     return (res.modifiedCount ?? 0) > 0;
   }

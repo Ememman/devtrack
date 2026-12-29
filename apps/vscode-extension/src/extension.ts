@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import {
+  HEARTBEAT_THROTTLE_MS,
   IdeTelemetryTracker,
   readGitBranchFromWorkspace,
 } from './telemetry-core';
@@ -29,25 +30,52 @@ export function activate(context: vscode.ExtensionContext): void {
     statusBar.show();
   };
 
-  const captureFromDocument = (doc: vscode.TextDocument | undefined) => {
+  let lastCaptureAtMs = 0;
+  let lastDocKey = '';
+  let cachedBranch: { path: string; value: string | null; atMs: number } | null = null;
+
+  const captureFromDocument = (doc: vscode.TextDocument | undefined, force = false) => {
     if (!doc || doc.isUntitled) return;
     const folder = vscode.workspace.getWorkspaceFolder(doc.uri);
     const workspaceName = folder?.name ?? 'untitled';
+    const docKey = `${workspaceName}:${doc.languageId}`;
+    const nowMs = Date.now();
+    if (!force && docKey === lastDocKey && nowMs - lastCaptureAtMs < HEARTBEAT_THROTTLE_MS) {
+      return;
+    }
+    lastCaptureAtMs = nowMs;
+    lastDocKey = docKey;
+
     const cfg = vscode.workspace.getConfiguration('devtrack');
     const trackBranch = cfg.get<boolean>('trackBranch', true);
-    const branch =
-      trackBranch && folder ? readGitBranchFromWorkspace(folder.uri.fsPath) : null;
+    let branch: string | null = null;
+    if (trackBranch && folder) {
+      const fsPath = folder.uri.fsPath;
+      if (cachedBranch && cachedBranch.path === fsPath && nowMs - cachedBranch.atMs < 30_000) {
+        branch = cachedBranch.value;
+      } else {
+        branch = readGitBranchFromWorkspace(fsPath);
+        cachedBranch = { path: fsPath, value: branch, atMs: nowMs };
+      }
+    }
 
-    tracker.recordHeartbeat({
-      workspaceName,
-      language: doc.languageId,
-      branch,
-    });
+    tracker.recordHeartbeat(
+      {
+        workspaceName,
+        language: doc.languageId,
+        branch,
+      },
+      nowMs,
+    );
     updateStatusBar();
   };
 
-  const syncBuffer = async (notify = false) => {
-    tracker.flushActive();
+  const syncBuffer = async (notify = false, forceFlush = false) => {
+    if (forceFlush) {
+      tracker.flushActive();
+    } else {
+      tracker.flushIfIdleOrLong();
+    }
     const batch = tracker.drainBatch(50);
     await context.globalState.update(STATE_KEY_BUFFER, tracker.getBuffered());
     if (batch.length === 0) {
@@ -98,8 +126,8 @@ export function activate(context: vscode.ExtensionContext): void {
 
   context.subscriptions.push(
     statusBar,
-    vscode.window.onDidChangeActiveTextEditor((ed) => captureFromDocument(ed?.document)),
-    vscode.workspace.onDidChangeTextDocument((e) => captureFromDocument(e.document)),
+    vscode.window.onDidChangeActiveTextEditor((ed) => captureFromDocument(ed?.document, true)),
+    vscode.workspace.onDidChangeTextDocument((e) => captureFromDocument(e.document, false)),
     vscode.window.onDidChangeWindowState((state) => {
       if (!state.focused) tracker.flushActive();
     }),
@@ -117,7 +145,7 @@ export function activate(context: vscode.ExtensionContext): void {
       tracker.setPaused(!tracker.isPaused());
       updateStatusBar();
     }),
-    vscode.commands.registerCommand('devtrack.syncNow', () => void syncBuffer(true)),
+    vscode.commands.registerCommand('devtrack.syncNow', () => void syncBuffer(true, true)),
   );
 
   const flushTimer = setInterval(() => {
