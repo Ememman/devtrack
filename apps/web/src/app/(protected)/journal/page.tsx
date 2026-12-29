@@ -3,7 +3,7 @@
 import { BookOpen, Magnifier, Pencil, Plus, TrashBin } from '@gravity-ui/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { CalendarDays, Tag } from 'lucide-react';
+import { CalendarDays, Sparkles, Tag } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
 import { PageHeader } from '@/components/shared/page-header';
@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { buildEndOfDayDraft } from '@/lib/eod-review';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/providers/i18n-provider';
 import { useToast } from '@/providers/toast-provider';
@@ -39,6 +40,51 @@ export default function JournalPage() {
   const [category, setCategory] = useState('learned');
   const [tagsRaw, setTagsRaw] = useState('');
   const [tomorrowsGoals, setTomorrowsGoals] = useState('');
+  const [draftingEod, setDraftingEod] = useState(false);
+
+  const handleDraftEndOfDay = async () => {
+    setDraftingEod(true);
+    try {
+      const [commitsRes, prsRes, productivity, focusSessions, ideSummary] = await Promise.all([
+        devtrackService.listCommits({ page: 1, limit: 50 }).catch(() => null),
+        devtrackService.listPullRequests({ page: 1, limit: 30 }).catch(() => null),
+        devtrackService.getProductivity('daily').catch(() => null),
+        devtrackService.listFocusSessions().catch(() => []),
+        devtrackService.getIdeTelemetrySummary(1).catch(() => null),
+      ]);
+
+      const draft = buildEndOfDayDraft({
+        commits: commitsRes?.items ?? [],
+        pullRequests: prsRes?.items ?? [],
+        productivity,
+        focusSessions: focusSessions ?? [],
+        ideSummary,
+      });
+
+      setEditingId(null);
+      setTitle(draft.title);
+      setCategory(draft.category);
+      setDescription(draft.description);
+      setTagsRaw(draft.tags.join(', '));
+      setTomorrowsGoals(draft.tomorrowsGoals);
+
+      if (draft.signalCount > 0) {
+        toast.success(
+          'End-of-Day draft ready',
+          `Compiled ${draft.signalCount} signal${draft.signalCount === 1 ? '' : 's'} from today. Edit and save when ready.`,
+        );
+      } else {
+        toast.info(
+          'Draft template ready',
+          'No commits, PRs, or active time recorded today yet — add your reflection below.',
+        );
+      }
+    } catch {
+      toast.error('Draft failed', 'Could not load today’s activity signals.');
+    } finally {
+      setDraftingEod(false);
+    }
+  };
 
   const { data: entries, isLoading } = useQuery({
     queryKey: ['journal', search, filterCategory],
@@ -120,6 +166,18 @@ export default function JournalPage() {
         kicker={t('pages.journal.kicker')}
         title={t('pages.journal.title')}
         description={t('pages.journal.description')}
+        actions={
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={draftingEod}
+            onClick={() => void handleDraftEndOfDay()}
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            {draftingEod ? 'Drafting Review…' : 'Draft End-of-Day Review'}
+          </Button>
+        }
       />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

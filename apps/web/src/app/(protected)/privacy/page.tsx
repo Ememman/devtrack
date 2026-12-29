@@ -3,13 +3,19 @@
 import { ArrowDownToLine, ShieldCheck, TrashBin } from '@gravity-ui/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  Calendar,
   CheckCircle2,
+  Code2,
   Database,
+  Eye,
   EyeOff,
   FileSpreadsheet,
+  Globe,
   Keyboard,
   Lock,
+  Monitor,
   Play,
+  RefreshCw,
   ShieldAlert,
   XCircle,
 } from 'lucide-react';
@@ -54,6 +60,9 @@ export default function PrivacyCenterPage() {
   const [stepUpTotp, setStepUpTotp] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [compacting, setCompacting] = useState(false);
+  const [activeSensor, setActiveSensor] = useState<'desktop' | 'browser' | 'ide' | 'calendar'>(
+    'desktop',
+  );
   const [compactionPreview, setCompactionPreview] = useState<{
     skipped: boolean;
     dryRun?: boolean;
@@ -69,6 +78,18 @@ export default function PrivacyCenterPage() {
     queryFn: () => devtrackService.getSettings(),
   });
   const prefs = settings?.preferences;
+
+  const {
+    data: telemetryPreview,
+    isLoading: loadingPreview,
+    isFetching: refreshingPreview,
+    refetch: refetchTelemetryPreview,
+  } = useQuery({
+    queryKey: ['telemetry-preview'],
+    queryFn: () => devtrackService.getTelemetryPreview(),
+  });
+
+  const activeSensorData = telemetryPreview?.sensors[activeSensor];
 
   const updateConsentMutation = useMutation({
     mutationFn: (body: Record<string, unknown>) => devtrackService.updateSettings(body),
@@ -265,6 +286,128 @@ export default function PrivacyCenterPage() {
             </p>
             <Badge variant="outline" className="mt-1">Electron Companion</Badge>
           </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Eye className="h-4 w-4 text-primary" />
+                What Leaves My Device — Live Payload Viewer
+              </CardTitle>
+              <CardDescription>
+                Inspect the exact sanitized payloads stored for your account from each opt-in sensor. No source code, full URLs, keystrokes, or incognito tabs are ever sent.
+              </CardDescription>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={refreshingPreview}
+              onClick={() => void refetchTelemetryPreview()}
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${refreshingPreview ? 'animate-spin' : ''}`} />
+              Refresh
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4 text-xs">
+          <div className="flex flex-wrap gap-1.5">
+            {(
+              [
+                { id: 'desktop', label: 'Desktop Companion', icon: Monitor },
+                { id: 'browser', label: 'Browser Extension', icon: Globe },
+                { id: 'ide', label: 'VS Code IDE', icon: Code2 },
+                { id: 'calendar', label: 'Calendar (.ics)', icon: Calendar },
+              ] as const
+            ).map((tab) => {
+              const Icon = tab.icon;
+              const sensor = telemetryPreview?.sensors[tab.id];
+              const count = sensor?.recentPayloads.length ?? 0;
+              const isSelected = activeSensor === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveSensor(tab.id)}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                    isSelected
+                      ? 'border-primary bg-primary/15 text-primary'
+                      : 'border-border bg-elevated/40 text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  <span>{tab.label}</span>
+                  <span className="rounded-full bg-background/80 px-1.5 py-0.5 font-mono text-[10px]">
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {loadingPreview || !activeSensorData ? (
+            <div className="rounded-xl border border-border bg-elevated/30 p-6 text-center text-muted-foreground">
+              Loading recent sanitized payloads…
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-elevated/30 px-3.5 py-2.5">
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold text-foreground">Sensor Status:</span>
+                  <Badge variant={activeSensorData.optedIn ? 'productive' : 'outline'}>
+                    {activeSensorData.optedIn ? 'Opted In' : 'Opted Out'}
+                  </Badge>
+                </div>
+                <span className="font-mono text-[11px] text-muted-foreground">
+                  Showing latest {activeSensorData.recentPayloads.length} of up to 5 records
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                <div className="space-y-1.5 rounded-xl border border-[color:var(--success)]/25 bg-[color:var(--success)]/[0.04] p-3">
+                  <p className="font-semibold text-[color:var(--success)]">Fields Allowed &amp; Stored</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {activeSensorData.storedFields.map((field) => (
+                      <code
+                        key={field}
+                        className="rounded border border-border bg-background/80 px-1.5 py-0.5 font-mono text-[10px] text-foreground"
+                      >
+                        {field}
+                      </code>
+                    ))}
+                  </div>
+                </div>
+                <div className="space-y-1.5 rounded-xl border border-primary/25 bg-primary/[0.04] p-3">
+                  <p className="font-semibold text-primary">Never Sent / Redacted Locally</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {activeSensorData.neverStoredFields.map((field) => (
+                      <span
+                        key={field}
+                        className="rounded border border-border bg-background/80 px-1.5 py-0.5 text-[10px] text-muted-foreground"
+                      >
+                        {field}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {activeSensorData.recentPayloads.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-border bg-background/50 p-5 text-center text-muted-foreground">
+                  {activeSensorData.optedIn
+                    ? 'No sanitized payloads have been received from this sensor yet.'
+                    : 'This sensor is currently opted out — nothing leaves your device for this source.'}
+                </div>
+              ) : (
+                <pre className="max-h-72 overflow-auto rounded-xl border border-border bg-background/80 p-3.5 font-mono text-[11px] leading-relaxed text-foreground">
+                  {JSON.stringify(activeSensorData.recentPayloads, null, 2)}
+                </pre>
+              )}
+            </div>
+          )}
         </CardContent>
       </Card>
 

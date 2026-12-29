@@ -2,6 +2,48 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { AchievementRecord } from '@devtrack/shared-types';
 import { Model, Types } from 'mongoose';
+
+/** Normalize user-supplied domain entries to bare lowercase hostnames (never full URLs or paths). */
+export function normalizeProjectDomains(raw?: string[]): string[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  for (const entry of raw) {
+    if (typeof entry !== 'string') continue;
+    let cleaned = entry.trim().toLowerCase();
+    if (!cleaned) continue;
+    cleaned = cleaned.replace(/^https?:\/\//, '');
+    cleaned = cleaned.split(/[/?#]/)[0] ?? '';
+    cleaned = cleaned.replace(/:\d+$/, '');
+    cleaned = cleaned.replace(/^www\./, '').replace(/^\.+|\.+$/g, '');
+    if (!cleaned || cleaned.length > 253 || !/^[a-z0-9.-]+$/.test(cleaned)) continue;
+    seen.add(cleaned);
+    if (seen.size >= 25) break;
+  }
+  return Array.from(seen);
+}
+
+/** Strip any accidental filesystem path segments so only the workspace folder basename is stored. */
+export function normalizeProjectWorkspaceName(raw?: string | null): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim().replace(/\\/g, '/').replace(/\/+$/, '');
+  if (!trimmed) return undefined;
+  const parts = trimmed.split('/').filter(Boolean);
+  const basename = (parts[parts.length - 1] ?? '').trim().slice(0, 120);
+  return basename.length > 0 ? basename : undefined;
+}
+
+export function normalizeProjectRepositoryIds(raw?: string[]): string[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  for (const entry of raw) {
+    if (typeof entry !== 'string') continue;
+    const trimmed = entry.trim();
+    if (!trimmed) continue;
+    seen.add(trimmed);
+    if (seen.size >= 50) break;
+  }
+  return Array.from(seen);
+}
 import {
   Achievement,
   AchievementDocument,
@@ -69,6 +111,8 @@ export class JourneyService {
       return {
         ...p,
         id: pid,
+        repositoryIds: p.repositoryIds ?? [],
+        domains: p.domains ?? [],
         startDate: p.startDate ? p.startDate.toISOString() : null,
         deadline: p.deadline ? p.deadline.toISOString() : null,
         createdAt: p.createdAt.toISOString(),
@@ -88,6 +132,7 @@ export class JourneyService {
       technologies?: string[];
       goals?: string[];
       workspaceName?: string;
+      domains?: string[];
       startDate?: string;
       deadline?: string;
       notes?: string;
@@ -98,10 +143,11 @@ export class JourneyService {
       name: dto.name,
       description: dto.description,
       status: dto.status ?? 'planning',
-      repositoryIds: dto.repositoryIds ?? [],
+      repositoryIds: normalizeProjectRepositoryIds(dto.repositoryIds),
       technologies: dto.technologies ?? [],
       goals: dto.goals ?? [],
-      workspaceName: dto.workspaceName,
+      workspaceName: normalizeProjectWorkspaceName(dto.workspaceName),
+      domains: normalizeProjectDomains(dto.domains),
       startDate: dto.startDate ? new Date(dto.startDate) : null,
       deadline: dto.deadline ? new Date(dto.deadline) : null,
       notes: dto.notes,
@@ -120,13 +166,24 @@ export class JourneyService {
       technologies: string[];
       goals: string[];
       workspaceName: string;
+      domains: string[];
       progressPercentage: number;
       notes: string;
     }>,
   ) {
+    const sanitized: Record<string, unknown> = { ...dto };
+    if (dto.repositoryIds !== undefined) {
+      sanitized.repositoryIds = normalizeProjectRepositoryIds(dto.repositoryIds);
+    }
+    if (dto.domains !== undefined) {
+      sanitized.domains = normalizeProjectDomains(dto.domains);
+    }
+    if (dto.workspaceName !== undefined) {
+      sanitized.workspaceName = normalizeProjectWorkspaceName(dto.workspaceName) ?? '';
+    }
     const updated = await this.projectModel.findOneAndUpdate(
       { _id: new Types.ObjectId(id), userId: new Types.ObjectId(userId) },
-      { $set: dto },
+      { $set: sanitized },
       { new: true },
     );
     if (!updated) throw new NotFoundException('Project not found');
