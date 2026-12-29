@@ -40,6 +40,12 @@ import { useAuth } from '@/hooks/use-auth';
 import { useGitHubSync } from '@/hooks/use-github-sync';
 import { LOCALE_METADATA } from '@/i18n/config';
 import {
+  buildDemoTodayTimeline,
+  DEMO_GITHUB_SUMMARY,
+  DEMO_PRODUCTIVITY_SUMMARY,
+  DEMO_TOP_APPS,
+} from '@/lib/demo-mode';
+import {
   formatLastSyncRelative,
   hasEnoughProductivityData,
 } from '@/lib/trust-metrics';
@@ -67,7 +73,7 @@ function formatHourLabel(hour: number): string {
   return `${hour} am`;
 }
 
-export function FoundationOverview() {
+export function FoundationOverview({ demoMode = false }: { demoMode?: boolean }) {
   const { user } = useAuth();
   const { locale } = useI18n();
   const { isSyncing, requestSync } = useGitHubSync();
@@ -92,22 +98,30 @@ export function FoundationOverview() {
     [locale],
   );
 
-  const { data: ghSummary, isLoading: ghLoading } = useQuery({
+  const { data: ghSummaryRaw, isLoading: ghLoading } = useQuery({
     queryKey: ['activities', 'summary'],
     queryFn: () => devtrackService.getActivitiesSummary(),
   });
-  const { data: prodSummary, isLoading: prodLoading } = useQuery({
+  const { data: prodSummaryRaw, isLoading: prodLoading } = useQuery({
     queryKey: ['productivity', period],
     queryFn: () => devtrackService.getProductivity(period),
   });
-  const { data: apps } = useQuery({
+  const { data: appsRaw } = useQuery({
     queryKey: ['productivity', 'applications'],
     queryFn: () => devtrackService.getApplicationsBreakdown(),
   });
-  const { data: todayTimeline } = useQuery({
+  const { data: todayTimelineRaw } = useQuery({
     queryKey: ['timeline', 'dashboard-bar', todayKey],
     queryFn: () => devtrackService.getTimeline({ date: todayKey, limit: 100 }),
   });
+
+  const ghSummary = demoMode ? DEMO_GITHUB_SUMMARY : ghSummaryRaw;
+  const prodSummary = demoMode ? DEMO_PRODUCTIVITY_SUMMARY : prodSummaryRaw;
+  const apps = demoMode ? DEMO_TOP_APPS : appsRaw;
+  const todayTimeline = useMemo(
+    () => (demoMode ? buildDemoTodayTimeline() : todayTimelineRaw),
+    [demoMode, todayTimelineRaw],
+  );
   const { data: projects } = useQuery({
     queryKey: ['projects'],
     queryFn: () => devtrackService.listProjects(),
@@ -198,7 +212,7 @@ export function FoundationOverview() {
     ];
   }, [prodSummary]);
 
-  if (ghLoading || prodLoading) {
+  if (!demoMode && (ghLoading || prodLoading)) {
     return (
       <div className="space-y-6">
         <LoadingSkeleton className="h-28 rounded-2xl" />
@@ -258,10 +272,10 @@ export function FoundationOverview() {
                 <span
                   className={cn(
                     'h-1.5 w-1.5 rounded-full',
-                    githubConnected ? 'bg-success' : 'bg-warning',
+                    demoMode ? 'bg-warning' : githubConnected ? 'bg-success' : 'bg-warning',
                   )}
                 />
-                GitHub: {lastSyncLabel}
+                {demoMode ? 'Sample Data · Demo Mode' : `GitHub: ${lastSyncLabel}`}
               </span>
               <Link
                 href="/settings"
