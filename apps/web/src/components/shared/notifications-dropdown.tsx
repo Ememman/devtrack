@@ -7,8 +7,11 @@ import {
   AlertTriangle,
   ArrowLeft,
   CheckCircle2,
+  ChevronRight,
   Clock,
+  FolderGit2,
   GitBranch,
+  GitCommitHorizontal,
   Info,
   RefreshCw,
   Search,
@@ -55,7 +58,15 @@ function InlineCodeText({ text }: { text: string }) {
   );
 }
 
-function CommitMeta({
+function getNotificationSummary(n: NotificationRecord): string {
+  if (n.commitTitle) {
+    const context = [n.repository, n.branch].filter(Boolean).join(' · ');
+    return context ? `${n.commitTitle} — ${context}` : n.commitTitle;
+  }
+  return n.message.replace(/`/g, '');
+}
+
+function CommitMetaDetails({
   branch,
   commitTitle,
   repository,
@@ -66,22 +77,39 @@ function CommitMeta({
 }) {
   if (!branch && !commitTitle && !repository) return null;
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      {branch ? (
-        <span className="inline-flex items-center gap-1 rounded-md border border-border bg-elevated/70 px-1.5 py-0.5 font-mono text-[10px] text-foreground">
-          <GitBranch className="h-3 w-3 text-primary" />
-          {branch}
-        </span>
-      ) : null}
+    <div className="divide-y divide-border/70 rounded-xl border border-border bg-elevated/40 text-xs">
       {repository ? (
-        <span className="rounded-md border border-border bg-elevated/70 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-          {repository}
-        </span>
+        <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+          <span className="inline-flex shrink-0 items-center gap-1.5 text-muted-foreground">
+            <FolderGit2 className="h-3.5 w-3.5 text-primary" />
+            Repository
+          </span>
+          <span className="truncate font-mono font-medium text-foreground">
+            {repository}
+          </span>
+        </div>
+      ) : null}
+      {branch ? (
+        <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+          <span className="inline-flex shrink-0 items-center gap-1.5 text-muted-foreground">
+            <GitBranch className="h-3.5 w-3.5 text-primary" />
+            Branch
+          </span>
+          <span className="rounded-md border border-border bg-card px-2 py-0.5 font-mono text-[11px] font-medium text-foreground">
+            {branch}
+          </span>
+        </div>
       ) : null}
       {commitTitle ? (
-        <span className="max-w-full truncate rounded-md bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] text-foreground">
-          {commitTitle}
-        </span>
+        <div className="space-y-1 px-3.5 py-2.5">
+          <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+            <GitCommitHorizontal className="h-3.5 w-3.5 text-primary" />
+            Latest Commit
+          </span>
+          <p className="break-words rounded-lg bg-primary/10 px-2.5 py-1.5 font-mono text-[11px] leading-relaxed text-foreground">
+            {commitTitle}
+          </p>
+        </div>
       ) : null}
     </div>
   );
@@ -99,20 +127,20 @@ const LEVEL_META: Record<
   success: {
     label: 'Success',
     icon: CheckCircle2,
-    badge: 'border-[color:var(--success)]/30 bg-[color:var(--success)]/12 text-[color:var(--success)]',
-    iconBg: 'bg-[color:var(--success)]/15 text-[color:var(--success)]',
+    badge: 'border-success/30 bg-success/12 text-success',
+    iconBg: 'bg-success/15 text-success',
   },
   warning: {
     label: 'Warning',
     icon: AlertTriangle,
-    badge: 'border-[color:var(--warning)]/30 bg-[color:var(--warning)]/12 text-[color:var(--warning)]',
-    iconBg: 'bg-[color:var(--warning)]/15 text-[color:var(--warning)]',
+    badge: 'border-warning/30 bg-warning/12 text-warning',
+    iconBg: 'bg-warning/15 text-warning',
   },
   error: {
     label: 'Alert',
     icon: XCircle,
-    badge: 'border-[color:var(--danger)]/30 bg-[color:var(--danger)]/12 text-[color:var(--danger)]',
-    iconBg: 'bg-[color:var(--danger)]/15 text-[color:var(--danger)]',
+    badge: 'border-danger/30 bg-danger/12 text-danger',
+    iconBg: 'bg-danger/15 text-danger',
   },
   info: {
     label: 'Update',
@@ -368,7 +396,7 @@ export function NotificationsDropdown() {
                   >
                     <div
                       aria-hidden="true"
-                      className="h-1 w-full bg-gradient-to-r from-primary/40 via-primary to-primary/40"
+                      className="h-1 w-full bg-linear-to-r from-primary/40 via-primary to-primary/40"
                     />
 
                     <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-5">
@@ -406,7 +434,7 @@ export function NotificationsDropdown() {
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex shrink-0 items-center gap-1.5">
                         {!selected ? (
                           <button
                             type="button"
@@ -429,9 +457,9 @@ export function NotificationsDropdown() {
                             type="button"
                             disabled={markAllRead.isPending}
                             onClick={() => markAllRead.mutate()}
-                            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-elevated/60 px-2.5 text-[11px] font-medium text-primary transition-colors hover:border-primary/50 hover:bg-elevated disabled:opacity-50"
+                            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-elevated/60 px-2.5 text-[11px] font-medium whitespace-nowrap text-primary transition-colors hover:border-primary/50 hover:bg-elevated disabled:opacity-50"
                           >
-                            <CheckDouble className="h-3.5 w-3.5" />
+                            <CheckDouble className="h-3.5 w-3.5 shrink-0" />
                             <span className="hidden sm:inline">Mark all read</span>
                           </button>
                         ) : null}
@@ -441,9 +469,9 @@ export function NotificationsDropdown() {
                             disabled={clearRead.isPending}
                             onClick={() => clearRead.mutate()}
                             title="Clear read notifications"
-                            className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-border bg-elevated/60 px-2 text-[11px] font-medium text-muted-foreground transition-colors hover:border-[color:var(--danger)]/40 hover:text-[color:var(--danger)] disabled:opacity-50"
+                            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-elevated/60 px-2.5 text-[11px] font-medium whitespace-nowrap text-muted-foreground transition-colors hover:border-danger/40 hover:text-danger disabled:opacity-50"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash2 className="h-3.5 w-3.5 shrink-0" />
                             <span className="hidden sm:inline">Clear read</span>
                           </button>
                         ) : null}
@@ -454,7 +482,7 @@ export function NotificationsDropdown() {
                             onClick={() => deleteOne.mutate(selected.id)}
                             aria-label="Delete notification"
                             title="Delete notification"
-                            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border bg-elevated/60 text-muted-foreground transition-colors hover:border-[color:var(--danger)]/50 hover:text-[color:var(--danger)] disabled:opacity-50"
+                            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border bg-elevated/60 text-muted-foreground transition-colors hover:border-danger/50 hover:text-danger disabled:opacity-50"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -557,22 +585,27 @@ export function NotificationsDropdown() {
                                     </div>
                                   </div>
 
-                                  <CommitMeta
+                                  <CommitMetaDetails
                                     branch={selected.branch}
                                     commitTitle={selected.commitTitle}
                                     repository={selected.repository}
                                   />
 
-                                  <div className="rounded-xl border border-border bg-elevated/40 p-4 text-sm leading-relaxed text-foreground/90">
-                                    <InlineCodeText text={selected.message} />
+                                  <div className="space-y-1.5 rounded-xl border border-border bg-elevated/40 p-4">
+                                    <p className="font-mono text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+                                      Details
+                                    </p>
+                                    <p className="text-sm leading-relaxed text-foreground/90">
+                                      <InlineCodeText text={selected.message} />
+                                    </p>
                                   </div>
 
-                                  <div className="flex items-center justify-between text-xs text-muted-foreground">
-                                    <span className="inline-flex items-center gap-1.5 font-mono">
+                                  <div className="flex items-center justify-between border-t border-border/70 pt-3 text-xs text-muted-foreground">
+                                    <span className="inline-flex items-center gap-1.5 font-mono text-[11px]">
                                       <Clock className="h-3.5 w-3.5" />
                                       {new Date(selected.createdAt).toLocaleString()}
                                     </span>
-                                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[color:var(--success)]">
+                                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-success">
                                       <CheckCircle2 className="h-3.5 w-3.5" />
                                       Read
                                     </span>
@@ -616,28 +649,29 @@ export function NotificationsDropdown() {
                                     {group.rows.map((n) => {
                                       const meta = LEVEL_META[n.level] ?? LEVEL_META.info;
                                       const Icon = meta.icon;
+                                      const summary = getNotificationSummary(n);
                                       return (
                                         <div
                                           key={n.id}
                                           className={cn(
-                                            'group relative flex w-full items-start gap-3 px-4 py-3.5 transition-colors hover:bg-elevated/70 sm:px-5',
-                                            !n.read && 'bg-primary/[0.06]',
+                                            'group relative flex w-full items-center gap-2 px-4 py-3 transition-colors hover:bg-elevated/70 sm:px-5',
+                                            !n.read && 'bg-primary/6',
                                           )}
                                         >
                                           <button
                                             type="button"
                                             onClick={() => handleSelectItem(n)}
-                                            className="flex min-w-0 flex-1 cursor-pointer items-start gap-3 text-left"
+                                            className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
                                           >
                                             <div
                                               className={cn(
-                                                'mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
+                                                'flex h-8 w-8 shrink-0 items-center justify-center rounded-xl',
                                                 meta.iconBg,
                                               )}
                                             >
                                               <Icon className="h-4 w-4" />
                                             </div>
-                                            <div className="min-w-0 flex-1 space-y-1">
+                                            <div className="min-w-0 flex-1 space-y-0.5">
                                               <div className="flex items-center justify-between gap-2">
                                                 <span className="truncate text-xs font-semibold text-foreground">
                                                   {n.title}
@@ -651,15 +685,11 @@ export function NotificationsDropdown() {
                                                   ) : null}
                                                 </div>
                                               </div>
-                                              <CommitMeta
-                                                branch={n.branch}
-                                                commitTitle={n.commitTitle}
-                                                repository={n.repository}
-                                              />
-                                              <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
-                                                <InlineCodeText text={n.message} />
+                                              <p className="truncate text-xs text-muted-foreground">
+                                                {summary}
                                               </p>
                                             </div>
+                                            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-primary" />
                                           </button>
                                           <button
                                             type="button"
@@ -669,7 +699,7 @@ export function NotificationsDropdown() {
                                               e.stopPropagation();
                                               deleteOne.mutate(n.id);
                                             }}
-                                            className="mt-0.5 flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-elevated hover:text-[color:var(--danger)] focus-visible:opacity-100 group-hover:opacity-100"
+                                            className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-elevated hover:text-danger focus-visible:opacity-100 group-hover:opacity-100"
                                           >
                                             <Trash2 className="h-3.5 w-3.5" />
                                           </button>

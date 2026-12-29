@@ -123,7 +123,11 @@ describe('GitHub resilience client (rate limits, ETag, retries, edge cases)', ()
     const renewed = await lock.renewLease('github:sync:user1', 'owner-1', 600_000);
     expect(renewed).toBe(true);
     expect(lockModel.updateOne).toHaveBeenCalledWith(
-      { lockKey: 'github:sync:user1', ownerId: 'owner-1' },
+      expect.objectContaining({
+        lockKey: 'github:sync:user1',
+        ownerId: 'owner-1',
+        expiresAt: expect.objectContaining({ $gt: expect.any(Date) }),
+      }),
       expect.objectContaining({ $set: expect.objectContaining({ expiresAt: expect.any(Date) }) }),
     );
   });

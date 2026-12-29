@@ -173,6 +173,46 @@ export class WrappedService {
     return { start, end: new Date(nextStart.getTime() - 1) };
   }
 
+  private async hasLateSyncedData(
+    userObjId: Types.ObjectId,
+    periodStart: Date,
+    periodEnd: Date,
+    snapshotGeneratedAt?: Date | string,
+  ): Promise<boolean> {
+    if (!snapshotGeneratedAt) return false;
+    const cutoff = new Date(snapshotGeneratedAt);
+    if (Number.isNaN(cutoff.getTime())) return false;
+
+    const checks: Array<Promise<unknown>> = [];
+    if (typeof this.commitModel?.exists === 'function') {
+      checks.push(
+        this.commitModel
+          .exists({
+            userId: userObjId,
+            committedAt: { $gte: periodStart, $lte: periodEnd },
+            createdAt: { $gt: cutoff },
+          })
+          .exec(),
+      );
+    }
+    if (typeof this.segmentModel?.exists === 'function') {
+      checks.push(
+        this.segmentModel
+          .exists({
+            userId: userObjId,
+            startedAt: { $lt: periodEnd },
+            endedAt: { $gt: periodStart },
+            softDeletedAt: null,
+            createdAt: { $gt: cutoff },
+          })
+          .exec(),
+      );
+    }
+    if (checks.length === 0) return false;
+    const results = await Promise.all(checks);
+    return results.some(Boolean);
+  }
+
   async getOrGenerateMonthly(
     userId: string,
     year: number,
@@ -180,6 +220,9 @@ export class WrappedService {
     forceRegenerate = false,
   ): Promise<WrappedReportRecord> {
     const userObjId = new Types.ObjectId(userId);
+    const timezone = await this.resolveUserTimeZone(userObjId);
+    const { start, end } = this.getMonthBoundsForYearMonth(year, month, timezone);
+
     const existing = await this.monthlyModel
       .findOne({ userId: userObjId, year, month })
       .lean()
@@ -189,12 +232,25 @@ export class WrappedService {
     const needsSchemaUpgrade =
       existingSnap?.developerHighlights?.mostActiveRepository === 'Private Repository' ||
       existingSnap?.developerHighlights?.topRepositories === undefined;
-    if (existing && !needsSchemaUpgrade && (!forceRegenerate || existing.snapshotLocked)) {
-      return { ...existingSnap!, id: existing._id.toString() };
-    }
 
-    const timezone = await this.resolveUserTimeZone(userObjId);
-    const { start, end } = this.getMonthBoundsForYearMonth(year, month, timezone);
+    if (existing && !needsSchemaUpgrade) {
+      const generatedAt =
+        existing.snapshotGeneratedAt ??
+        (existingSnap?.generatedAt ? new Date(existingSnap.generatedAt) : undefined);
+      const hasLateData = existing.snapshotLocked
+        ? await this.hasLateSyncedData(userObjId, start, end, generatedAt)
+        : false;
+
+      const allowRegenerate = forceRegenerate && (!existing.snapshotLocked || hasLateData);
+      if (!allowRegenerate) {
+        return {
+          ...existingSnap!,
+          id: existing._id.toString(),
+          hasLateData,
+          revision: existing.revision ?? 1,
+        };
+      }
+    }
 
     const prevYear = month === 1 ? year - 1 : year;
     const prevMonth = month === 1 ? 12 : month - 1;
@@ -222,6 +278,8 @@ export class WrappedService {
     const isPastMonth =
       year < nowLocal.year ||
       (year === nowLocal.year && month < nowLocal.month);
+    const nextRevision = existing ? (existing.revision ?? 1) + 1 : 1;
+    const snapshotGeneratedAt = new Date();
 
     const saved = await this.monthlyModel.findOneAndUpdate(
       { userId: userObjId, year, month },
@@ -232,7 +290,14 @@ export class WrappedService {
           month,
           label,
           snapshotLocked: isPastMonth,
-          snapshot: { ...report, snapshotLocked: isPastMonth },
+          snapshotGeneratedAt,
+          revision: nextRevision,
+          snapshot: {
+            ...report,
+            snapshotLocked: isPastMonth,
+            hasLateData: false,
+            revision: nextRevision,
+          },
         },
       },
       { upsert: true, new: true },
@@ -241,6 +306,8 @@ export class WrappedService {
     return {
       ...(saved.snapshot as unknown as WrappedReportRecord),
       id: saved._id.toString(),
+      hasLateData: false,
+      revision: nextRevision,
     };
   }
 
@@ -250,6 +317,9 @@ export class WrappedService {
     forceRegenerate = false,
   ): Promise<WrappedReportRecord> {
     const userObjId = new Types.ObjectId(userId);
+    const timezone = await this.resolveUserTimeZone(userObjId);
+    const { start, end } = this.getYearBoundsInTimeZone(year, timezone);
+
     const existing = await this.yearlyModel
       .findOne({ userId: userObjId, year })
       .lean()
@@ -259,12 +329,26 @@ export class WrappedService {
     const needsSchemaUpgrade =
       existingSnap?.developerHighlights?.mostActiveRepository === 'Private Repository' ||
       existingSnap?.developerHighlights?.topRepositories === undefined;
-    if (existing && !needsSchemaUpgrade && (!forceRegenerate || existing.snapshotLocked)) {
-      return { ...existingSnap!, id: existing._id.toString() };
+
+    if (existing && !needsSchemaUpgrade) {
+      const generatedAt =
+        existing.snapshotGeneratedAt ??
+        (existingSnap?.generatedAt ? new Date(existingSnap.generatedAt) : undefined);
+      const hasLateData = existing.snapshotLocked
+        ? await this.hasLateSyncedData(userObjId, start, end, generatedAt)
+        : false;
+
+      const allowRegenerate = forceRegenerate && (!existing.snapshotLocked || hasLateData);
+      if (!allowRegenerate) {
+        return {
+          ...existingSnap!,
+          id: existing._id.toString(),
+          hasLateData,
+          revision: existing.revision ?? 1,
+        };
+      }
     }
 
-    const timezone = await this.resolveUserTimeZone(userObjId);
-    const { start, end } = this.getYearBoundsInTimeZone(year, timezone);
     const { start: prevStart, end: prevEnd } = this.getYearBoundsInTimeZone(year - 1, timezone);
 
     const label = `${year} Developer Wrapped`;
@@ -283,6 +367,9 @@ export class WrappedService {
 
     const nowLocal = getZonedParts(new Date(), timezone);
     const isPastYear = year < nowLocal.year;
+    const nextRevision = existing ? (existing.revision ?? 1) + 1 : 1;
+    const snapshotGeneratedAt = new Date();
+
     const saved = await this.yearlyModel.findOneAndUpdate(
       { userId: userObjId, year },
       {
@@ -291,7 +378,14 @@ export class WrappedService {
           year,
           label,
           snapshotLocked: isPastYear,
-          snapshot: { ...report, snapshotLocked: isPastYear },
+          snapshotGeneratedAt,
+          revision: nextRevision,
+          snapshot: {
+            ...report,
+            snapshotLocked: isPastYear,
+            hasLateData: false,
+            revision: nextRevision,
+          },
         },
       },
       { upsert: true, new: true },
@@ -300,6 +394,8 @@ export class WrappedService {
     return {
       ...(saved.snapshot as unknown as WrappedReportRecord),
       id: saved._id.toString(),
+      hasLateData: false,
+      revision: nextRevision,
     };
   }
 
@@ -570,7 +666,11 @@ export class WrappedService {
 
     await this.getById(userId, opts.reportId);
 
-    const days = Math.min(90, Math.max(1, Math.round(Number(opts.expiresInDays ?? 14))));
+    const rawDays = Number(opts.expiresInDays ?? 14);
+    const days = Math.min(
+      90,
+      Math.max(1, Math.round(Number.isFinite(rawDays) ? rawDays : 14)),
+    );
     const expiresAt = new Date(Date.now() + days * 86_400_000);
     const rawToken = `dt_wrap_${randomBytes(24).toString('base64url')}`;
     const tokenHash = sha256Hex(rawToken);

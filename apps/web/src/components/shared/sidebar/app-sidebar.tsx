@@ -83,11 +83,11 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
   const [collapsed, setCollapsed] = useState(false);
   const [timeZone, setTimeZone] = useState<string>('UTC');
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
-    overview: true,
-    github: true,
+    today: true,
+    code: true,
+    time: true,
     journey: true,
-    devtools: true,
-    wrapped: true,
+    recaps: true,
   });
 
   useEffect(() => {

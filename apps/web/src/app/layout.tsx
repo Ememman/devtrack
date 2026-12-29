@@ -38,8 +38,8 @@ export const metadata: Metadata = {
     'privacy-first time tracking',
     'developer wrapped',
   ],
-  authors: [{ name: 'James Emmanel Mendoza', url: 'https://github.com/Ememman' }],
-  creator: 'James Emmanel Mendoza',
+  authors: [{ name: 'James Emmanuel Mendoza', url: 'https://github.com/Ememman' }],
+  creator: 'James Emmanuel Mendoza',
   openGraph: {
     type: 'website',
     locale: 'en_US',
