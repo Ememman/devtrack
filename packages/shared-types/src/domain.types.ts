@@ -82,6 +82,7 @@ export interface ProjectRecord {
   technologies: string[];
   goals: string[];
   workspaceName?: string;
+  domains?: string[];
   startDate?: string | null;
   deadline?: string | null;
   progressPercentage: number;
@@ -215,4 +216,66 @@ export interface WrappedReportRecord {
   };
   milestones: Array<{ title: string; date: string; source: string }>;
   insights: InsightItem[];
+}
+
+export interface TelemetryPreviewResponse {
+  generatedAt: string;
+  sensors: {
+    desktop: {
+      optedIn: boolean;
+      storedFields: string[];
+      neverStoredFields: string[];
+      recentPayloads: Array<{
+        startedAt: string;
+        endedAt: string;
+        durationSeconds: number;
+        appName: string;
+        executableName: string | null;
+        windowTitle: string | null;
+        workspaceName: string | null;
+        classification: string;
+        isIdle: boolean;
+        isBackgroundAudio: boolean;
+      }>;
+    };
+    browser: {
+      optedIn: boolean;
+      storedFields: string[];
+      neverStoredFields: string[];
+      recentPayloads: Array<{
+        startedAt: string;
+        endedAt: string;
+        durationSeconds: number;
+        domain: string | null;
+        browserName: string | null;
+        classification: string;
+      }>;
+    };
+    ide: {
+      optedIn: boolean;
+      storedFields: string[];
+      neverStoredFields: string[];
+      recentPayloads: Array<{
+        startedAt: string;
+        endedAt: string;
+        durationSeconds: number;
+        workspaceName: string;
+        language: string;
+        branch: string | null;
+      }>;
+    };
+    calendar: {
+      optedIn: boolean;
+      storedFields: string[];
+      neverStoredFields: string[];
+      recentPayloads: Array<{
+        startedAt: string;
+        endedAt: string;
+        durationMinutes: number;
+        title: string | null;
+        isAllDay: boolean;
+        isMeeting: boolean;
+      }>;
+    };
+  };
 }
