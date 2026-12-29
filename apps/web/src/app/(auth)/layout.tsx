@@ -7,13 +7,14 @@ import { BrandLogo } from '@/components/shared/brand-logo';
 import { LanguageSwitcher } from '@/components/shared/language-switcher';
 import { ThemeToggle } from '@/components/shared/theme-toggle';
 import { useAuth } from '@/hooks/use-auth';
+import { warmUpApi } from '@/lib/api-client';
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    void fetch('/api/v1/health/ping').catch(() => {});
+    void warmUpApi();
   }, []);
 
   useEffect(() => {
