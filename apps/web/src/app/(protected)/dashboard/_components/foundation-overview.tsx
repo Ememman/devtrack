@@ -12,7 +12,7 @@ import {
 } from '@gravity-ui/icons';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { Flame, Monitor, Timer } from 'lucide-react';
+import { Flame, Info, Monitor, Timer } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
@@ -39,6 +39,16 @@ import { HoverTooltip } from '@/components/ui/hover-tooltip';
 import { useAuth } from '@/hooks/use-auth';
 import { useGitHubSync } from '@/hooks/use-github-sync';
 import { LOCALE_METADATA } from '@/i18n/config';
+import {
+  buildDemoTodayTimeline,
+  DEMO_GITHUB_SUMMARY,
+  DEMO_PRODUCTIVITY_SUMMARY,
+  DEMO_TOP_APPS,
+} from '@/lib/demo-mode';
+import {
+  formatLastSyncRelative,
+  hasEnoughProductivityData,
+} from '@/lib/trust-metrics';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/providers/i18n-provider';
 import { devtrackService } from '@/services/devtrack.service';
@@ -63,11 +73,12 @@ function formatHourLabel(hour: number): string {
   return `${hour} am`;
 }
 
-export function FoundationOverview() {
+export function FoundationOverview({ demoMode = false }: { demoMode?: boolean }) {
   const { user } = useAuth();
   const { locale } = useI18n();
   const { isSyncing, requestSync } = useGitHubSync();
   const [period, setPeriod] = useState<'daily' | 'weekly' | 'monthly'>('daily');
+  const [showScoreExplainer, setShowScoreExplainer] = useState(false);
 
   const currentHour = new Date().getHours();
 
@@ -87,22 +98,30 @@ export function FoundationOverview() {
     [locale],
   );
 
-  const { data: ghSummary, isLoading: ghLoading } = useQuery({
+  const { data: ghSummaryRaw, isLoading: ghLoading } = useQuery({
     queryKey: ['activities', 'summary'],
     queryFn: () => devtrackService.getActivitiesSummary(),
   });
-  const { data: prodSummary, isLoading: prodLoading } = useQuery({
+  const { data: prodSummaryRaw, isLoading: prodLoading } = useQuery({
     queryKey: ['productivity', period],
     queryFn: () => devtrackService.getProductivity(period),
   });
-  const { data: apps } = useQuery({
+  const { data: appsRaw } = useQuery({
     queryKey: ['productivity', 'applications'],
     queryFn: () => devtrackService.getApplicationsBreakdown(),
   });
-  const { data: todayTimeline } = useQuery({
+  const { data: todayTimelineRaw } = useQuery({
     queryKey: ['timeline', 'dashboard-bar', todayKey],
     queryFn: () => devtrackService.getTimeline({ date: todayKey, limit: 100 }),
   });
+
+  const ghSummary = demoMode ? DEMO_GITHUB_SUMMARY : ghSummaryRaw;
+  const prodSummary = demoMode ? DEMO_PRODUCTIVITY_SUMMARY : prodSummaryRaw;
+  const apps = demoMode ? DEMO_TOP_APPS : appsRaw;
+  const todayTimeline = useMemo(
+    () => (demoMode ? buildDemoTodayTimeline() : todayTimelineRaw),
+    [demoMode, todayTimelineRaw],
+  );
   const { data: projects } = useQuery({
     queryKey: ['projects'],
     queryFn: () => devtrackService.listProjects(),
@@ -193,7 +212,7 @@ export function FoundationOverview() {
     ];
   }, [prodSummary]);
 
-  if (ghLoading || prodLoading) {
+  if (!demoMode && (ghLoading || prodLoading)) {
     return (
       <div className="space-y-6">
         <LoadingSkeleton className="h-28 rounded-2xl" />
@@ -215,9 +234,17 @@ export function FoundationOverview() {
     100,
     Math.round(((prodSummary?.totalActiveSeconds ?? 0) / Math.max(1, scheduledTargetSeconds)) * 100),
   );
-  const productivityPct = Math.min(100, Math.max(0, prodSummary?.productivityPercentage ?? 0));
+  const hasEnoughData = hasEnoughProductivityData(prodSummary?.totalActiveSeconds);
+  const productivityPct = hasEnoughData
+    ? Math.min(100, Math.max(0, prodSummary?.productivityPercentage ?? 0))
+    : 0;
   const ringCircumference = 2 * Math.PI * 24;
-  const ringOffset = ringCircumference * (1 - productivityPct / 100);
+  const ringOffset = hasEnoughData
+    ? ringCircumference * (1 - productivityPct / 100)
+    : ringCircumference;
+  const githubConnected = Boolean(ghSummary?.lastSyncedAt || (ghSummary?.totalRepositories ?? 0) > 0);
+  const desktopCovered = (prodSummary?.totalActiveSeconds ?? 0) > 0;
+  const lastSyncLabel = formatLastSyncRelative(ghSummary?.lastSyncedAt);
 
   return (
     <div className="space-y-6">
@@ -240,6 +267,29 @@ export function FoundationOverview() {
             <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
               {todayDisplay}
             </h1>
+            <div className="flex flex-wrap items-center gap-2 pt-1 font-mono text-[11px] text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-background/70 px-2.5 py-0.5">
+                <span
+                  className={cn(
+                    'h-1.5 w-1.5 rounded-full',
+                    demoMode ? 'bg-warning' : githubConnected ? 'bg-success' : 'bg-warning',
+                  )}
+                />
+                {demoMode ? 'Sample Data · Demo Mode' : `GitHub: ${lastSyncLabel}`}
+              </span>
+              <Link
+                href="/settings"
+                className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-background/70 px-2.5 py-0.5 transition-colors hover:border-primary/50 hover:text-foreground"
+              >
+                <span
+                  className={cn(
+                    'h-1.5 w-1.5 rounded-full',
+                    desktopCovered ? 'bg-success' : 'bg-muted-foreground/50',
+                  )}
+                />
+                Coverage: {desktopCovered ? 'GitHub + Time' : githubConnected ? 'GitHub only' : 'Setup pending'}
+              </Link>
+            </div>
           </TextReveal>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -356,16 +406,40 @@ export function FoundationOverview() {
                   <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-white/90">
                     Productivity
                   </span>
-                  <Flame className="h-4 w-4 text-white/90" />
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      data-no-btn-hover
+                      onClick={() => setShowScoreExplainer((v) => !v)}
+                      aria-expanded={showScoreExplainer}
+                      aria-label="How productivity score is calculated"
+                      title="How this score is calculated"
+                      className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white/95 transition-colors hover:bg-white/25"
+                    >
+                      <Info className="h-3.5 w-3.5" />
+                    </button>
+                    <Flame className="h-4 w-4 text-white/90" />
+                  </div>
                 </div>
                 <div className="relative z-10 mt-3 flex items-end justify-between gap-3">
                   <div>
-                    <p className="text-4xl font-extrabold tracking-tight">
-                      <NumberPopIn value={`${productivityPct}%`} />
-                    </p>
-                    <p className="mt-1 text-xs text-white/85">
-                      {formatDurationSeconds(prodSummary?.productiveSeconds ?? 0)} productive
-                    </p>
+                    {hasEnoughData ? (
+                      <>
+                        <p className="text-4xl font-extrabold tracking-tight">
+                          <NumberPopIn value={`${productivityPct}%`} />
+                        </p>
+                        <p className="mt-1 text-xs text-white/85">
+                          {formatDurationSeconds(prodSummary?.productiveSeconds ?? 0)} productive
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <p className="text-lg font-bold tracking-tight">Not enough data</p>
+                        <p className="mt-1 text-[11px] leading-snug text-white/85">
+                          Track at least 5m of activity to compute your score.
+                        </p>
+                      </>
+                    )}
                   </div>
                   <svg viewBox="0 0 60 60" className="h-14 w-14 shrink-0 -rotate-90" aria-hidden="true">
                     <circle
@@ -391,6 +465,12 @@ export function FoundationOverview() {
                     />
                   </svg>
                 </div>
+                {showScoreExplainer ? (
+                  <p className="relative z-10 mt-3 rounded-xl bg-black/25 px-3 py-2 text-[11px] leading-relaxed text-white/95">
+                    Calculated from tracked productive ÷ active time (overlap-free, DST-safe).
+                    Manual time corrections are excluded from Focus Score &amp; streaks.
+                  </p>
+                ) : null}
               </Card>
             </Tilt3DCard>
 

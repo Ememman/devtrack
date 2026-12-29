@@ -49,10 +49,14 @@
   },
   "nav": {
     "groups": {
+      "today": "Today",
+      "code": "Code",
+      "time": "Time",
+      "journey": "Journey",
+      "recaps": "Recaps",
+      "devtools": "Dev Tools",
       "overview": "Overview",
       "github": "GitHub",
-      "journey": "Developer Journey",
-      "devtools": "Dev Tools",
       "wrapped": "Wrapped & System"
     },
     "items": {

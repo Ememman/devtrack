@@ -13,6 +13,8 @@ export interface ActiveIdeState {
 
 export const IDLE_CUTOFF_MS = 2 * 60_000;
 export const MAX_BUFFERED_SEGMENTS = 500;
+export const PERIODIC_FLUSH_THRESHOLD_MS = 5 * 60_000;
+export const HEARTBEAT_THROTTLE_MS = 15_000;
 
 /**
  * Extracts only the folder basename so full local paths are never stored or transmitted.
@@ -130,11 +132,46 @@ export class IdeTelemetryTracker {
       durationSeconds,
     };
 
+    const prev = this.buffer[this.buffer.length - 1];
+    if (
+      prev &&
+      prev.workspaceName === segment.workspaceName &&
+      prev.language === segment.language &&
+      prev.branch === segment.branch
+    ) {
+      const prevEndMs = Date.parse(prev.endedAt);
+      const gapMs = current.startedAtMs - prevEndMs;
+      if (!Number.isNaN(prevEndMs) && gapMs >= 0 && gapMs <= IDLE_CUTOFF_MS) {
+        const mergedEndMs = Math.max(prevEndMs, clampedEnd);
+        const mergedStartMs = Date.parse(prev.startedAt);
+        const mergedDuration = Math.round((mergedEndMs - mergedStartMs) / 1000);
+        if (mergedDuration <= 86_400) {
+          prev.endedAt = new Date(mergedEndMs).toISOString();
+          prev.durationSeconds = mergedDuration;
+          return prev;
+        }
+      }
+    }
+
     this.buffer.push(segment);
     if (this.buffer.length > MAX_BUFFERED_SEGMENTS) {
       this.buffer = this.buffer.slice(-MAX_BUFFERED_SEGMENTS);
     }
     return segment;
+  }
+
+  /**
+   * Flushes the active segment only when it has gone idle or reached the periodic threshold,
+   * preventing 60s sync timers from fragmenting continuous coding sessions.
+   */
+  flushIfIdleOrLong(nowMs: number = Date.now()): IdeTelemetrySegmentInput | null {
+    if (!this.active) return null;
+    const idleGap = nowMs - this.active.lastHeartbeatMs;
+    const elapsed = nowMs - this.active.startedAtMs;
+    if (idleGap >= IDLE_CUTOFF_MS || elapsed >= PERIODIC_FLUSH_THRESHOLD_MS) {
+      return this.flushActive(nowMs);
+    }
+    return null;
   }
 
   drainBatch(maxSize = 50): IdeTelemetrySegmentInput[] {

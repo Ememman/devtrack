@@ -196,6 +196,9 @@ export class BrowserSession {
   @Prop({ type: Types.ObjectId, ref: User.name, required: true, index: true })
   userId!: Types.ObjectId;
 
+  @Prop({ required: false })
+  segmentId?: string;
+
   @Prop({ required: true })
   domain!: string;
 
@@ -212,6 +215,7 @@ export class BrowserSession {
   durationSeconds!: number;
 }
 export const BrowserSessionSchema = SchemaFactory.createForClass(BrowserSession);
+BrowserSessionSchema.index({ userId: 1, segmentId: 1 }, { unique: true, sparse: true });
 BrowserSessionSchema.index({ userId: 1, startedAt: -1 });
 
 export type TrackingScheduleDocument = HydratedDocument<TrackingSchedule>;
