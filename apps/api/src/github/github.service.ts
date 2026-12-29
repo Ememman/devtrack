@@ -340,8 +340,20 @@ export class GitHubService implements OnModuleInit, OnModuleDestroy {
       };
     }
 
+    let leaseLost = false;
     const heartbeat = setInterval(() => {
-      void this.syncLockService.renewLease(lockKey, ownerId, leaseTtlMs).catch(() => {});
+      void this.syncLockService
+        .renewLease(lockKey, ownerId, leaseTtlMs)
+        .then((renewed) => {
+          if (!renewed && !leaseLost) {
+            leaseLost = true;
+            clearInterval(heartbeat);
+            this.logger.warn(
+              `SyncLock lease lost for ${lockKey} (owner=${ownerId}); stopping renewal`,
+            );
+          }
+        })
+        .catch(() => {});
     }, 60_000);
 
     try {

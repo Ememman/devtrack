@@ -20,3 +20,23 @@ jobs:
             echo "Fallback health status: $status"
           fi
           test "$status" -eq 200
+
+      - name: Trigger scheduled GitHub reconciliation (when CRON_SYNC_SECRET is set)
+        if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+        env:
+          CRON_SYNC_SECRET: ${{ secrets.CRON_SYNC_SECRET }}
+        run: |
+          if [ -z "$CRON_SYNC_SECRET" ]; then
+            echo "CRON_SYNC_SECRET not configured; skipping external GitHub reconciliation."
+            exit 0
+          fi
+          minute=$(date -u +%M)
+          if [ "$((10#$minute % 30))" -ne 0 ] && [ "${{ github.event_name }}" = "schedule" ]; then
+            echo "Not on 30-minute reconciliation boundary; skipping."
+            exit 0
+          fi
+          status=$(curl -s -o /dev/null -w "%{http_code}" --max-time 90 -X POST \
+            -H "X-Cron-Secret: $CRON_SYNC_SECRET" \
+            https://devtrack-vqsz.onrender.com/api/v1/github/cron/sync-all)
+          echo "GitHub reconciliation status: $status"
+          test "$status" -eq 200 || test "$status" -eq 201
