@@ -388,7 +388,7 @@ export function NotificationsDropdown() {
                   role="dialog"
                   aria-modal="true"
                   aria-label={t('notifications.title')}
-                  className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-6"
+                  className="fixed inset-0 z-[80] flex items-end justify-center p-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:items-center sm:p-6"
                 >
                   <motion.div
                     initial={{ opacity: 0 }}
@@ -407,7 +407,7 @@ export function NotificationsDropdown() {
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.96, y: 10 }}
                     transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                    className="relative z-10 flex max-h-[85dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl"
+                    className="relative z-10 flex max-h-[88dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl sm:max-h-[85dvh]"
                   >
                     <div
                       aria-hidden="true"
@@ -518,7 +518,7 @@ export function NotificationsDropdown() {
 
                     {!selected ? (
                       <div className="space-y-2 border-b border-border/70 bg-elevated/30 px-4 py-2.5 sm:px-5">
-                        <div className="flex flex-wrap items-center gap-1.5">
+                        <div className="scrollbar-none flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
                           {(
                             [
                               { id: 'all', label: t('notifications.filterAll', { count: items.length }) },
@@ -535,7 +535,7 @@ export function NotificationsDropdown() {
                                 type="button"
                                 onClick={() => setFilter(tab.id)}
                                 className={cn(
-                                  'cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors',
+                                  'shrink-0 cursor-pointer rounded-lg px-2.5 py-1.5 text-[11px] font-medium whitespace-nowrap transition-colors sm:py-1',
                                   active
                                     ? 'bg-primary text-primary-foreground shadow-sm'
                                     : 'text-muted-foreground hover:bg-elevated hover:text-foreground',

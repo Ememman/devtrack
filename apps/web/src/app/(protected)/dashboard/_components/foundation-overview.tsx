@@ -249,7 +249,7 @@ export function FoundationOverview({ demoMode = false }: { demoMode?: boolean })
   return (
     <div className="space-y-6">
       {/* Obsidian Ember Hero Banner */}
-      <div className="relative overflow-hidden rounded-2xl border border-primary/25 bg-gradient-to-br from-card via-card to-primary/[0.08] p-5 shadow-lg sm:p-6">
+      <div className="relative overflow-hidden rounded-2xl border border-primary/25 bg-gradient-to-br from-card via-card to-primary/[0.08] p-4 shadow-lg sm:p-6">
         <div
           aria-hidden="true"
           className="devtrack-dot-matrix pointer-events-none absolute inset-0 opacity-35 [mask-image:radial-gradient(ellipse_at_right,black_20%,transparent_78%)]"
@@ -264,7 +264,7 @@ export function FoundationOverview({ demoMode = false }: { demoMode?: boolean })
             <p className="font-mono text-xs font-medium text-primary">
               {t(getGreetingKey())}, {user?.name ?? t('dashboardPage.defaultUser')}
             </p>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-3xl">
               {todayDisplay}
             </h1>
             <div className="flex flex-wrap items-center gap-2 pt-1 font-mono text-[11px] text-muted-foreground">
@@ -298,9 +298,9 @@ export function FoundationOverview({ demoMode = false }: { demoMode?: boolean })
             </div>
           </TextReveal>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
             {/* Sliding Period Selector */}
-            <div className="flex rounded-full border border-border bg-background/80 p-1">
+            <div className="grid w-full grid-cols-3 rounded-full border border-border bg-background/80 p-1 sm:flex sm:w-auto">
               {(['daily', 'weekly', 'monthly'] as const).map((p) => {
                 const active = period === p;
                 return (
@@ -309,7 +309,7 @@ export function FoundationOverview({ demoMode = false }: { demoMode?: boolean })
                     type="button"
                     onClick={() => setPeriod(p)}
                     className={cn(
-                      'relative cursor-pointer rounded-full px-3.5 py-1 text-xs font-semibold transition-colors',
+                      'relative cursor-pointer rounded-full px-3 py-1.5 text-center text-xs font-semibold transition-colors sm:px-3.5 sm:py-1',
                       active
                         ? 'text-primary-foreground'
                         : 'text-muted-foreground hover:text-foreground',
@@ -334,34 +334,36 @@ export function FoundationOverview({ demoMode = false }: { demoMode?: boolean })
               })}
             </div>
 
-            <Button asChild size="sm" className="rounded-xl shadow-sm shadow-primary/25">
-              <Link href="/focus-sessions">
-                <Timer className="h-3.5 w-3.5" />
-                {t('nav.sidebar.focus')}
-              </Link>
-            </Button>
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+              <Button asChild size="sm" className="w-full rounded-xl shadow-sm shadow-primary/25 sm:w-auto">
+                <Link href="/focus-sessions">
+                  <Timer className="h-3.5 w-3.5" />
+                  {t('nav.sidebar.focus')}
+                </Link>
+              </Button>
 
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={requestSync}
-              aria-disabled={isSyncing}
-              title={isSyncing ? t('dashboardPage.syncInProgress') : t('dashboardPage.syncGithub')}
-              className={cn(
-                'rounded-xl bg-background/70',
-                isSyncing && 'cursor-not-allowed opacity-60',
-              )}
-            >
-              <IconSwap iconKey={isSyncing ? 'syncing' : 'idle'}>
-                <ArrowsRotateRight
-                  className={cn('h-3.5 w-3.5 text-primary', isSyncing && 'animate-spin')}
-                />
-              </IconSwap>
-              <TextStateSwap stateKey={isSyncing ? 'syncing' : 'idle'}>
-                {isSyncing ? t('common.syncing') : t('dashboardPage.syncGithub')}
-              </TextStateSwap>
-            </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={requestSync}
+                aria-disabled={isSyncing}
+                title={isSyncing ? t('dashboardPage.syncInProgress') : t('dashboardPage.syncGithub')}
+                className={cn(
+                  'w-full rounded-xl bg-background/70 sm:w-auto',
+                  isSyncing && 'cursor-not-allowed opacity-60',
+                )}
+              >
+                <IconSwap iconKey={isSyncing ? 'syncing' : 'idle'}>
+                  <ArrowsRotateRight
+                    className={cn('h-3.5 w-3.5 text-primary', isSyncing && 'animate-spin')}
+                  />
+                </IconSwap>
+                <TextStateSwap stateKey={isSyncing ? 'syncing' : 'idle'}>
+                  {isSyncing ? t('common.syncing') : t('dashboardPage.syncGithub')}
+                </TextStateSwap>
+              </Button>
+            </div>
           </div>
         </div>
       </div>
@@ -538,38 +540,42 @@ export function FoundationOverview({ demoMode = false }: { demoMode?: boolean })
               </Link>
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="grid grid-cols-13 gap-1 sm:gap-1.5">
-                {hourlyBuckets.map((b, idx) => {
-                  const isNow = b.hour === currentHour;
-                  return (
-                    <HoverTooltip
-                      key={b.hour}
-                      label={t(
-                        isNow ? 'dashboardPage.timeline.tooltipNow' : 'dashboardPage.timeline.tooltip',
-                        { hour: formatHourLabel(b.hour), label: b.label },
-                      )}
-                      className="w-full"
-                    >
-                      <motion.div
-                        initial={{ scaleY: 0.35, opacity: 0 }}
-                        animate={{ scaleY: 1, opacity: b.active ? 0.96 : 0.6 }}
-                        transition={{ duration: 0.35, delay: idx * 0.025 }}
-                        style={{ backgroundColor: b.color, transformOrigin: 'bottom' }}
-                        className={cn(
-                          'h-14 w-full rounded-lg border border-border/50 transition-transform hover:scale-[1.06]',
-                          isNow && 'ring-2 ring-primary ring-offset-1 ring-offset-card',
-                        )}
-                      />
-                    </HoverTooltip>
-                  );
-                })}
-              </div>
-              <div className="grid grid-cols-13 text-center font-mono text-[9px] text-muted-foreground sm:text-[10px]">
-                {hourlyBuckets.map((b) => (
-                  <span key={b.hour} className={b.hour === currentHour ? 'font-bold text-primary' : undefined}>
-                    {b.hour % 2 === 0 ? formatHourLabel(b.hour) : ''}
-                  </span>
-                ))}
+              <div className="scrollbar-none -mx-1 overflow-x-auto px-1">
+                <div className="min-w-[420px] space-y-2 sm:min-w-0">
+                  <div className="grid grid-cols-13 gap-1 sm:gap-1.5">
+                    {hourlyBuckets.map((b, idx) => {
+                      const isNow = b.hour === currentHour;
+                      return (
+                        <HoverTooltip
+                          key={b.hour}
+                          label={t(
+                            isNow ? 'dashboardPage.timeline.tooltipNow' : 'dashboardPage.timeline.tooltip',
+                            { hour: formatHourLabel(b.hour), label: b.label },
+                          )}
+                          className="w-full"
+                        >
+                          <motion.div
+                            initial={{ scaleY: 0.35, opacity: 0 }}
+                            animate={{ scaleY: 1, opacity: b.active ? 0.96 : 0.6 }}
+                            transition={{ duration: 0.35, delay: idx * 0.025 }}
+                            style={{ backgroundColor: b.color, transformOrigin: 'bottom' }}
+                            className={cn(
+                              'h-14 w-full rounded-lg border border-border/50 transition-transform hover:scale-[1.06]',
+                              isNow && 'ring-2 ring-primary ring-offset-1 ring-offset-card',
+                            )}
+                          />
+                        </HoverTooltip>
+                      );
+                    })}
+                  </div>
+                  <div className="grid grid-cols-13 text-center font-mono text-[9px] text-muted-foreground sm:text-[10px]">
+                    {hourlyBuckets.map((b) => (
+                      <span key={b.hour} className={b.hour === currentHour ? 'font-bold text-primary' : undefined}>
+                        {b.hour % 2 === 0 ? formatHourLabel(b.hour) : ''}
+                      </span>
+                    ))}
+                  </div>
+                </div>
               </div>
               <div className="flex flex-wrap items-center gap-3 border-t border-primary/25 pt-2.5 text-[11px] text-muted-foreground">
                 {categoryRows.map((c) => (

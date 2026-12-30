@@ -92,7 +92,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   return (
     <AnimatePresence>
       {open ? (
-        <div className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[14vh]">
+        <div className="fixed inset-0 z-50 flex items-start justify-center px-3 pt-4 sm:px-4 sm:pt-[14vh]">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -137,7 +137,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
               id="command-palette-listbox"
               role="listbox"
               aria-label={t('chrome.commandPalette.listAria')}
-              className="max-h-72 overflow-y-auto p-2"
+              className="max-h-[min(58dvh,22rem)] overflow-y-auto p-2"
             >
               {filtered.length === 0 ? (
                 <p className="py-8 text-center text-xs text-muted-foreground">

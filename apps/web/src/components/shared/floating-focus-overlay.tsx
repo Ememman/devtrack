@@ -44,7 +44,7 @@ export function FloatingFocusOverlay() {
           exit={{ opacity: 0, y: 20, scale: 0.94 }}
           transition={{ type: 'spring', stiffness: 400, damping: 30 }}
           aria-label={t('focusOverlay.regionAria')}
-          className="fixed right-3 bottom-3 z-[70] w-[calc(100vw-1.5rem)] max-w-xs overflow-hidden rounded-2xl border border-primary/40 bg-card/95 shadow-2xl backdrop-blur-md sm:right-5 sm:bottom-5"
+          className="fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-[70] mx-auto max-w-xs overflow-hidden rounded-2xl border border-primary/40 bg-card/95 shadow-2xl backdrop-blur-md sm:inset-x-auto sm:right-5 sm:bottom-5 sm:mx-0 sm:w-full"
         >
           <div className="h-1 w-full bg-elevated">
             <div

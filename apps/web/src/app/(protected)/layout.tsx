@@ -104,7 +104,7 @@ export default function ProtectedLayout({ children }: { children: ReactNode }) {
             <SystemStatusBanner />
             <main
               id="main-content"
-              className="relative flex-1 overflow-y-auto overflow-x-hidden p-4 pb-20 sm:p-6 md:pb-6"
+              className="relative flex-1 overflow-y-auto overflow-x-hidden overscroll-y-contain px-3 py-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:p-6 md:pb-6"
             >
               <div
                 aria-hidden="true"
@@ -126,7 +126,10 @@ export default function ProtectedLayout({ children }: { children: ReactNode }) {
             onClose={() => setCommandOpen(false)}
           />
           <KeyboardShortcutsModal />
-          <GooeyPlusReveal actions={quickActions} />
+          <GooeyPlusReveal
+            actions={quickActions}
+            className="right-3.5 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:right-5 md:bottom-6"
+          />
           <MobileBottomNav />
           <FloatingFocusOverlay />
         </div>

@@ -21,9 +21,9 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile navigation"
-      className="fixed inset-x-3 bottom-3 z-40 md:hidden"
+      className="fixed inset-x-2.5 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 md:hidden"
     >
-      <div className="dt-nav-dock mx-auto flex max-w-md items-center justify-around gap-1 rounded-2xl p-1.5 backdrop-blur-xl">
+      <div className="dt-nav-dock mx-auto flex max-w-md items-center justify-around gap-0.5 rounded-2xl p-1.5 backdrop-blur-xl">
         {NAV_ITEMS.map(({ href, labelKey, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(`${href}/`);
           return (
@@ -32,14 +32,14 @@ export function MobileBottomNav() {
               href={href}
               aria-current={active ? 'page' : undefined}
               className={cn(
-                'dt-nav-item relative flex min-h-[46px] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-[10px] font-semibold transition-all',
+                'dt-nav-item relative flex min-h-[48px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1.5 text-[10px] font-semibold transition-all',
                 active
                   ? 'dt-nav-pill-active text-[#A63206] dark:text-[#FF8D5A]'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
-              <Icon className="h-4 w-4" />
-              <span>{t(labelKey)}</span>
+              <Icon className="h-4 w-4 shrink-0" />
+              <span className="max-w-full truncate leading-tight">{t(labelKey)}</span>
             </Link>
           );
         })}
