@@ -269,7 +269,7 @@ export function LandingShell({
                     })}
 
                     <div className="my-2 flex items-center justify-between gap-2 border-y border-border/70 py-2.5 sm:hidden">
-                      <LanguageSwitcher />
+                      <LanguageSwitcher align="left" />
                       <ThemeToggle />
                     </div>
 
@@ -302,10 +302,10 @@ export function LandingShell({
       <main>{children}</main>
 
       {/* Shared 4-Column Structured Footer + Developer Attribution */}
-      <footer className="border-t border-border/70 bg-card/40 px-4 pt-12 pb-24 sm:px-6 sm:py-16">
+      <footer className="border-t border-border/70 bg-card/40 px-4 pt-12 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-16">
         <div className="mx-auto max-w-6xl">
-          <div className="grid grid-cols-2 gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-10">
-            <div className="col-span-2 space-y-4 lg:col-span-1">
+          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-10">
+            <div className="space-y-4 sm:col-span-2 lg:col-span-1">
               <Link href="/" className="inline-flex items-center gap-2.5">
                 <div className="h-9 w-9 shrink-0">
                   <DevTrackLogo variant="badge" />
@@ -455,7 +455,7 @@ export function LandingShell({
 
       {showBackToTopFab ? (
         <GooeyPlusReveal
-          className="right-4 bottom-5 md:right-5 md:bottom-6"
+          className="right-4 bottom-[max(1.25rem,env(safe-area-inset-bottom))] md:right-5 md:bottom-6"
           actions={fabActions ?? defaultFabActions}
         />
       ) : null}

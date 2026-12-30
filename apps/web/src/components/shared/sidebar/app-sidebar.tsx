@@ -412,14 +412,14 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
         initial={false}
         animate={{ width: collapsed ? 74 : 264 }}
         transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-        className="relative z-30 hidden h-screen shrink-0 border-r border-border lg:block"
+        className="relative z-30 hidden h-dvh shrink-0 border-r border-border lg:block"
       >
         {renderSidebarBody(false)}
       </motion.aside>
 
       <AnimatePresence>
         {mobileOpen ? (
-          <div className="fixed inset-0 z-40 flex lg:hidden">
+          <div className="fixed inset-0 z-60 flex lg:hidden">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -434,7 +434,7 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
               animate={{ x: 0 }}
               exit={{ x: -280 }}
               transition={{ type: 'spring', stiffness: 340, damping: 32 }}
-              className="relative z-50 h-full w-68 max-w-[85vw] border-r border-border shadow-2xl"
+              className="relative z-10 h-dvh w-72 max-w-[85vw] border-r border-border pb-[env(safe-area-inset-bottom)] shadow-2xl"
             >
               {renderSidebarBody(true)}
             </motion.aside>

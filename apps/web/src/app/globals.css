@@ -231,6 +231,37 @@ body {
 }
 
 /* ============================================================================
+ * MOBILE ERGONOMICS & SAFE-AREA UTILITIES
+ * ========================================================================== */
+
+button,
+a,
+[role="button"],
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* Prevent iOS Safari auto-zoom when focusing form fields on touch devices */
+@media (pointer: coarse) and (max-width: 640px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* ============================================================================
  * OBSIDIAN EMBER ENHANCED BUTTON HOVER SYSTEM
  * Pointer-reactive radial spotlight + specular sheen sweep + tactile micro-lift
  * ========================================================================== */

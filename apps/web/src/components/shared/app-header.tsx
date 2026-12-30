@@ -32,14 +32,14 @@ export function AppHeader({
   });
 
   return (
-    <header className="z-20 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border/80 bg-card/85 px-3 backdrop-blur-xl sm:gap-3 sm:px-6">
-      <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
+    <header className="z-20 flex h-14 shrink-0 items-center justify-between gap-1.5 border-b border-border/80 bg-card/85 px-2.5 backdrop-blur-xl sm:h-16 sm:gap-3 sm:px-6">
+      <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
         {onOpenMobileMenu ? (
           <Button
             type="button"
             variant="ghost"
             size="icon"
-            className="shrink-0 lg:hidden"
+            className="h-9 w-9 shrink-0 lg:hidden"
             onClick={onOpenMobileMenu}
             aria-label={t('header.openNavigation')}
           >
@@ -54,7 +54,7 @@ export function AppHeader({
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+      <div className="flex shrink-0 items-center gap-1 sm:gap-2">
         {onOpenCommandPalette ? (
           <>
             <button
