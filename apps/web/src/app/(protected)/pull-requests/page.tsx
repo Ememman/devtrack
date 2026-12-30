@@ -13,11 +13,13 @@ import { PaginationBar } from '@/components/shared/pagination-bar';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { LOCALE_METADATA } from '@/i18n/config';
 import { useI18n } from '@/providers/i18n-provider';
 import { devtrackService } from '@/services/devtrack.service';
 
 export default function PullRequestsPage() {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
+  const bcp47 = LOCALE_METADATA[locale].bcp47;
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
@@ -60,7 +62,7 @@ export default function PullRequestsPage() {
           <Card>
             <CardContent className="p-4">
               <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-                Median PR Cycle (90d)
+                {t('codePages.pullRequests.metrics.medianCycle')}
               </p>
               <p className="mt-1 font-mono text-2xl font-bold text-foreground">
                 {metrics.medianPrCycleTimeHours !== null
@@ -68,41 +70,51 @@ export default function PullRequestsPage() {
                   : '—'}
               </p>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                Avg {metrics.avgPrCycleTimeHours !== null ? `${metrics.avgPrCycleTimeHours}h` : '—'} · {metrics.mergedPrCount} merged
+                {t('codePages.pullRequests.metrics.avgAndMerged', {
+                  avg: metrics.avgPrCycleTimeHours !== null ? `${metrics.avgPrCycleTimeHours}h` : '—',
+                  count: metrics.mergedPrCount,
+                })}
               </p>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="p-4">
               <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-                Merge Rate
+                {t('codePages.pullRequests.metrics.mergeRate')}
               </p>
               <p className="mt-1 font-mono text-2xl font-bold text-primary">
                 {metrics.mergeRatePercent !== null ? `${metrics.mergeRatePercent}%` : '—'}
               </p>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                {metrics.closedUnmergedPrCount} closed unmerged
+                {t('codePages.pullRequests.metrics.closedUnmerged', {
+                  count: metrics.closedUnmergedPrCount,
+                })}
               </p>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="p-4">
               <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-                Open WIP Age
+                {t('codePages.pullRequests.metrics.openWipAge')}
               </p>
               <p className="mt-1 font-mono text-2xl font-bold text-foreground">
                 {metrics.avgOpenWipAgeHours !== null ? `${metrics.avgOpenWipAgeHours}h` : '—'}
               </p>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                {metrics.openPrCount} open · oldest{' '}
-                {metrics.oldestOpenWipAgeHours !== null ? `${metrics.oldestOpenWipAgeHours}h` : '—'}
+                {t('codePages.pullRequests.metrics.openAndOldest', {
+                  count: metrics.openPrCount,
+                  oldest:
+                    metrics.oldestOpenWipAgeHours !== null
+                      ? `${metrics.oldestOpenWipAgeHours}h`
+                      : '—',
+                })}
               </p>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="p-4">
               <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-                Commit Size Mix
+                {t('codePages.pullRequests.metrics.commitSizeMix')}
               </p>
               <div className="mt-1.5 flex flex-wrap gap-1 font-mono text-[11px]">
                 <Badge variant="outline">XS {metrics.commitSizeDistribution.xs}</Badge>
@@ -112,13 +124,15 @@ export default function PullRequestsPage() {
                 <Badge variant="outline">XL {metrics.commitSizeDistribution.xl}</Badge>
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
-                {metrics.commitSizeDistribution.xs +
-                  metrics.commitSizeDistribution.s +
-                  metrics.commitSizeDistribution.m +
-                  metrics.commitSizeDistribution.l +
-                  metrics.commitSizeDistribution.xl +
-                  metrics.commitSizeDistribution.unknown}{' '}
-                commits (90d)
+                {t('codePages.pullRequests.metrics.commits90d', {
+                  count:
+                    metrics.commitSizeDistribution.xs +
+                    metrics.commitSizeDistribution.s +
+                    metrics.commitSizeDistribution.m +
+                    metrics.commitSizeDistribution.l +
+                    metrics.commitSizeDistribution.xl +
+                    metrics.commitSizeDistribution.unknown,
+                })}
               </p>
             </CardContent>
           </Card>
@@ -129,7 +143,7 @@ export default function PullRequestsPage() {
         <div className="relative min-w-56 flex-1 sm:max-w-xs">
           <Magnifier className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Search pull requests or repo..."
+            placeholder={t('codePages.pullRequests.searchPlaceholder')}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -139,7 +153,7 @@ export default function PullRequestsPage() {
           />
         </div>
         <div className="flex gap-1.5">
-          {['', 'open', 'merged', 'closed'].map((s) => (
+          {(['', 'open', 'merged', 'closed'] as const).map((s) => (
             <button
               key={s || 'all'}
               type="button"
@@ -147,13 +161,13 @@ export default function PullRequestsPage() {
                 setStatus(s);
                 setPage(1);
               }}
-              className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium capitalize transition-colors ${
+              className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                 status === s
                   ? 'border-primary bg-primary/14 text-primary'
                   : 'border-border bg-elevated/50 text-muted-foreground hover:text-foreground'
               }`}
             >
-              {s || 'All'}
+              {t(`codePages.status.${s || 'all'}`)}
             </button>
           ))}
         </div>
@@ -164,7 +178,7 @@ export default function PullRequestsPage() {
       ) : !data?.items.length ? (
         <Card className="border-dashed">
           <CardContent className="p-8 text-center text-sm text-muted-foreground">
-            No pull requests found for this filter.
+            {t('codePages.pullRequests.empty')}
           </CardContent>
         </Card>
       ) : (
@@ -188,12 +202,16 @@ export default function PullRequestsPage() {
                               : 'neutral'
                         }
                       >
-                        {pr.status}
+                        {pr.status === 'open' || pr.status === 'merged' || pr.status === 'closed'
+                          ? t(`codePages.status.${pr.status}`)
+                          : pr.status}
                       </Badge>
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      {pr.repositoryName} · Opened{' '}
-                      {new Date(pr.openedAt).toLocaleDateString()}
+                      {t('codePages.pullRequests.openedMeta', {
+                        repo: pr.repositoryName,
+                        date: new Date(pr.openedAt).toLocaleDateString(bcp47),
+                      })}
                     </p>
                   </div>
                   <a
@@ -202,7 +220,7 @@ export default function PullRequestsPage() {
                     rel="noreferrer"
                     className="inline-flex shrink-0 items-center gap-1 text-xs text-primary hover:underline"
                   >
-                    GitHub <ArrowUpRightFromSquare className="h-3.5 w-3.5" />
+                    {t('codePages.common.github')} <ArrowUpRightFromSquare className="h-3.5 w-3.5" />
                   </a>
                 </CardContent>
               </Card>

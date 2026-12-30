@@ -4,6 +4,7 @@ import { AlertTriangle, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { useI18n } from '@/providers/i18n-provider';
 
 export default function ProtectedRouteError({
   error,
@@ -12,6 +13,8 @@ export default function ProtectedRouteError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const { t } = useI18n();
+
   return (
     <div
       role="alert"
@@ -24,19 +27,19 @@ export default function ProtectedRouteError({
           </div>
           <div className="space-y-1">
             <h1 className="text-base font-semibold text-foreground">
-              Something went wrong on this page
+              {t('errors.protected.title')}
             </h1>
             <p className="text-xs text-muted-foreground">
-              {error.message || 'An unexpected error interrupted rendering.'}
+              {error.message || t('errors.protected.fallbackMessage')}
             </p>
           </div>
           <div className="flex items-center justify-center gap-2 pt-1">
             <Button type="button" size="sm" onClick={() => reset()}>
               <RefreshCw className="h-3.5 w-3.5" />
-              Try again
+              {t('errors.protected.tryAgain')}
             </Button>
             <Button type="button" size="sm" variant="outline" asChild>
-              <Link href="/dashboard">Back to Dashboard</Link>
+              <Link href="/dashboard">{t('errors.protected.backToDashboard')}</Link>
             </Button>
           </div>
         </CardContent>

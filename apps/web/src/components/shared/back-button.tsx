@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/providers/i18n-provider';
 
 export interface BackLinkConfig {
   href: string;
@@ -24,11 +25,13 @@ interface BackButtonProps {
  */
 export function BackButton({
   href = '/settings#privacy',
-  label = 'Go back',
+  label,
   useHistory = false,
   className,
 }: BackButtonProps) {
   const router = useRouter();
+  const { t } = useI18n();
+  const resolvedLabel = label ?? t('chrome.backButtonDefault');
 
   const baseClass = cn(
     'dt-btn dt-btn-outline group inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border bg-card/85 text-muted-foreground hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
@@ -51,8 +54,8 @@ export function BackButton({
       <button
         type="button"
         onClick={handleBack}
-        aria-label={label}
-        title={label}
+        aria-label={resolvedLabel}
+        title={resolvedLabel}
         className={cn(baseClass, 'cursor-pointer')}
       >
         <ArrowLeft className="h-4 w-4 transition-transform duration-150 group-hover:-translate-x-0.5" />
@@ -61,7 +64,7 @@ export function BackButton({
   }
 
   return (
-    <Link href={href} aria-label={label} title={label} className={baseClass}>
+    <Link href={href} aria-label={resolvedLabel} title={resolvedLabel} className={baseClass}>
       <ArrowLeft className="h-4 w-4 transition-transform duration-150 group-hover:-translate-x-0.5" />
     </Link>
   );

@@ -48,11 +48,11 @@ export default function TechnologiesPage() {
 
       <Card className="border-border/80 bg-card/80">
         <CardHeader className="pb-3">
-          <CardTitle className="text-sm">Add Technology / Framework</CardTitle>
+          <CardTitle className="text-sm">{t('codePages.technologies.addTitle')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-wrap items-center gap-3">
           <Input
-            placeholder="e.g., Next.js, NestJS, MongoDB, Docker"
+            placeholder={t('codePages.technologies.namePlaceholder')}
             value={name}
             onChange={(e) => setName(e.target.value)}
             className="max-w-xs"
@@ -61,23 +61,23 @@ export default function TechnologiesPage() {
             value={category}
             onChange={setCategory}
             options={[
-              { value: 'language', label: 'Language' },
-              { value: 'framework', label: 'Framework' },
-              { value: 'library', label: 'Library' },
-              { value: 'database', label: 'Database' },
-              { value: 'tool', label: 'Tool' },
-              { value: 'cloud', label: 'Cloud' },
-              { value: 'platform', label: 'Platform' },
+              { value: 'language', label: t('codePages.technologies.categories.language') },
+              { value: 'framework', label: t('codePages.technologies.categories.framework') },
+              { value: 'library', label: t('codePages.technologies.categories.library') },
+              { value: 'database', label: t('codePages.technologies.categories.database') },
+              { value: 'tool', label: t('codePages.technologies.categories.tool') },
+              { value: 'cloud', label: t('codePages.technologies.categories.cloud') },
+              { value: 'platform', label: t('codePages.technologies.categories.platform') },
             ]}
             className="w-40"
-            ariaLabel="Technology category"
+            ariaLabel={t('codePages.technologies.categoryAria')}
           />
           <Button
             type="button"
             disabled={!name.trim() || addMutation.isPending}
             onClick={() => addMutation.mutate()}
           >
-            <Plus className="h-4 w-4" /> Add
+            <Plus className="h-4 w-4" /> {t('codePages.technologies.addButton')}
           </Button>
         </CardContent>
       </Card>
@@ -94,13 +94,22 @@ export default function TechnologiesPage() {
                 {tech.name}
               </CardTitle>
               <Badge variant={tech.source === 'github' ? 'development' : 'wrapped'}>
-                {tech.source}
+                {tech.source === 'github' || tech.source === 'manual'
+                  ? t(`codePages.technologies.sources.${tech.source}`)
+                  : tech.source}
               </Badge>
             </CardHeader>
             <CardContent className="text-xs text-muted-foreground">
-              <CardDescription className="capitalize">{tech.category}</CardDescription>
+              <CardDescription>
+                {['language', 'framework', 'library', 'database', 'tool', 'cloud', 'platform'].includes(
+                  tech.category,
+                )
+                  ? t(`codePages.technologies.categories.${tech.category}`)
+                  : tech.category}
+              </CardDescription>
               <p className="mt-2">
-                Tracked occurrences: <strong className="text-foreground">{tech.usageCount}</strong>
+                {t('codePages.technologies.trackedOccurrences')}{' '}
+                <strong className="text-foreground">{tech.usageCount}</strong>
               </p>
             </CardContent>
           </Card>

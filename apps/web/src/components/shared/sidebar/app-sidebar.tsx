@@ -162,7 +162,7 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
               variant="ghost"
               size="icon"
               onClick={onCloseMobile}
-              aria-label="Close navigation"
+              aria-label={t('chrome.sidebar.closeNavigation')}
             >
               <Xmark className="h-4 w-4" />
             </Button>
@@ -338,14 +338,14 @@ export function AppSidebar({ mobileOpen = false, onCloseMobile }: AppSidebarProp
             <div className="flex flex-col items-center gap-2">
               <Link
                 href="/focus-sessions"
-                title="Start Focus Session"
+                title={t('chrome.sidebar.startFocusSession')}
                 className="dt-btn dt-btn-primary flex h-9 w-9 items-center justify-center rounded-xl"
               >
                 <Stopwatch className="h-4 w-4" />
               </Link>
               <button
                 type="button"
-                title={isSyncing ? 'Syncing in progress' : 'Sync GitHub Now'}
+                title={isSyncing ? t('chrome.sidebar.syncingInProgress') : t('chrome.sidebar.syncGithubNow')}
                 onClick={requestSync}
                 aria-disabled={isSyncing}
                 className={cn(

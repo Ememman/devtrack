@@ -62,9 +62,12 @@ export default function DevToolboxPage() {
     if (!val) return;
     try {
       await navigator.clipboard.writeText(val);
-      toast.success('Copied', `${label} copied to clipboard.`);
+      toast.success(
+        t('common.copied'),
+        t('toolsPages.toolbox.copiedToClipboard', { label }),
+      );
     } catch {
-      toast.error('Copy failed');
+      toast.error(t('toolsPages.toolbox.copyFailed'));
     }
   };
 
@@ -82,7 +85,7 @@ export default function DevToolboxPage() {
       setJsonInput(JSON.stringify(normalized, null, spaces));
       setJsonError(null);
     } catch (e) {
-      setJsonError(e instanceof Error ? e.message : 'Invalid JSON');
+      setJsonError(e instanceof Error ? e.message : t('toolsPages.toolbox.invalidJson'));
     }
   };
 
@@ -90,7 +93,7 @@ export default function DevToolboxPage() {
     const raw = jwtInput.trim();
     if (!raw) return null;
     const parts = raw.split('.');
-    if (parts.length < 2) return { error: 'Expected at least 2 dot-separated JWT segments.' };
+    if (parts.length < 2) return { error: t('toolsPages.toolbox.jwtMinSegmentsError') };
     try {
       const header = JSON.parse(decodeBase64Url(parts[0]));
       const payload = JSON.parse(decodeBase64Url(parts[1])) as Record<string, unknown>;
@@ -98,9 +101,9 @@ export default function DevToolboxPage() {
       const expired = exp ? exp * 1000 < Date.now() : null;
       return { header, payload, exp, expired };
     } catch {
-      return { error: 'Could not decode JWT header/payload.' };
+      return { error: t('toolsPages.toolbox.jwtDecodeError') };
     }
-  }, [jwtInput]);
+  }, [jwtInput, t]);
 
   const parsedTimestamp = useMemo(() => {
     const trimmed = tsInput.trim();
@@ -169,11 +172,11 @@ export default function DevToolboxPage() {
       <div className="flex flex-wrap gap-1.5 rounded-xl border border-border bg-card/70 p-2">
         {(
           [
-            { id: 'json', label: 'JSON Formatter', icon: Braces },
-            { id: 'jwt', label: 'JWT Decoder', icon: ShieldCheck },
-            { id: 'encoding', label: 'Base64 / URL', icon: Lock },
-            { id: 'timestamp', label: 'Timestamp', icon: Clock },
-            { id: 'crypto', label: 'UUID & SHA-256', icon: KeyRound },
+            { id: 'json', labelKey: 'toolsPages.toolbox.tabJson', icon: Braces },
+            { id: 'jwt', labelKey: 'toolsPages.toolbox.tabJwt', icon: ShieldCheck },
+            { id: 'encoding', labelKey: 'toolsPages.toolbox.tabEncoding', icon: Lock },
+            { id: 'timestamp', labelKey: 'toolsPages.toolbox.tabTimestamp', icon: Clock },
+            { id: 'crypto', labelKey: 'toolsPages.toolbox.tabCrypto', icon: KeyRound },
           ] as const
         ).map((item) => {
           const Icon = item.icon;
@@ -191,7 +194,7 @@ export default function DevToolboxPage() {
               )}
             >
               <Icon className="h-3.5 w-3.5" />
-              {item.label}
+              {t(item.labelKey)}
             </button>
           );
         })}
@@ -200,16 +203,16 @@ export default function DevToolboxPage() {
       {tab === 'json' ? (
         <Card>
           <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 pb-3">
-            <CardTitle className="text-sm">JSON Formatter &amp; Validator</CardTitle>
+            <CardTitle className="text-sm">{t('toolsPages.toolbox.jsonTitle')}</CardTitle>
             <div className="flex flex-wrap gap-1.5">
               <Button type="button" size="sm" onClick={() => formatJson(2)}>
-                Format (2 spaces)
+                {t('toolsPages.toolbox.format2Spaces')}
               </Button>
               <Button type="button" size="sm" variant="outline" onClick={() => formatJson(2, true)}>
-                Sort Keys
+                {t('toolsPages.toolbox.sortKeys')}
               </Button>
               <Button type="button" size="sm" variant="outline" onClick={() => formatJson(0)}>
-                Minify
+                {t('toolsPages.toolbox.minify')}
               </Button>
               <Button
                 type="button"
@@ -217,7 +220,7 @@ export default function DevToolboxPage() {
                 variant="outline"
                 onClick={() => void copyText(jsonInput, 'JSON')}
               >
-                <Copy className="h-3.5 w-3.5" /> Copy
+                <Copy className="h-3.5 w-3.5" /> {t('common.copy')}
               </Button>
             </div>
           </CardHeader>
@@ -240,14 +243,14 @@ export default function DevToolboxPage() {
       {tab === 'jwt' ? (
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm">Local JWT Inspector</CardTitle>
+            <CardTitle className="text-sm">{t('toolsPages.toolbox.jwtTitle')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <textarea
               rows={3}
               value={jwtInput}
               onChange={(e) => setJwtInput(e.target.value)}
-              placeholder="Paste a JWT (eyJhbGci...) — decoded strictly inside your browser."
+              placeholder={t('toolsPages.toolbox.jwtPlaceholder')}
               className="w-full rounded-xl border border-border bg-background p-3 font-mono text-xs text-foreground focus:border-primary focus:outline-none"
             />
             {decodedJwt ? (
@@ -256,17 +259,23 @@ export default function DevToolboxPage() {
               ) : (
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <div className="space-y-1.5">
-                    <p className="text-xs font-semibold text-foreground">Header</p>
+                    <p className="text-xs font-semibold text-foreground">
+                      {t('toolsPages.toolbox.jwtHeader')}
+                    </p>
                     <pre className="overflow-auto rounded-xl border border-border bg-background p-3 font-mono text-xs text-foreground">
                       {JSON.stringify(decodedJwt.header, null, 2)}
                     </pre>
                   </div>
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <p className="text-xs font-semibold text-foreground">Payload</p>
+                      <p className="text-xs font-semibold text-foreground">
+                        {t('toolsPages.toolbox.jwtPayload')}
+                      </p>
                       {decodedJwt.expired !== null ? (
                         <Badge variant={decodedJwt.expired ? 'distracting' : 'productive'}>
-                          {decodedJwt.expired ? 'Expired' : 'Active'}
+                          {decodedJwt.expired
+                            ? t('toolsPages.toolbox.jwtExpired')
+                            : t('common.active')}
                         </Badge>
                       ) : null}
                     </div>
@@ -284,7 +293,7 @@ export default function DevToolboxPage() {
       {tab === 'encoding' ? (
         <Card>
           <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 pb-3">
-            <CardTitle className="text-sm">Base64 &amp; URL Codec</CardTitle>
+            <CardTitle className="text-sm">{t('toolsPages.toolbox.encodingTitle')}</CardTitle>
             <div className="flex flex-wrap gap-1.5">
               <Button
                 type="button"
@@ -294,11 +303,11 @@ export default function DevToolboxPage() {
                     const bytes = new TextEncoder().encode(encInput);
                     setEncOutput(btoa(String.fromCharCode(...bytes)));
                   } catch {
-                    toast.error('Encode failed');
+                    toast.error(t('toolsPages.toolbox.encodeFailed'));
                   }
                 }}
               >
-                Base64 Encode
+                {t('toolsPages.toolbox.base64Encode')}
               </Button>
               <Button
                 type="button"
@@ -309,11 +318,11 @@ export default function DevToolboxPage() {
                     const bytes = Uint8Array.from(atob(encInput.trim()), (c) => c.charCodeAt(0));
                     setEncOutput(new TextDecoder().decode(bytes));
                   } catch {
-                    toast.error('Invalid Base64 string');
+                    toast.error(t('toolsPages.toolbox.invalidBase64'));
                   }
                 }}
               >
-                Base64 Decode
+                {t('toolsPages.toolbox.base64Decode')}
               </Button>
               <Button
                 type="button"
@@ -321,7 +330,7 @@ export default function DevToolboxPage() {
                 variant="outline"
                 onClick={() => setEncOutput(encodeURIComponent(encInput))}
               >
-                URL Encode
+                {t('toolsPages.toolbox.urlEncode')}
               </Button>
               <Button
                 type="button"
@@ -331,11 +340,11 @@ export default function DevToolboxPage() {
                   try {
                     setEncOutput(decodeURIComponent(encInput));
                   } catch {
-                    toast.error('Invalid URL-encoded string');
+                    toast.error(t('toolsPages.toolbox.invalidUrlEncoded'));
                   }
                 }}
               >
-                URL Decode
+                {t('toolsPages.toolbox.urlDecode')}
               </Button>
             </div>
           </CardHeader>
@@ -344,7 +353,7 @@ export default function DevToolboxPage() {
               rows={6}
               value={encInput}
               onChange={(e) => setEncInput(e.target.value)}
-              placeholder="Input text..."
+              placeholder={t('toolsPages.toolbox.inputPlaceholder')}
               className="w-full rounded-xl border border-border bg-background p-3 font-mono text-xs text-foreground focus:border-primary focus:outline-none"
             />
             <div className="relative">
@@ -352,7 +361,7 @@ export default function DevToolboxPage() {
                 rows={6}
                 readOnly
                 value={encOutput}
-                placeholder="Output..."
+                placeholder={t('toolsPages.toolbox.outputPlaceholder')}
                 className="w-full rounded-xl border border-border bg-elevated/40 p-3 font-mono text-xs text-foreground"
               />
               {encOutput ? (
@@ -361,9 +370,11 @@ export default function DevToolboxPage() {
                   size="sm"
                   variant="outline"
                   className="absolute right-2 bottom-2 h-7 text-[11px]"
-                  onClick={() => void copyText(encOutput, 'Output')}
+                  onClick={() =>
+                    void copyText(encOutput, t('toolsPages.toolbox.outputCopyLabel'))
+                  }
                 >
-                  <Copy className="h-3 w-3" /> Copy
+                  <Copy className="h-3 w-3" /> {t('common.copy')}
                 </Button>
               ) : null}
             </div>
@@ -374,9 +385,9 @@ export default function DevToolboxPage() {
       {tab === 'timestamp' ? (
         <Card>
           <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 pb-3">
-            <CardTitle className="text-sm">Unix Timestamp &amp; Timezone</CardTitle>
+            <CardTitle className="text-sm">{t('toolsPages.toolbox.timestampTitle')}</CardTitle>
             <Badge variant="outline" className="font-mono text-xs">
-              Now: {nowSec}
+              {t('toolsPages.toolbox.nowLabel', { now: nowSec })}
             </Badge>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -384,7 +395,7 @@ export default function DevToolboxPage() {
               <Input
                 value={tsInput}
                 onChange={(e) => setTsInput(e.target.value)}
-                placeholder="Unix seconds, ms, or ISO date..."
+                placeholder={t('toolsPages.toolbox.timestampPlaceholder')}
                 className="max-w-sm font-mono text-xs"
               />
               <Button
@@ -393,16 +404,22 @@ export default function DevToolboxPage() {
                 variant="outline"
                 onClick={() => setTsInput(String(Math.floor(Date.now() / 1000)))}
               >
-                Use Now
+                {t('toolsPages.toolbox.useNow')}
               </Button>
             </div>
             {parsedTimestamp ? (
               <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
                 {[
-                  { label: 'ISO 8601 (UTC)', value: parsedTimestamp.iso },
+                  { label: t('toolsPages.toolbox.isoUtc'), value: parsedTimestamp.iso },
                   { label: 'Asia/Manila', value: parsedTimestamp.manila },
-                  { label: 'Unix Seconds', value: String(parsedTimestamp.unixSec) },
-                  { label: 'Unix Milliseconds', value: String(parsedTimestamp.unixMs) },
+                  {
+                    label: t('toolsPages.toolbox.unixSeconds'),
+                    value: String(parsedTimestamp.unixSec),
+                  },
+                  {
+                    label: t('toolsPages.toolbox.unixMilliseconds'),
+                    value: String(parsedTimestamp.unixMs),
+                  },
                 ].map((row) => (
                   <div
                     key={row.label}
@@ -420,7 +437,7 @@ export default function DevToolboxPage() {
                       type="button"
                       size="icon"
                       variant="ghost"
-                      aria-label={`Copy ${row.label}`}
+                      aria-label={t('toolsPages.toolbox.copyAria', { label: row.label })}
                       onClick={() => void copyText(row.value, row.label)}
                     >
                       <Copy className="h-3.5 w-3.5" />
@@ -429,7 +446,9 @@ export default function DevToolboxPage() {
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-muted-foreground">Enter a valid Unix timestamp or ISO date.</p>
+              <p className="text-xs text-muted-foreground">
+                {t('toolsPages.toolbox.invalidTimestamp')}
+              </p>
             )}
           </CardContent>
         </Card>
@@ -438,16 +457,18 @@ export default function DevToolboxPage() {
       {tab === 'crypto' ? (
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-3">
-            <CardTitle className="text-sm">UUID, 256-bit Secret &amp; SHA-256</CardTitle>
+            <CardTitle className="text-sm">{t('toolsPages.toolbox.cryptoTitle')}</CardTitle>
             <Button type="button" size="sm" variant="outline" onClick={generateCryptoValues}>
-              <RefreshCw className="h-3.5 w-3.5" /> Regenerate
+              <RefreshCw className="h-3.5 w-3.5" /> {t('toolsPages.toolbox.regenerate')}
             </Button>
           </CardHeader>
           <CardContent className="space-y-4 text-xs">
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-elevated/35 p-3">
                 <div className="min-w-0">
-                  <p className="text-[10px] uppercase tracking-wider text-muted-foreground">UUID v4</p>
+                  <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                    {t('toolsPages.toolbox.uuidV4')}
+                  </p>
                   <p className="mt-0.5 truncate font-mono font-semibold text-foreground">
                     {generatedUuid}
                   </p>
@@ -456,7 +477,7 @@ export default function DevToolboxPage() {
                   type="button"
                   size="icon"
                   variant="ghost"
-                  aria-label="Copy UUID"
+                  aria-label={t('toolsPages.toolbox.copyUuidAria')}
                   onClick={() => void copyText(generatedUuid, 'UUID')}
                 >
                   <Copy className="h-3.5 w-3.5" />
@@ -465,7 +486,7 @@ export default function DevToolboxPage() {
               <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-elevated/35 p-3">
                 <div className="min-w-0">
                   <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                    256-bit Hex Secret
+                    {t('toolsPages.toolbox.hexSecretLabel')}
                   </p>
                   <p className="mt-0.5 truncate font-mono font-semibold text-foreground">
                     {generatedSecret}
@@ -475,8 +496,10 @@ export default function DevToolboxPage() {
                   type="button"
                   size="icon"
                   variant="ghost"
-                  aria-label="Copy secret"
-                  onClick={() => void copyText(generatedSecret, '256-bit secret')}
+                  aria-label={t('toolsPages.toolbox.copySecretAria')}
+                  onClick={() =>
+                    void copyText(generatedSecret, t('toolsPages.toolbox.hexSecretCopyLabel'))
+                  }
                 >
                   <Copy className="h-3.5 w-3.5" />
                 </Button>
@@ -487,7 +510,7 @@ export default function DevToolboxPage() {
               <Input
                 value={hashInput}
                 onChange={(e) => setHashInput(e.target.value)}
-                placeholder="Type text to compute SHA-256 digest locally..."
+                placeholder={t('toolsPages.toolbox.sha256Placeholder')}
                 className="font-mono text-xs"
               />
               {sha256Output ? (
@@ -497,7 +520,7 @@ export default function DevToolboxPage() {
                     type="button"
                     size="icon"
                     variant="ghost"
-                    aria-label="Copy SHA-256"
+                    aria-label={t('toolsPages.toolbox.copySha256Aria')}
                     onClick={() => void copyText(sha256Output, 'SHA-256')}
                   >
                     <Copy className="h-3.5 w-3.5" />

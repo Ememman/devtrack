@@ -17,13 +17,14 @@ import {
   TextStateSwap,
 } from '@/components/ui/craft-transitions';
 import { useGitHubSync } from '@/hooks/use-github-sync';
+import { LOCALE_METADATA } from '@/i18n/config';
 import { useI18n } from '@/providers/i18n-provider';
 import { devtrackService } from '@/services/devtrack.service';
 
 const SOURCES = ['', 'github', 'desktop', 'browser', 'journal', 'focus'] as const;
 
 export default function ActivityPage() {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const { isSyncing, requestSync } = useGitHubSync();
   const [date, setDate] = useState('');
   const [source, setSource] = useState<string>('');
@@ -81,14 +82,14 @@ export default function ActivityPage() {
             variant="outline"
             onClick={requestSync}
             aria-disabled={isSyncing}
-            title={isSyncing ? 'Syncing in progress' : 'Sync GitHub'}
+            title={isSyncing ? t('activityPage.syncInProgress') : t('activityPage.syncGithub')}
             className={isSyncing ? 'cursor-not-allowed opacity-60' : undefined}
           >
             <ArrowsRotateRight
               className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin' : ''}`}
             />
             <TextStateSwap stateKey={isSyncing ? 'syncing' : 'idle'}>
-              {isSyncing ? 'Syncing GitHub...' : 'Sync GitHub'}
+              {isSyncing ? t('activityPage.syncingGithub') : t('activityPage.syncGithub')}
             </TextStateSwap>
           </Button>
         }
@@ -97,7 +98,7 @@ export default function ActivityPage() {
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card/70 p-3">
         <div className="w-full sm:min-w-56 sm:max-w-xs sm:flex-1">
           <DissolveClearInput
-            placeholder="Search activity, repo, or app..."
+            placeholder={t('activityPage.searchPlaceholder')}
             value={search}
             leadingIcon={<Magnifier className="h-3.5 w-3.5" />}
             onChange={(val) => {
@@ -124,13 +125,13 @@ export default function ActivityPage() {
                 setSource(s);
                 setPage(1);
               }}
-              className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium capitalize transition-colors ${
+              className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                 source === s
                   ? 'border-primary bg-primary/14 text-primary'
                   : 'border-border bg-card text-muted-foreground hover:text-foreground'
               }`}
             >
-              {s || 'All Sources'}
+              {t(`activityPage.sources.${s || 'all'}`)}
             </button>
           ))}
         </div>
@@ -145,7 +146,7 @@ export default function ActivityPage() {
       ) : !data?.items.length ? (
         <Card className="border-dashed">
           <CardContent className="p-8 text-center text-sm text-muted-foreground">
-            No tracked activities found for this filter.
+            {t('activityPage.empty')}
           </CardContent>
         </Card>
       ) : (
@@ -157,7 +158,7 @@ export default function ActivityPage() {
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-xs text-muted-foreground">
-                        {new Date(ev.occurredAt).toLocaleString()}
+                        {new Date(ev.occurredAt).toLocaleString(LOCALE_METADATA[locale].bcp47)}
                       </span>
                       <Badge
                         variant={
@@ -197,7 +198,7 @@ export default function ActivityPage() {
                         rel="noreferrer"
                         className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
                       >
-                        View <ArrowUpRightFromSquare className="h-3 w-3" />
+                        {t('activityPage.view')} <ArrowUpRightFromSquare className="h-3 w-3" />
                       </a>
                     ) : null}
                   </div>

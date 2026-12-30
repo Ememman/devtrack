@@ -48,7 +48,8 @@ const LANDING_LIKED_KEY = 'devtrack_landing_liked';
 
 const ECOSYSTEM_BADGES = [
   {
-    label: 'GitHub GraphQL',
+    id: 'github-graphql',
+    labelKey: 'landingExtra.ecosystemBadges.githubGraphql',
     icon: Github,
     activeClass:
       'border-foreground/50 text-foreground bg-card shadow-[0_8px_22px_-12px_rgba(20,23,31,0.28)] dark:shadow-[0_8px_22px_-12px_rgba(255,255,255,0.35)]',
@@ -57,7 +58,8 @@ const ECOSYSTEM_BADGES = [
     iconHover: 'group-hover:text-foreground',
   },
   {
-    label: 'MongoDB Atlas',
+    id: 'mongodb-atlas',
+    labelKey: 'landingExtra.ecosystemBadges.mongodbAtlas',
     icon: Layers,
     activeClass:
       'border-emerald-600/55 dark:border-emerald-400/55 text-emerald-700 dark:text-emerald-400 bg-card shadow-[0_8px_22px_-12px_rgba(16,185,129,0.4)]',
@@ -67,7 +69,8 @@ const ECOSYSTEM_BADGES = [
     iconHover: 'group-hover:text-emerald-700 dark:group-hover:text-emerald-400',
   },
   {
-    label: 'Electron 45 Companion',
+    id: 'electron-companion',
+    labelKey: 'landingExtra.ecosystemBadges.electronCompanion',
     icon: Terminal,
     activeClass:
       'border-sky-600/55 dark:border-sky-400/55 text-sky-700 dark:text-sky-400 bg-card shadow-[0_8px_22px_-12px_rgba(14,165,233,0.4)]',
@@ -77,7 +80,8 @@ const ECOSYSTEM_BADGES = [
     iconHover: 'group-hover:text-sky-700 dark:group-hover:text-sky-400',
   },
   {
-    label: 'Chrome / Edge MV3',
+    id: 'chrome-mv3',
+    labelKey: 'landingExtra.ecosystemBadges.chromeMv3',
     icon: Rocket,
     activeClass:
       'border-primary/60 text-primary bg-card shadow-[0_8px_22px_-12px_rgba(204,65,11,0.42)] dark:shadow-[0_8px_22px_-12px_rgba(255,113,51,0.5)]',
@@ -86,7 +90,8 @@ const ECOSYSTEM_BADGES = [
     iconHover: 'group-hover:text-primary',
   },
   {
-    label: 'AES-256-GCM Keyring',
+    id: 'aes-keyring',
+    labelKey: 'landingExtra.ecosystemBadges.aesKeyring',
     icon: Lock,
     activeClass:
       'border-amber-600/55 dark:border-amber-400/55 text-amber-700 dark:text-amber-400 bg-card shadow-[0_8px_22px_-12px_rgba(217,119,6,0.4)]',
@@ -96,7 +101,8 @@ const ECOSYSTEM_BADGES = [
     iconHover: 'group-hover:text-amber-700 dark:group-hover:text-amber-400',
   },
   {
-    label: 'WebAuthn Passkeys',
+    id: 'webauthn-passkeys',
+    labelKey: 'landingExtra.ecosystemBadges.webauthnPasskeys',
     icon: ShieldCheck,
     activeClass:
       'border-violet-600/55 dark:border-violet-400/55 text-violet-700 dark:text-violet-400 bg-card shadow-[0_8px_22px_-12px_rgba(124,58,237,0.4)]',
@@ -109,55 +115,68 @@ const ECOSYSTEM_BADGES = [
 
 const FLIP_CARDS = [
   {
+    id: 'journey',
     icon: Layers,
-    title: 'Developer Journey',
-    description:
-      'Projects, milestones, daily engineering journal, auto-standup digests, goals, and uncapped achievements.',
-    tags: ['Projects', 'Journal', 'Standup', 'Goals'],
+    titleKey: 'landingExtra.flipCards.journey.title',
+    descriptionKey: 'landingExtra.flipCards.journey.description',
+    tagKeys: [
+      'nav.items.projects',
+      'landingExtra.flipCards.journey.tagJournal',
+      'landingExtra.flipCards.journey.tagStandup',
+      'nav.items.goals',
+    ],
   },
   {
+    id: 'dev-tools',
     icon: GitBranch,
-    title: 'Dev Tools & Vault',
-    description:
-      '100% local offline Snippets Vault and Dev Toolbox for JSON, JWT, Base64, Unix timestamps, and Web Crypto.',
-    tags: ['Snippets', 'JSON / JWT', '100% Offline'],
+    titleKey: 'landingExtra.flipCards.devTools.title',
+    descriptionKey: 'landingExtra.flipCards.devTools.description',
+    tagKeys: [
+      'landingExtra.flipCards.devTools.tagSnippets',
+      'landingExtra.flipCards.devTools.tagJsonJwt',
+      'landingExtra.flipCards.devTools.tagOffline',
+    ],
   },
   {
+    id: 'wrapped',
     icon: Rocket,
-    title: 'Wrapped & AI Recaps',
-    description:
-      'Weekly Recaps, story-grade Monthly & Yearly Wrapped with 1080×1920 PNG cards, masked links, and SHA-256 verified AI summaries.',
-    tags: ['Weekly Recap', '1080p PNG', 'Opt-In AI'],
+    titleKey: 'landingExtra.flipCards.wrapped.title',
+    descriptionKey: 'landingExtra.flipCards.wrapped.description',
+    tagKeys: [
+      'nav.items.weeklyRecap',
+      'landingExtra.flipCards.wrapped.tagPng',
+      'landingExtra.flipCards.wrapped.tagAi',
+    ],
   },
 ];
 
 const DEEP_DIVE_PAGES = [
   {
     href: '/workflow',
-    tag: '01 · WORKFLOW',
-    title: 'Interactive Pipeline',
-    description: 'Capture, redact, correlate & ship in four quiet steps.',
+    tagKey: 'landingExtra.deepDive.workflow.tag',
+    titleKey: 'landingExtra.deepDive.workflow.title',
+    descriptionKey: 'landingExtra.deepDive.workflow.description',
     icon: Workflow,
   },
   {
     href: '/features',
-    tag: '02 · FEATURES',
-    title: 'Visual Bento & Index',
-    description: 'Attention Inbox, CI/DORA, Calendar, Wrapped & AI.',
+    tagKey: 'landingExtra.deepDive.features.tag',
+    titleKey: 'landingExtra.deepDive.features.title',
+    descriptionKey: 'landingExtra.deepDive.features.description',
     icon: Sparkles,
   },
   {
     href: '/privacy-architecture',
-    tag: '03 · PRIVACY',
-    title: 'Live Redaction Simulator',
-    description: 'Toggle local rules and inspect SHA-256 AI payloads.',
+    tagKey: 'landingExtra.deepDive.privacy.tag',
+    titleKey: 'landingExtra.deepDive.privacy.title',
+    descriptionKey: 'landingExtra.deepDive.privacy.description',
     icon: ShieldCheck,
   },
   {
     href: '/ecosystem',
-    tag: '04 · ECOSYSTEM',
-    title: '4-Client Explorer',
-    description: 'Web, Electron 45, Chrome MV3 & VS Code monorepo.',
+    tagKey: 'landingExtra.deepDive.ecosystem.tag',
+    titleKey: 'landingExtra.deepDive.ecosystem.title',
+    descriptionKey: 'landingExtra.deepDive.ecosystem.description',
     icon: Cpu,
   },
 ];
@@ -186,10 +205,10 @@ export function LandingPage() {
   const typewriterPhrases = useMemo(
     () => [
       t('landing.showcaseHeading'),
-      'Ship with momentum',
-      'Own your focus time',
-      'Measure real velocity',
-      'Wrap your dev story',
+      t('landingExtra.typewriter.phrase2'),
+      t('landingExtra.typewriter.phrase3'),
+      t('landingExtra.typewriter.phrase4'),
+      t('landingExtra.typewriter.phrase5'),
     ],
     [t],
   );
@@ -197,11 +216,11 @@ export function LandingPage() {
   const showcaseAvatars = useMemo(
     () => [
       { id: 'a1', name: 'Ememman', src: generateMultiavatarDataUri('Ememman') },
-      { id: 'a2', name: 'Core Dev', src: generateMultiavatarDataUri('DevTrackCore') },
-      { id: 'a3', name: 'Focus Mode', src: generateMultiavatarDataUri('ObsidianEmber') },
-      { id: 'a4', name: 'Open Source', src: generateMultiavatarDataUri('ShipDaily') },
+      { id: 'a2', name: t('landingExtra.arch.avatarCoreDev'), src: generateMultiavatarDataUri('DevTrackCore') },
+      { id: 'a3', name: t('landingExtra.arch.avatarFocusMode'), src: generateMultiavatarDataUri('ObsidianEmber') },
+      { id: 'a4', name: t('landingExtra.arch.avatarOpenSource'), src: generateMultiavatarDataUri('ShipDaily') },
     ],
-    [],
+    [t],
   );
 
   const handleToggleLike = () => {
@@ -215,8 +234,8 @@ export function LandingPage() {
     if (next) {
       setConfettiTrigger((n) => n + 1);
       toast.info(
-        'Appreciated!',
-        'Thanks for supporting DevTrack — star the repo on GitHub anytime.',
+        t('landingExtra.toasts.likedTitle'),
+        t('landingExtra.toasts.likedDesc'),
         2400,
       );
     }
@@ -225,8 +244,8 @@ export function LandingPage() {
   const handleDemoSyncComplete = () => {
     setConfettiTrigger((c) => c + 1);
     toast.success(
-      'Sync preview complete',
-      'Incremental commits, PR cycle time & Focus Score refreshed.',
+      t('landingExtra.toasts.syncTitle'),
+      t('landingExtra.toasts.syncDesc'),
       2600,
     );
   };
@@ -245,19 +264,19 @@ export function LandingPage() {
       fabActions={[
         {
           id: 'top',
-          label: 'Back to Top',
+          label: t('landingExtra.fab.backToTop'),
           icon: <ArrowUp className="h-3.5 w-3.5" />,
           onClick: () => scrollToSection('top'),
         },
         {
           id: 'workflow',
-          label: 'Workflow Demo',
+          label: t('landingExtra.fab.workflowDemo'),
           icon: <Flame className="h-3.5 w-3.5" />,
           onClick: () => scrollToSection('#workflow'),
         },
         {
           id: 'ecosystem',
-          label: 'Security & Architecture',
+          label: t('landingExtra.fab.securityArch'),
           icon: <ShieldCheck className="h-3.5 w-3.5" />,
           onClick: () => scrollToSection('#ecosystem'),
         },
@@ -287,10 +306,10 @@ export function LandingPage() {
             className="dt-btn dt-btn-outline group mb-6 inline-flex max-w-full items-center gap-2 rounded-full border border-primary/40 bg-card/85 px-3 py-1.5 font-mono text-[10px] font-medium text-foreground shadow-md backdrop-blur-md sm:mb-8 sm:px-4 sm:text-[11px]"
           >
             <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[9px] font-bold text-primary-foreground sm:text-[10px]">
-              NEW
+              {t('landingExtra.hero.newBadge')}
             </span>
             <span className="min-w-0 truncate">
-              VS Code · Attention Inbox · CI/DORA · Calendar · Opt-In AI Summaries
+              {t('landingExtra.hero.announcement')}
             </span>
             <ArrowRight className="h-3.5 w-3.5 shrink-0 text-primary transition-transform duration-200 group-hover:translate-x-0.5" />
           </Link>
@@ -353,19 +372,19 @@ export function LandingPage() {
                     <div>
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-mono text-[10px] font-bold tracking-[0.18em] text-primary uppercase">
-                          {card.tag}
+                          {t(card.tagKey)}
                         </span>
                         <Icon className="h-4 w-4 text-primary transition-transform duration-200 group-hover:scale-110" />
                       </div>
                       <h2 className="mt-2.5 font-mono text-sm font-bold text-foreground">
-                        {card.title}
+                        {t(card.titleKey)}
                       </h2>
                       <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-                        {card.description}
+                        {t(card.descriptionKey)}
                       </p>
                     </div>
                     <span className="mt-4 inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-primary">
-                      <span>Open page</span>
+                      <span>{t('landingExtra.deepDive.openPage')}</span>
                       <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1" />
                     </span>
                   </Link>
@@ -422,7 +441,7 @@ export function LandingPage() {
               href="/workflow"
               className="dt-btn dt-btn-surface group inline-flex h-11 items-center justify-center gap-2 rounded-2xl px-6 text-sm font-semibold backdrop-blur-md"
             >
-              <span>Explore Full Workflow</span>
+              <span>{t('landingExtra.narrative.exploreWorkflow')}</span>
             </Link>
           </div>
         </ScrollReveal>
@@ -500,16 +519,20 @@ export function LandingPage() {
                 <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-primary shadow-[0_0_10px_rgba(255,113,51,0.9)]" />
               </span>
               <p className="font-mono text-[11px] font-bold tracking-[0.2em] text-primary uppercase">
-                SECURITY &amp; OWNERSHIP
+                {t('landingExtra.arch.eyebrow')}
               </p>
               <span className="hidden rounded-full border border-border/80 bg-elevated/70 px-2.5 py-0.5 font-mono text-[10px] text-muted-foreground sm:inline-flex">
-                LOCAL-FIRST · OPEN ARCHITECTURE
+                {t('landingExtra.arch.badge')}
               </span>
             </div>
             <CraftLikeButton
               liked={liked}
               onToggle={handleToggleLike}
-              label={liked ? 'Liked DevTrack' : 'Appreciate DevTrack'}
+              label={
+                liked
+                  ? t('landingExtra.arch.likedLabel')
+                  : t('landingExtra.arch.likeLabel')
+              }
             />
           </div>
 
@@ -518,21 +541,21 @@ export function LandingPage() {
             {/* Left Column: Editorial Narrative + Verifiable Guarantees */}
             <div className="space-y-5 md:col-span-5">
               <p className="font-mono text-xs leading-relaxed text-foreground/90 sm:text-[13px]">
-                &ldquo;DevTrack unites GitHub GraphQL velocity, local-first desktop focus tracking, and story-grade Monthly &amp; Yearly Wrapped in one verifiable, privacy-respecting developer suite.&rdquo;
+                &ldquo;{t('landingExtra.arch.quote')}&rdquo;
               </p>
 
               <div className="flex flex-wrap gap-2">
                 {[
-                  'Zero Source Code Stored',
-                  'Step-Up Auth & Passkeys',
-                  'Full JSON/CSV Export',
-                ].map((pill) => (
+                  'landingExtra.arch.pillZeroCode',
+                  'landingExtra.arch.pillPasskeys',
+                  'landingExtra.arch.pillExport',
+                ].map((pillKey) => (
                   <span
-                    key={pill}
+                    key={pillKey}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-border/80 bg-elevated/60 px-2.5 py-1 font-mono text-[10px] font-medium text-muted-foreground"
                   >
                     <ShieldCheck className="h-3 w-3 text-primary" />
-                    {pill}
+                    {t(pillKey)}
                   </span>
                 ))}
               </div>
@@ -540,7 +563,7 @@ export function LandingPage() {
               <div className="flex items-center gap-3 pt-1">
                 <AvatarGroupHover items={showcaseAvatars} />
                 <span className="font-mono text-[10px] leading-snug text-muted-foreground">
-                  Built for solo builders &amp; privacy-first engineers
+                  {t('landingExtra.arch.builtFor')}
                 </span>
               </div>
             </div>
@@ -550,9 +573,9 @@ export function LandingPage() {
               <div className="flex flex-col items-start justify-between gap-2 sm:flex-row sm:flex-wrap sm:items-center">
                 <div className="flex w-full items-center gap-1 rounded-xl border border-border/80 bg-elevated/50 p-1 sm:w-auto">
                   {[
-                    { idx: 0, label: '01 Stack' },
-                    { idx: 1, label: '02 Security' },
-                    { idx: 2, label: '03 Wrapped' },
+                    { idx: 0, labelKey: 'landingExtra.arch.tabStack' },
+                    { idx: 1, labelKey: 'landingExtra.arch.tabSecurity' },
+                    { idx: 2, labelKey: 'landingExtra.arch.tabWrapped' },
                   ].map((tab) => {
                     const active = activeArchLayer === tab.idx;
                     return (
@@ -575,13 +598,13 @@ export function LandingPage() {
                             className="absolute inset-0 rounded-lg bg-primary shadow-sm shadow-primary/35"
                           />
                         ) : null}
-                        <span className="relative z-10">{tab.label}</span>
+                        <span className="relative z-10">{t(tab.labelKey)}</span>
                       </button>
                     );
                   })}
                 </div>
                 <span className="font-mono text-[10px] tracking-wide text-muted-foreground">
-                  Tap page to turn · 0{activeArchLayer + 1} / 03
+                  {t('landingExtra.arch.tapToTurn', { current: activeArchLayer + 1 })}
                 </span>
               </div>
 
@@ -601,10 +624,10 @@ export function LandingPage() {
                             </div>
                             <div className="min-w-0">
                               <p className="text-xs font-semibold text-foreground sm:text-sm">
-                                Local-First Monorepo
+                                {t('landingExtra.arch.card1Title')}
                               </p>
                               <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
-                                Next.js 16 · NestJS 11 · Electron 45 · MV3
+                                {t('landingExtra.arch.card1Subtitle')}
                               </p>
                             </div>
                           </div>
@@ -622,10 +645,10 @@ export function LandingPage() {
                             </div>
                             <div className="min-w-0">
                               <p className="text-xs font-semibold text-foreground sm:text-sm">
-                                AES-256-GCM + Passkeys &amp; 2FA
+                                {t('landingExtra.arch.card2Title')}
                               </p>
                               <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
-                                Rotating HttpOnly Cookies · Versioned Keyring
+                                {t('landingExtra.arch.card2Subtitle')}
                               </p>
                             </div>
                           </div>
@@ -643,10 +666,10 @@ export function LandingPage() {
                             </div>
                             <div className="min-w-0">
                               <p className="text-xs font-semibold text-foreground sm:text-sm">
-                                Weekly, Monthly &amp; Yearly Wrapped
+                                {t('landingExtra.arch.card3Title')}
                               </p>
                               <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
-                                1080×1920 PNG · Masked Expiring Share Links
+                                {t('landingExtra.arch.card3Subtitle')}
                               </p>
                             </div>
                           </div>
@@ -663,20 +686,20 @@ export function LandingPage() {
 
         <ScrollReveal delay={0.08}>
           <p className="mt-10 text-center font-mono text-xs text-muted-foreground sm:mt-12">
-            Built on a modern, verifiable full-stack architecture
+            {t('landingExtra.arch.foundationCaption')}
           </p>
 
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
             {ECOSYSTEM_BADGES.map(
-              ({ label, icon: BadgeIcon, activeClass, hoverClass, iconActive, iconHover }) => {
-                const isSelected = selectedEcosystem === label;
+              ({ id, labelKey, icon: BadgeIcon, activeClass, hoverClass, iconActive, iconHover }) => {
+                const isSelected = selectedEcosystem === id;
                 return (
                   <button
-                    key={label}
+                    key={id}
                     type="button"
                     aria-pressed={isSelected}
                     onClick={() =>
-                      setSelectedEcosystem((prev) => (prev === label ? null : label))
+                      setSelectedEcosystem((prev) => (prev === id ? null : id))
                     }
                     className={cn(
                       'dt-btn group inline-flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 font-mono text-[11px] font-semibold tracking-tight backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 sm:px-4 sm:py-2 sm:text-xs',
@@ -699,7 +722,7 @@ export function LandingPage() {
                             ),
                       )}
                     />
-                    <span>{label}</span>
+                    <span>{t(labelKey)}</span>
                   </button>
                 );
               },
@@ -712,7 +735,14 @@ export function LandingPage() {
       <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
         <div className="grid grid-cols-1 gap-6 md:grid-cols-3 md:gap-8">
           {FLIP_CARDS.map((card, idx) => (
-            <CrosshairFlipCard key={card.title} delay={idx * 0.08} {...card} />
+            <CrosshairFlipCard
+              key={card.id}
+              delay={idx * 0.08}
+              icon={card.icon}
+              title={t(card.titleKey)}
+              description={t(card.descriptionKey)}
+              tags={card.tagKeys.map((k) => t(k))}
+            />
           ))}
         </div>
       </section>

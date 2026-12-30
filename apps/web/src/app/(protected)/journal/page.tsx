@@ -19,13 +19,13 @@ import { useToast } from '@/providers/toast-provider';
 import { devtrackService } from '@/services/devtrack.service';
 
 const CATEGORIES = [
-  { value: 'learned', label: 'Learned' },
-  { value: 'worked_on', label: 'Worked On' },
-  { value: 'completed', label: 'Completed' },
-  { value: 'challenge', label: 'Challenge' },
-  { value: 'problem_solved', label: 'Problem Solved' },
-  { value: 'reflection', label: 'Reflection' },
-  { value: 'goal', label: 'Goal' },
+  { value: 'learned', labelKey: 'journeyPages.journal.catLearned' },
+  { value: 'worked_on', labelKey: 'journeyPages.journal.catWorkedOn' },
+  { value: 'completed', labelKey: 'journeyPages.journal.catCompleted' },
+  { value: 'challenge', labelKey: 'journeyPages.journal.catChallenge' },
+  { value: 'problem_solved', labelKey: 'journeyPages.journal.catProblemSolved' },
+  { value: 'reflection', labelKey: 'journeyPages.journal.catReflection' },
+  { value: 'goal', labelKey: 'journeyPages.journal.catGoal' },
 ];
 
 export default function JournalPage() {
@@ -70,17 +70,22 @@ export default function JournalPage() {
 
       if (draft.signalCount > 0) {
         toast.success(
-          'End-of-Day draft ready',
-          `Compiled ${draft.signalCount} signal${draft.signalCount === 1 ? '' : 's'} from today. Edit and save when ready.`,
+          t('journeyPages.journal.toastDraftReadyTitle'),
+          draft.signalCount === 1
+            ? t('journeyPages.journal.toastDraftReadyDescOne')
+            : t('journeyPages.journal.toastDraftReadyDescMany', { count: draft.signalCount }),
         );
       } else {
         toast.info(
-          'Draft template ready',
-          'No commits, PRs, or active time recorded today yet — add your reflection below.',
+          t('journeyPages.journal.toastDraftTemplateTitle'),
+          t('journeyPages.journal.toastDraftTemplateDesc'),
         );
       }
     } catch {
-      toast.error('Draft failed', 'Could not load today’s activity signals.');
+      toast.error(
+        t('journeyPages.journal.toastDraftFailedTitle'),
+        t('journeyPages.journal.toastDraftFailedDesc'),
+      );
     } finally {
       setDraftingEod(false);
     }
@@ -124,20 +129,25 @@ export default function JournalPage() {
       const wasEditing = Boolean(editingId);
       resetForm();
       toast.success(
-        wasEditing ? 'Journal entry updated' : 'Journal entry saved',
-        'Recorded in your developer log.',
+        wasEditing
+          ? t('journeyPages.journal.toastUpdatedTitle')
+          : t('journeyPages.journal.toastSavedTitle'),
+        t('journeyPages.journal.toastSavedDesc'),
       );
       void queryClient.invalidateQueries({ queryKey: ['journal'] });
     },
     onError: () => {
-      toast.error('Save failed', 'Could not save journal entry.');
+      toast.error(
+        t('journeyPages.journal.toastSaveFailedTitle'),
+        t('journeyPages.journal.toastSaveFailedDesc'),
+      );
     },
   });
 
   const deleteEntry = useMutation({
     mutationFn: (id: string) => devtrackService.deleteJournal(id),
     onSuccess: () => {
-      toast.info('Entry deleted');
+      toast.info(t('journeyPages.journal.toastDeleted'));
       void queryClient.invalidateQueries({ queryKey: ['journal'] });
     },
   });
@@ -175,17 +185,29 @@ export default function JournalPage() {
             onClick={() => void handleDraftEndOfDay()}
           >
             <Sparkles className="h-3.5 w-3.5" />
-            {draftingEod ? 'Drafting Review…' : 'Draft End-of-Day Review'}
+            {draftingEod
+              ? t('journeyPages.journal.draftingReview')
+              : t('journeyPages.journal.draftEodReview')}
           </Button>
         }
       />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <JournalMetric label="Total Entries" value={String(stats.total)} />
-        <JournalMetric label="This Month" value={String(stats.thisMonth)} accent="text-primary" />
-        <JournalMetric label="Topics Tagged" value={String(stats.uniqueTags)} />
         <JournalMetric
-          label="With Next-Day Goals"
+          label={t('journeyPages.journal.metricTotal')}
+          value={String(stats.total)}
+        />
+        <JournalMetric
+          label={t('journeyPages.journal.metricThisMonth')}
+          value={String(stats.thisMonth)}
+          accent="text-primary"
+        />
+        <JournalMetric
+          label={t('journeyPages.journal.metricTopicsTagged')}
+          value={String(stats.uniqueTags)}
+        />
+        <JournalMetric
+          label={t('journeyPages.journal.metricWithGoals')}
           value={String(stats.withGoals)}
           accent="text-[color:var(--success)]"
         />
@@ -195,18 +217,20 @@ export default function JournalPage() {
         <CardHeader className="flex flex-row items-center justify-between pb-3">
           <CardTitle className="flex items-center gap-2 text-sm">
             <BookOpen className="h-4 w-4 text-primary" />
-            {editingId ? 'Edit Journal Entry' : 'New Journal Entry'}
+            {editingId
+              ? t('journeyPages.journal.editEntryTitle')
+              : t('journeyPages.journal.newEntryTitle')}
           </CardTitle>
           {editingId ? (
             <Button type="button" size="sm" variant="ghost" onClick={resetForm}>
-              Cancel Edit
+              {t('journeyPages.journal.cancelEdit')}
             </Button>
           ) : null}
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Input
-              placeholder="Entry title (e.g., Optimized MongoDB aggregation pipeline)"
+              placeholder={t('journeyPages.journal.titlePlaceholder')}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               className="sm:col-span-2"
@@ -214,34 +238,36 @@ export default function JournalPage() {
             <AnimatedSelect
               value={category}
               onChange={setCategory}
-              options={CATEGORIES}
+              options={CATEGORIES.map((c) => ({ value: c.value, label: t(c.labelKey) }))}
               className="w-full"
-              ariaLabel="Journal category"
+              ariaLabel={t('journeyPages.journal.categoryAriaLabel')}
             />
           </div>
 
           <div className="space-y-1">
             <textarea
               rows={4}
-              placeholder="What did you learn, build, or solve today?"
+              placeholder={t('journeyPages.journal.bodyPlaceholder')}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               className="w-full rounded-xl border border-input bg-background p-3 text-sm leading-relaxed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
             <p className="text-right font-mono text-[10px] text-muted-foreground">
-              {wordCount} {wordCount === 1 ? 'word' : 'words'}
+              {wordCount === 1
+                ? t('journeyPages.journal.wordCountOne')
+                : t('journeyPages.journal.wordCountMany', { count: wordCount })}
             </p>
           </div>
 
           <Input
-            placeholder="Tomorrow's goals (optional)"
+            placeholder={t('journeyPages.journal.tomorrowsGoalsPlaceholder')}
             value={tomorrowsGoals}
             onChange={(e) => setTomorrowsGoals(e.target.value)}
           />
 
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
             <Input
-              placeholder="Tags (comma-separated, e.g., nestjs, mongodb, typescript)"
+              placeholder={t('journeyPages.journal.tagsPlaceholder')}
               value={tagsRaw}
               onChange={(e) => setTagsRaw(e.target.value)}
               className="w-full sm:max-w-md"
@@ -252,7 +278,10 @@ export default function JournalPage() {
               onClick={() => saveEntry.mutate()}
               className="w-full sm:w-auto"
             >
-              <Plus className="h-4 w-4" /> {editingId ? 'Update Entry' : 'Save Entry'}
+              <Plus className="h-4 w-4" />{' '}
+              {editingId
+                ? t('journeyPages.journal.updateEntry')
+                : t('journeyPages.journal.saveEntry')}
             </Button>
           </div>
         </CardContent>
@@ -262,14 +291,14 @@ export default function JournalPage() {
         <div className="relative w-full sm:min-w-56 sm:max-w-xs sm:flex-1">
           <Magnifier className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Search entries or tags..."
+            placeholder={t('journeyPages.journal.searchPlaceholder')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9 text-xs"
           />
         </div>
         <div className="flex flex-wrap gap-1.5">
-          {[{ value: '', label: 'All' }, ...CATEGORIES].map((c) => (
+          {[{ value: '', labelKey: 'journeyPages.journal.filterAll' }, ...CATEGORIES].map((c) => (
             <button
               key={c.value || 'all'}
               type="button"
@@ -281,7 +310,7 @@ export default function JournalPage() {
                   : 'border-border bg-card text-muted-foreground hover:text-foreground',
               )}
             >
-              {c.label}
+              {t(c.labelKey)}
             </button>
           ))}
         </div>
@@ -295,7 +324,7 @@ export default function JournalPage() {
       ) : (entries ?? []).length === 0 ? (
         <Card className="border-dashed">
           <CardContent className="p-8 text-center text-sm text-muted-foreground">
-            No journal entries match this filter yet.
+            {t('journeyPages.journal.empty')}
           </CardContent>
         </Card>
       ) : (
@@ -314,7 +343,10 @@ export default function JournalPage() {
                       <BookOpen className="h-4 w-4 shrink-0 text-primary" />
                       <CardTitle className="text-base">{entry.title}</CardTitle>
                       <Badge variant="development">
-                        {entry.category.replace('_', ' ')}
+                        {(() => {
+                          const found = CATEGORIES.find((c) => c.value === entry.category);
+                          return found ? t(found.labelKey) : entry.category.replace('_', ' ');
+                        })()}
                       </Badge>
                     </div>
                     <CardDescription className="mt-1 flex items-center gap-1.5 font-mono text-xs">
@@ -332,7 +364,7 @@ export default function JournalPage() {
                       type="button"
                       variant="ghost"
                       size="icon"
-                      aria-label="Edit entry"
+                      aria-label={t('journeyPages.journal.editAriaLabel')}
                       onClick={() => {
                         setEditingId(entry.id);
                         setTitle(entry.title);
@@ -349,7 +381,7 @@ export default function JournalPage() {
                       type="button"
                       variant="ghost"
                       size="icon"
-                      aria-label="Delete entry"
+                      aria-label={t('journeyPages.journal.deleteAriaLabel')}
                       onClick={() => deleteEntry.mutate(entry.id)}
                     >
                       <TrashBin className="h-4 w-4 text-[color:var(--danger)]" />
@@ -363,7 +395,9 @@ export default function JournalPage() {
                   </p>
                   {entry.tomorrowsGoals ? (
                     <div className="rounded-xl border border-primary/25 bg-primary/[0.06] p-3 text-xs">
-                      <span className="font-semibold text-primary">Tomorrow&apos;s Goals: </span>
+                      <span className="font-semibold text-primary">
+                        {t('journeyPages.journal.tomorrowsGoalsPrefix')}{' '}
+                      </span>
                       <span className="text-foreground/90">{entry.tomorrowsGoals}</span>
                     </div>
                   ) : null}

@@ -62,7 +62,7 @@ export function AttentionInboxWidget() {
                   variant={item.severity === 'critical' ? 'distracting' : 'development'}
                   className="shrink-0"
                 >
-                  {item.ageDays}d
+                  {t('codePages.inbox.daysShort', { count: item.ageDays })}
                 </Badge>
               </a>
             ))}

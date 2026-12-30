@@ -1,4 +1,13 @@
-export const SUPPORTED_LOCALES = ['en', 'fil', 'zh-Hans', 'ja', 'ko'] as const;
+export const SUPPORTED_LOCALES = [
+  'en',
+  'fil',
+  'zh-Hans',
+  'ja',
+  'ko',
+  'ms',
+  'th',
+  'id',
+] as const;
 
 export type Locale = (typeof SUPPORTED_LOCALES)[number];
 
@@ -50,5 +59,26 @@ export const LOCALE_METADATA: Record<Locale, LocaleMeta> = {
     nativeName: '한국어',
     shortLabel: '한국어',
     bcp47: 'ko-KR',
+  },
+  ms: {
+    code: 'ms',
+    name: 'Malay (Malaysia)',
+    nativeName: 'Bahasa Melayu',
+    shortLabel: 'MY',
+    bcp47: 'ms-MY',
+  },
+  th: {
+    code: 'th',
+    name: 'Thai (Thailand)',
+    nativeName: 'ภาษาไทย',
+    shortLabel: 'TH',
+    bcp47: 'th-TH',
+  },
+  id: {
+    code: 'id',
+    name: 'Indonesian',
+    nativeName: 'Bahasa Indonesia',
+    shortLabel: 'ID',
+    bcp47: 'id-ID',
   },
 };

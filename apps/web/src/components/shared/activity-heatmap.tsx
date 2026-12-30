@@ -13,13 +13,10 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useMemo, useState } from 'react';
 import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
 import { Badge } from '@/components/ui/badge';
+import { LOCALE_METADATA } from '@/i18n/config';
+import { useI18n } from '@/providers/i18n-provider';
 import { useTheme } from '@/providers/theme-provider';
 import { devtrackService } from '@/services/devtrack.service';
-
-const SHORT_MONTHS = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];
 
 const GITHUB_DARK_COLORS = ['#161b22', '#0e4429', '#006d32', '#26a641', '#39d353'];
 const GITHUB_LIGHT_COLORS = ['#ebedf0', '#9be9a8', '#40c463', '#30a14e', '#216e39'];
@@ -50,6 +47,8 @@ export function ActivityHeatmap({
   contributionYears = [],
   githubJoinedAt,
 }: ActivityHeatmapProps) {
+  const { locale, t } = useI18n();
+  const bcp47 = LOCALE_METADATA[locale].bcp47;
   const { resolvedTheme } = useTheme();
   const [selectedYear, setSelectedYear] = useState<string>('last');
   const [hoveredCell, setHoveredCell] = useState<DayCell | null>(null);
@@ -57,8 +56,13 @@ export function ActivityHeatmap({
 
   const palette = resolvedTheme === 'dark' ? GITHUB_DARK_COLORS : GITHUB_LIGHT_COLORS;
 
+  const shortMonths = useMemo(() => {
+    const fmt = new Intl.DateTimeFormat(bcp47, { month: 'short' });
+    return Array.from({ length: 12 }, (_, m) => fmt.format(new Date(2024, m, 1)));
+  }, [bcp47]);
+
   const yearOptions = useMemo(() => {
-    const opts = [{ value: 'last', label: 'Last 12 Months' }];
+    const opts = [{ value: 'last', label: t('dashboardPage.heatmap.last12Months') }];
     const currentYear = new Date().getFullYear();
     const years =
       contributionYears.length > 0
@@ -68,7 +72,7 @@ export function ActivityHeatmap({
       opts.push({ value: String(yr), label: String(yr) });
     }
     return opts;
-  }, [contributionYears]);
+  }, [contributionYears, t]);
 
   const { weeks, monthLabels, totalInView } = useMemo(() => {
     const yearData = contributionsByYear[selectedYear];
@@ -147,7 +151,7 @@ export function ActivityHeatmap({
 
           col.push({
             key,
-            label: cursor.toLocaleDateString(undefined, {
+            label: cursor.toLocaleDateString(bcp47, {
               month: 'short',
               day: 'numeric',
               year: 'numeric',
@@ -160,7 +164,7 @@ export function ActivityHeatmap({
       }
 
       if (monthForCol !== -1 && monthForCol !== lastLabeledMonth) {
-        labels.push({ weekIndex: weekIdx, label: SHORT_MONTHS[monthForCol] });
+        labels.push({ weekIndex: weekIdx, label: shortMonths[monthForCol] });
         lastLabeledMonth = monthForCol;
       }
 
@@ -173,7 +177,7 @@ export function ActivityHeatmap({
       monthLabels: labels,
       totalInView: yearData ? yearData.total : sum,
     };
-  }, [data, contributionsByYear, selectedYear]);
+  }, [data, contributionsByYear, selectedYear, bcp47, shortMonths]);
 
   const monthByWeek = useMemo(() => {
     const map = new Map<number, string>();
@@ -192,16 +196,21 @@ export function ActivityHeatmap({
   const joinedLabel = useMemo(() => {
     if (!githubJoinedAt) return null;
     const d = new Date(githubJoinedAt);
-    return `Joined GitHub ${SHORT_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
-  }, [githubJoinedAt]);
+    return t('dashboardPage.heatmap.joinedGithub', {
+      month: shortMonths[d.getMonth()],
+      year: d.getFullYear(),
+    });
+  }, [githubJoinedAt, shortMonths, t]);
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-muted-foreground">
-            <strong className="text-foreground">{totalInView.toLocaleString()}</strong>{' '}
-            contributions {selectedYear === 'last' ? 'in the last 12 months' : `in ${selectedYear}`}
+            <strong className="text-foreground">{totalInView.toLocaleString(bcp47)}</strong>{' '}
+            {selectedYear === 'last'
+              ? t('dashboardPage.heatmap.contributionsLast12Months')
+              : t('dashboardPage.heatmap.contributionsInYear', { year: selectedYear })}
           </span>
           {joinedLabel ? (
             <Badge variant="outline" className="text-[10px]">
@@ -251,14 +260,21 @@ export function ActivityHeatmap({
               />
               <span>
                 {hoveredCell.count === 0
-                  ? 'No contributions'
-                  : `${hoveredCell.count} contribution${hoveredCell.count === 1 ? '' : 's'}`}{' '}
-                on {hoveredCell.label}
+                  ? t('dashboardPage.heatmap.noContributionsOn', { date: hoveredCell.label })
+                  : hoveredCell.count === 1
+                    ? t('dashboardPage.heatmap.oneContributionOn', {
+                        count: hoveredCell.count,
+                        date: hoveredCell.label,
+                      })
+                    : t('dashboardPage.heatmap.manyContributionsOn', {
+                        count: hoveredCell.count,
+                        date: hoveredCell.label,
+                      })}
               </span>
             </motion.div>
           ) : (
             <span className="text-[11px] text-muted-foreground">
-              Hover a square for details · Click any day to inspect public activity
+              {t('dashboardPage.heatmap.hoverHint')}
             </span>
           )}
         </AnimatePresence>
@@ -282,11 +298,11 @@ export function ActivityHeatmap({
           <div className="flex gap-1.5">
             <div className="grid w-5 grid-rows-7 gap-1 text-right text-[9px] leading-3 text-muted-foreground">
               <span />
-              <span>Mon</span>
+              <span>{t('dashboardPage.heatmap.dayMon')}</span>
               <span />
-              <span>Wed</span>
+              <span>{t('dashboardPage.heatmap.dayWed')}</span>
               <span />
-              <span>Fri</span>
+              <span>{t('dashboardPage.heatmap.dayFri')}</span>
               <span />
             </div>
 
@@ -309,7 +325,10 @@ export function ActivityHeatmap({
                             prev === cell.key ? null : cell.key,
                           )
                         }
-                        aria-label={`${cell.count} contributions on ${cell.label}`}
+                        aria-label={t('dashboardPage.heatmap.cellAria', {
+                          count: cell.count,
+                          date: cell.label,
+                        })}
                         style={{ backgroundColor: palette[cell.level] }}
                         className={`h-3 w-3 cursor-pointer rounded-[3px] border transition-transform hover:scale-125 ${
                           selectedDate === cell.key
@@ -327,7 +346,7 @@ export function ActivityHeatmap({
       </div>
 
       <div className="flex items-center justify-end gap-1.5 text-[11px] text-muted-foreground">
-        <span>Less</span>
+        <span>{t('dashboardPage.heatmap.less')}</span>
         {palette.map((hex, idx) => (
           <span
             key={idx}
@@ -335,7 +354,7 @@ export function ActivityHeatmap({
             className="h-3 w-3 rounded-[2px] border border-black/15 dark:border-white/5"
           />
         ))}
-        <span>More</span>
+        <span>{t('dashboardPage.heatmap.more')}</span>
       </div>
 
       <AnimatePresence>
@@ -350,18 +369,24 @@ export function ActivityHeatmap({
             <div className="mb-3 flex items-center justify-between gap-2 border-b border-primary/20 pb-2.5">
               <div>
                 <p className="text-xs font-semibold text-foreground">
-                  Activity on{' '}
-                  {new Date(`${selectedDate}T00:00:00`).toLocaleDateString(undefined, {
-                    weekday: 'long',
-                    month: 'long',
-                    day: 'numeric',
-                    year: 'numeric',
+                  {t('dashboardPage.heatmap.activityOn', {
+                    date: new Date(`${selectedDate}T00:00:00`).toLocaleDateString(bcp47, {
+                      weekday: 'long',
+                      month: 'long',
+                      day: 'numeric',
+                      year: 'numeric',
+                    }),
                   })}
                 </p>
                 {dayDetail ? (
                   <p className="text-[11px] text-muted-foreground">
-                    {dayDetail.totalContributions} total contribution
-                    {dayDetail.totalContributions === 1 ? '' : 's'}
+                    {dayDetail.totalContributions === 1
+                      ? t('dashboardPage.heatmap.totalContributionOne', {
+                          count: dayDetail.totalContributions,
+                        })
+                      : t('dashboardPage.heatmap.totalContributionMany', {
+                          count: dayDetail.totalContributions,
+                        })}
                   </p>
                 ) : null}
               </div>
@@ -369,7 +394,7 @@ export function ActivityHeatmap({
                 type="button"
                 onClick={() => setSelectedDate(null)}
                 className="cursor-pointer rounded-lg p-1 text-muted-foreground hover:bg-card hover:text-foreground"
-                aria-label="Close day details"
+                aria-label={t('dashboardPage.heatmap.closeDayDetailsAria')}
               >
                 <Xmark className="h-4 w-4" />
               </button>
@@ -380,7 +405,7 @@ export function ActivityHeatmap({
             ) : !dayDetail ||
               (dayDetail.publicActivities.length === 0 && dayDetail.privateCount === 0) ? (
               <p className="py-3 text-center text-xs text-muted-foreground">
-                No recorded GitHub activity on this day.
+                {t('dashboardPage.heatmap.noDayActivity')}
               </p>
             ) : (
               <div className="space-y-2.5 text-xs">
@@ -413,7 +438,8 @@ export function ActivityHeatmap({
                       rel="noreferrer"
                       className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-primary hover:underline"
                     >
-                      GitHub <ArrowUpRightFromSquare className="h-3 w-3" />
+                      {t('dashboardPage.heatmap.githubLink')}{' '}
+                      <ArrowUpRightFromSquare className="h-3 w-3" />
                     </a>
                   </div>
                 ))}
@@ -426,15 +452,20 @@ export function ActivityHeatmap({
                       </div>
                       <div>
                         <p className="font-semibold text-foreground">
-                          {dayDetail.privateCount} private contribution
-                          {dayDetail.privateCount === 1 ? '' : 's'}
+                          {dayDetail.privateCount === 1
+                            ? t('dashboardPage.heatmap.privateContributionOne', {
+                                count: dayDetail.privateCount,
+                              })
+                            : t('dashboardPage.heatmap.privateContributionMany', {
+                                count: dayDetail.privateCount,
+                              })}
                         </p>
                         <p className="text-[11px] text-muted-foreground">
-                          Locked — private repository names and commit messages are hidden for privacy.
+                          {t('dashboardPage.heatmap.privateLockedDesc')}
                         </p>
                       </div>
                     </div>
-                    <Badge variant="idle">Private</Badge>
+                    <Badge variant="idle">{t('dashboardPage.heatmap.privateBadge')}</Badge>
                   </div>
                 ) : null}
               </div>

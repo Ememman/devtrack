@@ -33,21 +33,21 @@ import { useToast } from '@/providers/toast-provider';
 import { devtrackService } from '@/services/devtrack.service';
 import { authStorage } from '@/store/auth-storage';
 
-const COLLECTED_ITEMS = [
-  'GitHub metadata (repositories, commits, PRs, issues, reviews, contribution counts) synced 24/7.',
-  'Active foreground Windows app name, executable identifier, and session duration during scheduled working hours.',
-  'Authorized browser hostnames only (e.g. github.com, facebook.com) when the tab is active and focused.',
-  'OS idle intervals (duration only) so idle time is never misclassified as productive or distracting.',
-  'Projects, milestones, focus sessions, goals, and developer journal entries you explicitly create.',
-];
+const COLLECTED_KEYS = [
+  'privacyPage.collected1',
+  'privacyPage.collected2',
+  'privacyPage.collected3',
+  'privacyPage.collected4',
+  'privacyPage.collected5',
+] as const;
 
-const NEVER_COLLECTED_ITEMS = [
-  'Source code, editor file contents, or clipboard contents.',
-  'Keystrokes, mouse coordinates, screenshots, or webcam/microphone data.',
-  'Private chat messages, Discord/Slack conversations, or emails (titles are stripped locally before sync).',
-  'Password managers (1Password, Bitwarden, KeePass, Dashlane, LastPass, etc.) or banking/OTP windows.',
-  'Incognito / InPrivate browsing tabs or unlisted website domains.',
-];
+const NEVER_COLLECTED_KEYS = [
+  'privacyPage.neverCollected1',
+  'privacyPage.neverCollected2',
+  'privacyPage.neverCollected3',
+  'privacyPage.neverCollected4',
+  'privacyPage.neverCollected5',
+] as const;
 
 export default function PrivacyCenterPage() {
   const router = useRouter();
@@ -96,10 +96,16 @@ export default function PrivacyCenterPage() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['settings'] });
       await queryClient.invalidateQueries({ queryKey: ['setup-health'] });
-      toast.success('Privacy preferences saved', 'Your consent & feature opt-ins are updated.');
+      toast.success(
+        t('privacyPage.toastConsentSavedTitle'),
+        t('privacyPage.toastConsentSavedDesc'),
+      );
     },
     onError: () =>
-      toast.error('Save failed', 'Could not update your privacy preferences right now.'),
+      toast.error(
+        t('privacyPage.toastSaveFailedTitle'),
+        t('privacyPage.toastConsentSaveFailedDesc'),
+      ),
   });
 
   const handleCompaction = async (dryRun: boolean) => {
@@ -108,20 +114,33 @@ export default function PrivacyCenterPage() {
       const res = await devtrackService.compactRetention({ dryRun, graceDays: 7 });
       setCompactionPreview(res);
       if (res.skipped) {
-        toast.info('Retention set to Forever', 'No raw segments are eligible for compaction.');
+        toast.info(
+          t('privacyPage.toastRetentionForeverTitle'),
+          t('privacyPage.toastRetentionForeverDesc'),
+        );
       } else if (dryRun) {
         toast.info(
-          'Dry-run preview ready',
-          `${res.rolledUpDays} day(s) would be rolled up and ${res.deletedSegments} segment(s) purged.`,
+          t('privacyPage.toastDryRunTitle'),
+          t('privacyPage.toastDryRunDesc', {
+            days: res.rolledUpDays,
+            segments: res.deletedSegments,
+          }),
         );
       } else {
         toast.success(
-          'Compaction completed',
-          `Rolled up ${res.rolledUpDays} day(s), soft-deleted ${res.softDeletedSegments ?? 0}, purged ${res.deletedSegments} segment(s).`,
+          t('privacyPage.toastCompactionDoneTitle'),
+          t('privacyPage.toastCompactionDoneDesc', {
+            days: res.rolledUpDays,
+            softDeleted: res.softDeletedSegments ?? 0,
+            deleted: res.deletedSegments,
+          }),
         );
       }
     } catch {
-      toast.error('Compaction failed', 'Could not evaluate retention compaction.');
+      toast.error(
+        t('privacyPage.toastCompactionFailedTitle'),
+        t('privacyPage.toastCompactionFailedDesc'),
+      );
     } finally {
       setCompacting(false);
     }
@@ -147,7 +166,9 @@ export default function PrivacyCenterPage() {
       });
       if (!res.ok) {
         const errBody = (await res.json().catch(() => null)) as { message?: string } | null;
-        throw new Error(errBody?.message ?? `CSV export failed (${res.status})`);
+        throw new Error(
+          errBody?.message ?? t('privacyPage.csvExportStatusError', { status: res.status }),
+        );
       }
       const csvText = await res.text();
       const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8' });
@@ -157,9 +178,15 @@ export default function PrivacyCenterPage() {
       a.download = `devtrack-${dataset}-${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
       URL.revokeObjectURL(url);
-      toast.success('CSV exported', `Downloaded ${dataset} CSV.`);
+      toast.success(
+        t('privacyPage.toastCsvExportedTitle'),
+        t('privacyPage.toastCsvExportedDesc', { dataset }),
+      );
     } catch (err) {
-      toast.error('CSV export failed', err instanceof Error ? err.message : 'Step-up verification required.');
+      toast.error(
+        t('privacyPage.toastCsvFailedTitle'),
+        err instanceof Error ? err.message : t('privacyPage.stepUpRequiredFallback'),
+      );
     }
   };
 
@@ -173,9 +200,15 @@ export default function PrivacyCenterPage() {
       a.download = `devtrack-export-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      toast.success('Export downloaded', 'Your full DevTrack JSON archive is ready.');
+      toast.success(
+        t('privacyPage.toastExportDoneTitle'),
+        t('privacyPage.toastExportDoneDesc'),
+      );
     } catch (err) {
-      toast.error('Export failed', err instanceof Error ? err.message : 'Step-up verification required.');
+      toast.error(
+        t('privacyPage.toastExportFailedTitle'),
+        err instanceof Error ? err.message : t('privacyPage.stepUpRequiredFallback'),
+      );
     }
   };
 
@@ -186,10 +219,16 @@ export default function PrivacyCenterPage() {
       await devtrackService.deleteAccount(getStepUpProof());
       authStorage.clear();
       await logout().catch(() => {});
-      toast.info('Account permanently deleted', 'All your DevTrack data has been erased.');
+      toast.info(
+        t('privacyPage.toastDeletedTitle'),
+        t('privacyPage.toastDeletedDesc'),
+      );
       router.replace('/register');
     } catch (err) {
-      toast.error('Deletion failed', err instanceof Error ? err.message : 'Could not delete your account.');
+      toast.error(
+        t('privacyPage.toastDeleteFailedTitle'),
+        err instanceof Error ? err.message : t('privacyPage.toastDeleteFailedDesc'),
+      );
     } finally {
       setDeleting(false);
     }
@@ -209,16 +248,16 @@ export default function PrivacyCenterPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <CheckCircle2 className="h-4 w-4 text-[color:var(--success)]" />
-              What DevTrack Collects
+              {t('privacyPage.collectsTitle')}
             </CardTitle>
-            <CardDescription>Only the minimum signals needed for developer analytics</CardDescription>
+            <CardDescription>{t('privacyPage.collectsDesc')}</CardDescription>
           </CardHeader>
           <CardContent>
             <ul className="space-y-2.5 text-xs text-foreground/90">
-              {COLLECTED_ITEMS.map((item) => (
-                <li key={item} className="flex items-start gap-2">
+              {COLLECTED_KEYS.map((key) => (
+                <li key={key} className="flex items-start gap-2">
                   <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[color:var(--success)]" />
-                  <span>{item}</span>
+                  <span>{t(key)}</span>
                 </li>
               ))}
             </ul>
@@ -229,16 +268,16 @@ export default function PrivacyCenterPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <XCircle className="h-4 w-4 text-primary" />
-              What DevTrack NEVER Collects
+              {t('privacyPage.neverCollectsTitle')}
             </CardTitle>
-            <CardDescription>Enforced locally in Electron &amp; Extension before any network call</CardDescription>
+            <CardDescription>{t('privacyPage.neverCollectsDesc')}</CardDescription>
           </CardHeader>
           <CardContent>
             <ul className="space-y-2.5 text-xs text-foreground/90">
-              {NEVER_COLLECTED_ITEMS.map((item) => (
-                <li key={item} className="flex items-start gap-2">
+              {NEVER_COLLECTED_KEYS.map((key) => (
+                <li key={key} className="flex items-start gap-2">
                   <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-                  <span>{item}</span>
+                  <span>{t(key)}</span>
                 </li>
               ))}
             </ul>
@@ -250,41 +289,47 @@ export default function PrivacyCenterPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <ShieldCheck className="h-4 w-4 text-primary" />
-            Built-In On-Device Protections
+            {t('privacyPage.protectionsTitle')}
           </CardTitle>
         </CardHeader>
         <CardContent className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
           <div className="rounded-xl border border-border bg-elevated/40 p-3.5 space-y-1">
             <div className="flex items-center gap-2 font-semibold text-foreground">
               <EyeOff className="h-4 w-4 text-primary" />
-              Sensitive-App Blocklist
+              {t('privacyPage.blocklistTitle')}
             </div>
-            <p className="text-muted-foreground">
-              Password managers (1Password, Bitwarden, KeePass, etc.) and banking/OTP/Incognito windows are dropped locally by default.
-            </p>
-            <Badge variant="productive" className="mt-1">Active by default</Badge>
+            <p className="text-muted-foreground">{t('privacyPage.blocklistDesc')}</p>
+            <Badge variant="productive" className="mt-1">
+              {t('privacyPage.activeByDefault')}
+            </Badge>
           </div>
 
           <div className="rounded-xl border border-border bg-elevated/40 p-3.5 space-y-1">
             <div className="flex items-center gap-2 font-semibold text-foreground">
               <Lock className="h-4 w-4 text-primary" />
-              Title Stripping
+              {t('privacyPage.titleStrippingTitle')}
             </div>
-            <p className="text-muted-foreground">
-              Chat &amp; email apps (Discord, Slack, Teams, WhatsApp, Outlook) never record window titles — only app duration.
-            </p>
-            <Badge variant="productive" className="mt-1">Active by default</Badge>
+            <p className="text-muted-foreground">{t('privacyPage.titleStrippingDesc')}</p>
+            <Badge variant="productive" className="mt-1">
+              {t('privacyPage.activeByDefault')}
+            </Badge>
           </div>
 
           <div className="rounded-xl border border-border bg-elevated/40 p-3.5 space-y-1">
             <div className="flex items-center gap-2 font-semibold text-foreground">
               <Keyboard className="h-4 w-4 text-primary" />
-              Global Pause Hotkey
+              {t('privacyPage.hotkeyTitle')}
             </div>
             <p className="text-muted-foreground">
-              Press <kbd className="rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[10px]">Ctrl + Shift + P</kbd> anywhere on Windows to pause or resume desktop tracking instantly.
+              {t('privacyPage.hotkeyDescPrefix')}{' '}
+              <kbd className="rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[10px]">
+                Ctrl + Shift + P
+              </kbd>{' '}
+              {t('privacyPage.hotkeyDescSuffix')}
             </p>
-            <Badge variant="outline" className="mt-1">Electron Companion</Badge>
+            <Badge variant="outline" className="mt-1">
+              {t('privacyPage.electronCompanionBadge')}
+            </Badge>
           </div>
         </CardContent>
       </Card>
@@ -295,11 +340,9 @@ export default function PrivacyCenterPage() {
             <div>
               <CardTitle className="flex items-center gap-2 text-base">
                 <Eye className="h-4 w-4 text-primary" />
-                What Leaves My Device — Live Payload Viewer
+                {t('privacyPage.liveViewerTitle')}
               </CardTitle>
-              <CardDescription>
-                Inspect the exact sanitized payloads stored for your account from each opt-in sensor. No source code, full URLs, keystrokes, or incognito tabs are ever sent.
-              </CardDescription>
+              <CardDescription>{t('privacyPage.liveViewerDesc')}</CardDescription>
             </div>
             <Button
               type="button"
@@ -309,7 +352,7 @@ export default function PrivacyCenterPage() {
               onClick={() => void refetchTelemetryPreview()}
             >
               <RefreshCw className={`h-3.5 w-3.5 ${refreshingPreview ? 'animate-spin' : ''}`} />
-              Refresh
+              {t('common.refresh')}
             </Button>
           </div>
         </CardHeader>
@@ -317,10 +360,10 @@ export default function PrivacyCenterPage() {
           <div className="flex flex-wrap gap-1.5">
             {(
               [
-                { id: 'desktop', label: 'Desktop Companion', icon: Monitor },
-                { id: 'browser', label: 'Browser Extension', icon: Globe },
-                { id: 'ide', label: 'VS Code IDE', icon: Code2 },
-                { id: 'calendar', label: 'Calendar (.ics)', icon: Calendar },
+                { id: 'desktop', labelKey: 'privacyPage.sensorDesktop', icon: Monitor },
+                { id: 'browser', labelKey: 'privacyPage.sensorBrowser', icon: Globe },
+                { id: 'ide', labelKey: 'privacyPage.sensorIde', icon: Code2 },
+                { id: 'calendar', labelKey: 'privacyPage.sensorCalendar', icon: Calendar },
               ] as const
             ).map((tab) => {
               const Icon = tab.icon;
@@ -339,7 +382,7 @@ export default function PrivacyCenterPage() {
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
-                  <span>{tab.label}</span>
+                  <span>{t(tab.labelKey)}</span>
                   <span className="rounded-full bg-background/80 px-1.5 py-0.5 font-mono text-[10px]">
                     {count}
                   </span>
@@ -350,25 +393,33 @@ export default function PrivacyCenterPage() {
 
           {loadingPreview || !activeSensorData ? (
             <div className="rounded-xl border border-border bg-elevated/30 p-6 text-center text-muted-foreground">
-              Loading recent sanitized payloads…
+              {t('privacyPage.loadingPayloads')}
             </div>
           ) : (
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-elevated/30 px-3.5 py-2.5">
                 <div className="flex items-center gap-2">
-                  <span className="font-semibold text-foreground">Sensor Status:</span>
+                  <span className="font-semibold text-foreground">
+                    {t('privacyPage.sensorStatus')}
+                  </span>
                   <Badge variant={activeSensorData.optedIn ? 'productive' : 'outline'}>
-                    {activeSensorData.optedIn ? 'Opted In' : 'Opted Out'}
+                    {activeSensorData.optedIn
+                      ? t('privacyPage.optedIn')
+                      : t('privacyPage.optedOut')}
                   </Badge>
                 </div>
                 <span className="font-mono text-[11px] text-muted-foreground">
-                  Showing latest {activeSensorData.recentPayloads.length} of up to 5 records
+                  {t('privacyPage.showingLatestRecords', {
+                    count: activeSensorData.recentPayloads.length,
+                  })}
                 </span>
               </div>
 
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 <div className="space-y-1.5 rounded-xl border border-[color:var(--success)]/25 bg-[color:var(--success)]/[0.04] p-3">
-                  <p className="font-semibold text-[color:var(--success)]">Fields Allowed &amp; Stored</p>
+                  <p className="font-semibold text-[color:var(--success)]">
+                    {t('privacyPage.fieldsAllowed')}
+                  </p>
                   <div className="flex flex-wrap gap-1.5">
                     {activeSensorData.storedFields.map((field) => (
                       <code
@@ -381,7 +432,9 @@ export default function PrivacyCenterPage() {
                   </div>
                 </div>
                 <div className="space-y-1.5 rounded-xl border border-primary/25 bg-primary/[0.04] p-3">
-                  <p className="font-semibold text-primary">Never Sent / Redacted Locally</p>
+                  <p className="font-semibold text-primary">
+                    {t('privacyPage.fieldsNeverSent')}
+                  </p>
                   <div className="flex flex-wrap gap-1.5">
                     {activeSensorData.neverStoredFields.map((field) => (
                       <span
@@ -398,8 +451,8 @@ export default function PrivacyCenterPage() {
               {activeSensorData.recentPayloads.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-border bg-background/50 p-5 text-center text-muted-foreground">
                   {activeSensorData.optedIn
-                    ? 'No sanitized payloads have been received from this sensor yet.'
-                    : 'This sensor is currently opted out — nothing leaves your device for this source.'}
+                    ? t('privacyPage.noPayloadsYet')
+                    : t('privacyPage.sensorOptedOutDesc')}
                 </div>
               ) : (
                 <pre className="max-h-72 overflow-auto rounded-xl border border-border bg-background/80 p-3.5 font-mono text-[11px] leading-relaxed text-foreground">
@@ -417,16 +470,16 @@ export default function PrivacyCenterPage() {
             <div>
               <CardTitle className="flex items-center gap-2 text-base">
                 <ShieldCheck className="h-4 w-4 text-primary" />
-                Tracking Consent &amp; Per-Feature Opt-In
+                {t('privacyPage.consentTitle')}
               </CardTitle>
-              <CardDescription>
-                Control exactly which telemetry sources are enabled for your account. Changes take effect immediately and are recorded in your audit log.
-              </CardDescription>
+              <CardDescription>{t('privacyPage.consentDesc')}</CardDescription>
             </div>
             {prefs?.trackingConsentAcceptedAt ? (
               <Badge variant="productive">
-                Consent v{prefs.trackingConsentVersion ?? '1.0'} ·{' '}
-                {new Date(prefs.trackingConsentAcceptedAt).toLocaleDateString()}
+                {t('privacyPage.consentAcceptedBadge', {
+                  version: prefs.trackingConsentVersion ?? '1.0',
+                  date: new Date(prefs.trackingConsentAcceptedAt).toLocaleDateString(),
+                })}
               </Badge>
             ) : (
               <Button
@@ -440,7 +493,7 @@ export default function PrivacyCenterPage() {
                   })
                 }
               >
-                Confirm Tracking Consent (v1.0)
+                {t('privacyPage.confirmConsentBtn')}
               </Button>
             )}
           </div>
@@ -450,44 +503,44 @@ export default function PrivacyCenterPage() {
             [
               {
                 key: 'optInGitHubSync',
-                label: 'GitHub 24/7 Contribution Sync',
-                desc: 'Sync repositories, commits, issues, PRs, and reviews via GitHub API & webhooks.',
+                labelKey: 'privacyPage.optInGithubTitle',
+                descKey: 'privacyPage.optInGithubDesc',
                 checked: prefs?.optInGitHubSync ?? true,
               },
               {
                 key: 'optInDesktopTracking',
-                label: 'Desktop Companion App Tracking',
-                desc: 'Record foreground Windows app names & idle intervals during scheduled working hours.',
+                labelKey: 'privacyPage.optInDesktopTitle',
+                descKey: 'privacyPage.optInDesktopDesc',
                 checked: prefs?.optInDesktopTracking ?? false,
               },
               {
                 key: 'optInBrowserExtension',
-                label: 'Browser Extension Domain Tracking',
-                desc: 'Record active tab durations only for explicitly authorized domains (never incognito).',
+                labelKey: 'privacyPage.optInBrowserTitle',
+                descKey: 'privacyPage.optInBrowserDesc',
                 checked: prefs?.optInBrowserExtension ?? false,
               },
               {
                 key: 'optInIdeTelemetry',
-                label: 'VS Code IDE Telemetry (Opt-In)',
-                desc: 'Record workspace basename, programming languageId, and optional Git branch duration. Never collects code, filenames, or keystrokes.',
+                labelKey: 'privacyPage.optInIdeTitle',
+                descKey: 'privacyPage.optInIdeDesc',
                 checked: prefs?.optInIdeTelemetry ?? false,
               },
               {
                 key: 'optInCalendarSync',
-                label: 'Calendar Meeting Load Sync (Opt-In)',
-                desc: 'Import read-only .ics meeting blocks (titles stripped by default; never attendees or descriptions) to measure deep-work windows.',
+                labelKey: 'privacyPage.optInCalendarTitle',
+                descKey: 'privacyPage.optInCalendarDesc',
                 checked: prefs?.optInCalendarSync ?? false,
               },
               {
                 key: 'optInAiSummaries',
-                label: 'Opt-In AI Engineering Summaries',
-                desc: 'Generate weekly/standup summaries strictly from aggregate counts you preview and hash-confirm first. Never sends code, window titles, or emails.',
+                labelKey: 'privacyPage.optInAiTitle',
+                descKey: 'privacyPage.optInAiDesc',
                 checked: prefs?.optInAiSummaries ?? false,
               },
               {
                 key: 'optInWrappedAnalytics',
-                label: 'Monthly & Yearly Wrapped Reports',
-                desc: 'Aggregate GitHub and productivity milestones into personal Wrapped snapshots.',
+                labelKey: 'privacyPage.optInWrappedTitle',
+                descKey: 'privacyPage.optInWrappedDesc',
                 checked: prefs?.optInWrappedAnalytics ?? true,
               },
             ] as const
@@ -497,7 +550,7 @@ export default function PrivacyCenterPage() {
               className="flex items-start gap-3 rounded-xl border border-border bg-elevated/30 p-3.5"
             >
               <CraftCheckbox
-                ariaLabel={`Toggle ${item.label}`}
+                ariaLabel={t('privacyPage.toggleOptInAria', { label: t(item.labelKey) })}
                 checked={item.checked}
                 onChange={(checked) =>
                   updateConsentMutation.mutate({
@@ -509,8 +562,8 @@ export default function PrivacyCenterPage() {
                 }
               />
               <div className="space-y-0.5">
-                <p className="font-semibold text-foreground">{item.label}</p>
-                <p className="text-muted-foreground">{item.desc}</p>
+                <p className="font-semibold text-foreground">{t(item.labelKey)}</p>
+                <p className="text-muted-foreground">{t(item.descKey)}</p>
               </div>
             </div>
           ))}
@@ -523,16 +576,18 @@ export default function PrivacyCenterPage() {
             <div>
               <CardTitle className="flex items-center gap-2 text-base">
                 <Database className="h-4 w-4 text-primary" />
-                Retention &amp; Compaction Preview
+                {t('privacyPage.retentionTitle')}
               </CardTitle>
               <CardDescription>
-                Current raw segment retention:{' '}
+                {t('privacyPage.retentionDescPrefix')}{' '}
                 <strong>
                   {prefs?.rawSegmentRetentionDays === 0
-                    ? 'Forever'
-                    : `${prefs?.rawSegmentRetentionDays ?? 180} days`}
+                    ? t('privacyPage.forever')
+                    : t('privacyPage.retentionDaysValue', {
+                        days: prefs?.rawSegmentRetentionDays ?? 180,
+                      })}
                 </strong>
-                . Older segments are rolled into DailyProductivityRollup, soft-deleted for a 7-day grace period, and then purged.
+                {t('privacyPage.retentionDescSuffix')}
               </CardDescription>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -544,7 +599,9 @@ export default function PrivacyCenterPage() {
                 onClick={() => void handleCompaction(true)}
               >
                 <Play className="h-3.5 w-3.5" />
-                {compacting ? 'Evaluating…' : 'Preview Dry-Run'}
+                {compacting
+                  ? t('privacyPage.evaluating')
+                  : t('privacyPage.previewDryRun')}
               </Button>
               <Button
                 type="button"
@@ -552,7 +609,7 @@ export default function PrivacyCenterPage() {
                 disabled={compacting}
                 onClick={() => void handleCompaction(false)}
               >
-                Run Compaction Now
+                {t('privacyPage.runCompactionNow')}
               </Button>
             </div>
           </div>
@@ -565,25 +622,27 @@ export default function PrivacyCenterPage() {
               className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-elevated/35 p-3.5 text-xs sm:grid-cols-4"
             >
               <div>
-                <p className="text-muted-foreground">Mode</p>
+                <p className="text-muted-foreground">{t('privacyPage.compactionMode')}</p>
                 <p className="mt-0.5 font-mono font-semibold text-foreground">
-                  {compactionPreview.dryRun ? 'Dry-Run (No Changes)' : 'Applied'}
+                  {compactionPreview.dryRun
+                    ? t('privacyPage.modeDryRun')
+                    : t('privacyPage.modeApplied')}
                 </p>
               </div>
               <div>
-                <p className="text-muted-foreground">Days Rolled Up</p>
+                <p className="text-muted-foreground">{t('privacyPage.daysRolledUp')}</p>
                 <p className="mt-0.5 font-mono font-semibold text-foreground">
                   {compactionPreview.rolledUpDays}
                 </p>
               </div>
               <div>
-                <p className="text-muted-foreground">Soft-Deleted (7d Grace)</p>
+                <p className="text-muted-foreground">{t('privacyPage.softDeletedGrace')}</p>
                 <p className="mt-0.5 font-mono font-semibold text-foreground">
                   {compactionPreview.softDeletedSegments ?? 0}
                 </p>
               </div>
               <div>
-                <p className="text-muted-foreground">Segments Purged</p>
+                <p className="text-muted-foreground">{t('privacyPage.segmentsPurged')}</p>
                 <p className="mt-0.5 font-mono font-semibold text-foreground">
                   {compactionPreview.deletedSegments}
                 </p>
@@ -597,11 +656,9 @@ export default function PrivacyCenterPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base text-[color:var(--danger)]">
             <ShieldAlert className="h-4 w-4" />
-            Export &amp; Permanent Account Deletion
+            {t('privacyPage.exportDeleteTitle')}
           </CardTitle>
-          <CardDescription>
-            Download a full JSON archive of your data, or permanently delete your account and cascade-erase every collection in MongoDB.
-          </CardDescription>
+          <CardDescription>{t('privacyPage.exportDeleteDesc')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2 rounded-xl border border-border bg-muted/20 p-3.5 text-xs">
@@ -631,7 +688,7 @@ export default function PrivacyCenterPage() {
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="outline" onClick={() => void handleExport()}>
               <ArrowDownToLine className="h-4 w-4" />
-              Export All Data (JSON)
+              {t('privacyPage.exportAllJson')}
             </Button>
             {(['segments', 'commits', 'journal', 'projects'] as const).map((ds) => (
               <Button
@@ -642,27 +699,30 @@ export default function PrivacyCenterPage() {
                 onClick={() => void handleCsvExport(ds)}
               >
                 <FileSpreadsheet className="h-3.5 w-3.5" />
-                CSV: {ds}
+                {t('privacyPage.csvDatasetBtn', { dataset: ds })}
               </Button>
             ))}
           </div>
 
           <p className="text-[11px] text-muted-foreground">
-            <strong>Backup-retention note:</strong> Permanent deletion immediately erases all live MongoDB records across every collection. Encrypted MongoDB Atlas point-in-time snapshots expire automatically according to your Atlas backup retention window (typically 7–35 days) and are never restored for deleted accounts.
+            <strong>{t('privacyPage.backupNoteTitle')}</strong>{' '}
+            {t('privacyPage.backupNoteBody')}
           </p>
 
           <div className="space-y-2.5 rounded-xl border border-[color:var(--danger)]/35 bg-[color:var(--danger)]/[0.06] p-4 text-xs">
             <p className="font-semibold text-[color:var(--danger)]">
-              Danger Zone — Permanent Account Deletion (Irreversible)
+              {t('privacyPage.dangerZoneTitle')}
             </p>
             <p className="text-muted-foreground">
-              Type <code className="font-mono font-bold text-foreground">DELETE</code> below to permanently erase your user account, sessions, GitHub records, desktop activity segments, projects, journal, goals, and Wrapped reports.
+              {t('privacyPage.dangerZoneDescPrefix')}{' '}
+              <code className="font-mono font-bold text-foreground">DELETE</code>{' '}
+              {t('privacyPage.dangerZoneDescSuffix')}
             </p>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <Input
                 value={confirmDeleteText}
                 onChange={(e) => setConfirmDeleteText(e.target.value)}
-                placeholder="Type DELETE to confirm"
+                placeholder={t('privacyPage.confirmDeletePlaceholder')}
                 className="h-9 font-mono text-xs sm:max-w-xs"
               />
               <Button
@@ -672,7 +732,9 @@ export default function PrivacyCenterPage() {
                 onClick={() => void handlePermanentDelete()}
               >
                 <TrashBin className="h-4 w-4" />
-                {deleting ? 'Deleting...' : 'Permanently Delete Account'}
+                {deleting
+                  ? t('privacyPage.deletingAccount')
+                  : t('privacyPage.deleteAccountBtn')}
               </Button>
             </div>
           </div>

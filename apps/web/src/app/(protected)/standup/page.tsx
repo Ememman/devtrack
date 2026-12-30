@@ -129,8 +129,8 @@ export default function StandupDigestPage() {
     });
     const heading =
       range === 'daily'
-        ? `Daily Standup — ${dateLabel}`
-        : `Weekly Engineering Digest — ${dateLabel}`;
+        ? t('journeyPages.standup.reportDailyHeading', { date: dateLabel })
+        : t('journeyPages.standup.reportWeeklyHeading', { date: dateLabel });
 
     const h = (text: string) =>
       format === 'markdown'
@@ -147,7 +147,13 @@ export default function StandupDigestPage() {
       '',
     ];
 
-    lines.push(h(range === 'daily' ? 'Completed (Last 24h)' : 'Highlights (Last 7 Days)'));
+    lines.push(
+      h(
+        range === 'daily'
+          ? t('journeyPages.standup.sectionCompleted24h')
+          : t('journeyPages.standup.sectionHighlights7d'),
+      ),
+    );
 
     let hasCompleted = false;
 
@@ -158,7 +164,9 @@ export default function StandupDigestPage() {
         lines.push(`- ${firstLine} (${code(c.repositoryName)} · ${code(c.sha.slice(0, 7))})`);
       }
       if (recentCommits.length > 12) {
-        lines.push(`- ...and ${recentCommits.length - 12} more commits`);
+        lines.push(
+          `- ${t('journeyPages.standup.moreCommits', { count: recentCommits.length - 12 })}`,
+        );
       }
     }
 
@@ -181,28 +189,34 @@ export default function StandupDigestPage() {
     }
 
     if (!hasCompleted) {
-      lines.push('- No GitHub commits, PRs, or issues recorded in this window yet.');
+      lines.push(`- ${t('journeyPages.standup.noGithubActivity')}`);
     }
 
     if (includeProductivity && productivity) {
       lines.push('');
-      lines.push(h('Focus & Productivity'));
+      lines.push(h(t('journeyPages.standup.sectionFocusProductivity')));
       lines.push(
-        `- Productive Active Time: ${formatDurationSeconds(productivity.productiveSeconds)} (${productivity.productivityPercentage}% score)`,
+        `- ${t('journeyPages.standup.productiveActiveTimeLine', {
+          duration: formatDurationSeconds(productivity.productiveSeconds),
+          score: productivity.productivityPercentage,
+        })}`,
       );
       if (recentFocus.length > 0) {
         const totalFocusMin = Math.round(
           recentFocus.reduce((acc, f) => acc + f.actualProductiveSeconds, 0) / 60,
         );
         lines.push(
-          `- Focus Sessions: ${recentFocus.length} session(s) totaling ${totalFocusMin}m`,
+          `- ${t('journeyPages.standup.focusSessionsLine', {
+            count: recentFocus.length,
+            minutes: totalFocusMin,
+          })}`,
         );
       }
     }
 
     if (includeJournal && recentJournal.length > 0) {
       lines.push('');
-      lines.push(h('Developer Journal Notes'));
+      lines.push(h(t('journeyPages.standup.sectionJournalNotes')));
       for (const entry of recentJournal.slice(0, 5)) {
         lines.push(`- [${entry.category}] ${entry.title}`);
       }
@@ -210,20 +224,26 @@ export default function StandupDigestPage() {
 
     if (todayPlan.trim()) {
       lines.push('');
-      lines.push(h(range === 'daily' ? "Today's Priorities" : 'Next Week Focus'));
+      lines.push(
+        h(
+          range === 'daily'
+            ? t('journeyPages.standup.sectionTodaysPriorities')
+            : t('journeyPages.standup.sectionNextWeekFocus'),
+        ),
+      );
       for (const line of todayPlan.split('\n').filter((l) => l.trim())) {
         lines.push(`- ${line.replace(/^[-*]\s*/, '').trim()}`);
       }
     }
 
     lines.push('');
-    lines.push(h('Blockers'));
+    lines.push(h(t('journeyPages.standup.sectionBlockers')));
     if (blockers.trim()) {
       for (const line of blockers.split('\n').filter((l) => l.trim())) {
         lines.push(`- ${line.replace(/^[-*]\s*/, '').trim()}`);
       }
     } else {
-      lines.push('- None');
+      lines.push(`- ${t('journeyPages.standup.blockersNone')}`);
     }
 
     return lines.join('\n');
@@ -243,6 +263,7 @@ export default function StandupDigestPage() {
     recentJournal,
     todayPlan,
     blockers,
+    t,
   ]);
 
   const handleCopy = async () => {
@@ -250,12 +271,21 @@ export default function StandupDigestPage() {
       await navigator.clipboard.writeText(generatedReport);
       setCopied(true);
       toast.success(
-        'Report copied',
-        `${range === 'daily' ? 'Daily standup' : 'Weekly digest'} copied as ${format}.`,
+        t('journeyPages.standup.toastCopiedTitle'),
+        t('journeyPages.standup.toastCopiedDesc', {
+          type:
+            range === 'daily'
+              ? t('journeyPages.standup.typeDaily')
+              : t('journeyPages.standup.typeWeekly'),
+          format,
+        }),
       );
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast.error('Copy failed', 'Could not access clipboard.');
+      toast.error(
+        t('journeyPages.standup.toastCopyFailedTitle'),
+        t('journeyPages.standup.toastCopyFailedDesc'),
+      );
     }
   };
 
@@ -267,7 +297,10 @@ export default function StandupDigestPage() {
     a.download = `devtrack-${range}-standup-${new Date().toISOString().slice(0, 10)}.md`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success('Markdown downloaded', 'Your engineering digest file is ready.');
+    toast.success(
+      t('journeyPages.standup.toastDownloadedTitle'),
+      t('journeyPages.standup.toastDownloadedDesc'),
+    );
   };
 
   const saveToJournal = useMutation({
@@ -280,8 +313,8 @@ export default function StandupDigestPage() {
       return devtrackService.createJournal({
         title:
           range === 'daily'
-            ? `End-of-Day Standup — ${dateLabel}`
-            : `Weekly Digest — ${dateLabel}`,
+            ? t('journeyPages.standup.journalDailyTitle', { date: dateLabel })
+            : t('journeyPages.standup.journalWeeklyTitle', { date: dateLabel }),
         description: generatedReport,
         category: 'reflection',
         tags: [range === 'daily' ? 'eod-review' : 'weekly-digest', 'standup'],
@@ -289,11 +322,17 @@ export default function StandupDigestPage() {
       });
     },
     onSuccess: () => {
-      toast.success('Saved to Journal', 'Recorded as a reflection in your Developer Journal.');
+      toast.success(
+        t('journeyPages.standup.toastJournalSavedTitle'),
+        t('journeyPages.standup.toastJournalSavedDesc'),
+      );
       void queryClient.invalidateQueries({ queryKey: ['journal'] });
     },
     onError: () => {
-      toast.error('Save failed', 'Could not save digest to Journal.');
+      toast.error(
+        t('journeyPages.standup.toastSaveFailedTitle'),
+        t('journeyPages.standup.toastSaveFailedDesc'),
+      );
     },
   });
 
@@ -306,7 +345,9 @@ export default function StandupDigestPage() {
         title={t('pages.standup.title')}
         badge={
           <Badge variant="outline" className="font-mono text-[11px]">
-            {range === 'daily' ? 'Last 24h' : 'Last 7d'}
+            {range === 'daily'
+              ? t('journeyPages.standup.badge24h')
+              : t('journeyPages.standup.badge7d')}
           </Badge>
         }
         description={t('pages.standup.description')}
@@ -324,17 +365,19 @@ export default function StandupDigestPage() {
                       : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
-                  {r === 'daily' ? 'Daily (24h)' : 'Weekly (7d)'}
+                  {r === 'daily'
+                    ? t('journeyPages.standup.rangeDaily')
+                    : t('journeyPages.standup.rangeWeekly')}
                 </button>
               ))}
             </div>
             <Button type="button" size="sm" onClick={() => void handleCopy()}>
               {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-              {copied ? 'Copied' : 'Copy Report'}
+              {copied ? t('common.copied') : t('journeyPages.standup.copyReport')}
             </Button>
             <Button type="button" size="sm" variant="outline" onClick={handleDownload}>
               <Download className="h-3.5 w-3.5" />
-              Export .md
+              {t('journeyPages.standup.exportMd')}
             </Button>
             <Button
               type="button"
@@ -344,7 +387,9 @@ export default function StandupDigestPage() {
               onClick={() => saveToJournal.mutate()}
             >
               <BookOpen className="h-3.5 w-3.5" />
-              {saveToJournal.isPending ? 'Saving…' : 'Save to Journal'}
+              {saveToJournal.isPending
+                ? t('common.saving')
+                : t('journeyPages.standup.saveToJournal')}
             </Button>
           </div>
         }
@@ -358,7 +403,9 @@ export default function StandupDigestPage() {
               <GitCommitHorizontal className="h-4 w-4" />
             </div>
             <div>
-              <p className="text-[11px] text-muted-foreground">Commits</p>
+              <p className="text-[11px] text-muted-foreground">
+                {t('journeyPages.standup.metricCommits')}
+              </p>
               <p className="font-mono text-xl font-bold text-foreground">
                 {recentCommits.length}
               </p>
@@ -371,7 +418,9 @@ export default function StandupDigestPage() {
               <GitPullRequest className="h-4 w-4" />
             </div>
             <div>
-              <p className="text-[11px] text-muted-foreground">Active / Recent PRs</p>
+              <p className="text-[11px] text-muted-foreground">
+                {t('journeyPages.standup.metricActivePrs')}
+              </p>
               <p className="font-mono text-xl font-bold text-foreground">
                 {recentPrs.length}
               </p>
@@ -384,7 +433,9 @@ export default function StandupDigestPage() {
               <Timer className="h-4 w-4" />
             </div>
             <div>
-              <p className="text-[11px] text-muted-foreground">Productive Time</p>
+              <p className="text-[11px] text-muted-foreground">
+                {t('journeyPages.standup.metricProductiveTime')}
+              </p>
               <p className="font-mono text-xl font-bold text-foreground">
                 {productivity ? formatDurationSeconds(productivity.productiveSeconds) : '—'}
               </p>
@@ -397,7 +448,9 @@ export default function StandupDigestPage() {
               <ClipboardList className="h-4 w-4" />
             </div>
             <div>
-              <p className="text-[11px] text-muted-foreground">Journal Entries</p>
+              <p className="text-[11px] text-muted-foreground">
+                {t('journeyPages.standup.metricJournalEntries')}
+              </p>
               <p className="font-mono text-xl font-bold text-foreground">
                 {recentJournal.length}
               </p>
@@ -413,20 +466,22 @@ export default function StandupDigestPage() {
           {/* Left Controls */}
           <Card className="lg:col-span-5">
             <CardHeader>
-              <CardTitle className="text-base">Customize Digest</CardTitle>
-              <CardDescription>
-                Choose output format, toggle data sections, and add your priorities or blockers.
-              </CardDescription>
+              <CardTitle className="text-base">
+                {t('journeyPages.standup.customizeTitle')}
+              </CardTitle>
+              <CardDescription>{t('journeyPages.standup.customizeDesc')}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4 text-xs">
               <div className="space-y-1.5">
-                <p className="font-semibold text-foreground">Output Format</p>
+                <p className="font-semibold text-foreground">
+                  {t('journeyPages.standup.outputFormat')}
+                </p>
                 <div className="flex flex-wrap gap-1.5">
                   {(
                     [
-                      { id: 'markdown', label: 'Markdown' },
-                      { id: 'slack', label: 'Slack / Discord' },
-                      { id: 'plain', label: 'Plain Text' },
+                      { id: 'markdown', labelKey: 'journeyPages.standup.formatMarkdown' },
+                      { id: 'slack', labelKey: 'journeyPages.standup.formatSlack' },
+                      { id: 'plain', labelKey: 'journeyPages.standup.formatPlain' },
                     ] as const
                   ).map((opt) => (
                     <button
@@ -439,32 +494,50 @@ export default function StandupDigestPage() {
                           : 'border-border bg-elevated/40 text-muted-foreground hover:text-foreground'
                       }`}
                     >
-                      {opt.label}
+                      {t(opt.labelKey)}
                     </button>
                   ))}
                 </div>
               </div>
 
               <div className="space-y-2">
-                <p className="font-semibold text-foreground">Included Sections</p>
+                <p className="font-semibold text-foreground">
+                  {t('journeyPages.standup.includedSections')}
+                </p>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {[
-                    { label: 'GitHub Commits', checked: includeCommits, set: setIncludeCommits },
-                    { label: 'Pull Requests', checked: includePrs, set: setIncludePrs },
-                    { label: 'Issues', checked: includeIssues, set: setIncludeIssues },
                     {
-                      label: 'Focus & Productivity',
+                      label: t('journeyPages.standup.secCommits'),
+                      checked: includeCommits,
+                      set: setIncludeCommits,
+                    },
+                    {
+                      label: t('journeyPages.standup.secPrs'),
+                      checked: includePrs,
+                      set: setIncludePrs,
+                    },
+                    {
+                      label: t('journeyPages.standup.secIssues'),
+                      checked: includeIssues,
+                      set: setIncludeIssues,
+                    },
+                    {
+                      label: t('journeyPages.standup.sectionFocusProductivity'),
                       checked: includeProductivity,
                       set: setIncludeProductivity,
                     },
-                    { label: 'Dev Journal', checked: includeJournal, set: setIncludeJournal },
+                    {
+                      label: t('journeyPages.standup.secJournal'),
+                      checked: includeJournal,
+                      set: setIncludeJournal,
+                    },
                   ].map((item) => (
                     <div
                       key={item.label}
                       className="flex items-center gap-2 rounded-lg border border-border bg-elevated/30 px-2.5 py-2"
                     >
                       <CraftCheckbox
-                        ariaLabel={`Include ${item.label}`}
+                        ariaLabel={t('journeyPages.standup.includeAria', { label: item.label })}
                         checked={item.checked}
                         onChange={item.set}
                       />
@@ -476,28 +549,30 @@ export default function StandupDigestPage() {
 
               <div className="space-y-1.5">
                 <label htmlFor="standup-today" className="block font-semibold text-foreground">
-                  {range === 'daily' ? "Today's Priorities (one per line)" : 'Next Week Focus'}
+                  {range === 'daily'
+                    ? t('journeyPages.standup.prioritiesDailyLabel')
+                    : t('journeyPages.standup.sectionNextWeekFocus')}
                 </label>
                 <textarea
                   id="standup-today"
                   rows={3}
                   value={todayPlan}
                   onChange={(e) => setTodayPlan(e.target.value)}
-                  placeholder="Ship auth step-up verification&#10;Review desktop companion release notes"
+                  placeholder={t('journeyPages.standup.prioritiesPlaceholder')}
                   className="w-full rounded-xl border border-border bg-background p-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
                 />
               </div>
 
               <div className="space-y-1.5">
                 <label htmlFor="standup-blockers" className="block font-semibold text-foreground">
-                  Blockers (optional)
+                  {t('journeyPages.standup.blockersLabel')}
                 </label>
                 <textarea
                   id="standup-blockers"
                   rows={2}
                   value={blockers}
                   onChange={(e) => setBlockers(e.target.value)}
-                  placeholder="Waiting on code-signing certificate..."
+                  placeholder={t('journeyPages.standup.blockersPlaceholder')}
                   className="w-full rounded-xl border border-border bg-background p-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
                 />
               </div>
@@ -508,10 +583,10 @@ export default function StandupDigestPage() {
           <Card className="flex flex-col lg:col-span-7">
             <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
               <div>
-                <CardTitle className="text-base">Live Preview</CardTitle>
-                <CardDescription>
-                  Ready to paste into Slack, Discord, Teams, or GitHub Discussions.
-                </CardDescription>
+                <CardTitle className="text-base">
+                  {t('journeyPages.standup.livePreviewTitle')}
+                </CardTitle>
+                <CardDescription>{t('journeyPages.standup.livePreviewDesc')}</CardDescription>
               </div>
               <Badge variant="outline" className="font-mono text-[10px] uppercase">
                 {format}

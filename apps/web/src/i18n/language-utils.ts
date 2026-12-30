@@ -13,8 +13,8 @@ export function isSupportedLocale(value: unknown): value is Locale {
 }
 
 /**
- * Normalizes browser or cookie locale codes (e.g. `tl`, `fil-PH`, `zh-CN`, `ja-JP`, `ko-KR`)
- * into one of DevTrack's supported locales.
+ * Normalizes browser or cookie locale codes (e.g. `tl`, `fil-PH`, `zh-CN`, `ja-JP`, `ko-KR`,
+ * `ms-MY`, `th-TH`, `id-ID`) into one of DevTrack's supported locales.
  */
 export function normalizeLocale(input?: string | null): Locale {
   if (!input) return DEFAULT_LOCALE;
@@ -26,6 +26,9 @@ export function normalizeLocale(input?: string | null): Locale {
   if (lower.startsWith('zh')) return 'zh-Hans';
   if (lower.startsWith('ja')) return 'ja';
   if (lower.startsWith('ko')) return 'ko';
+  if (lower.startsWith('ms')) return 'ms';
+  if (lower.startsWith('th')) return 'th';
+  if (lower.startsWith('id') || lower === 'in' || lower.startsWith('in-')) return 'id';
   if (lower.startsWith('en')) return 'en';
 
   return DEFAULT_LOCALE;

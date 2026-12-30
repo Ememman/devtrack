@@ -13,20 +13,20 @@ import { useI18n } from '@/providers/i18n-provider';
 import { useToast } from '@/providers/toast-provider';
 import { devtrackService } from '@/services/devtrack.service';
 
-const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
+const MONTH_KEYS = [
+  'recapsPages.monthly.month1',
+  'recapsPages.monthly.month2',
+  'recapsPages.monthly.month3',
+  'recapsPages.monthly.month4',
+  'recapsPages.monthly.month5',
+  'recapsPages.monthly.month6',
+  'recapsPages.monthly.month7',
+  'recapsPages.monthly.month8',
+  'recapsPages.monthly.month9',
+  'recapsPages.monthly.month10',
+  'recapsPages.monthly.month11',
+  'recapsPages.monthly.month12',
+] as const;
 
 export default function MonthlyWrappedPage() {
   const { t } = useI18n();
@@ -46,10 +46,19 @@ export default function MonthlyWrappedPage() {
     mutationFn: () => devtrackService.getMonthlyWrapped(year, month, true),
     onSuccess: (fresh) => {
       queryClient.setQueryData(['wrapped', 'monthly', year, month], fresh);
-      toast.success('Monthly Wrapped refreshed', `Updated ${MONTHS[month - 1]} ${year} story.`);
+      toast.success(
+        t('recapsPages.monthly.toastRefreshedTitle'),
+        t('recapsPages.monthly.toastRefreshedDesc', {
+          month: t(MONTH_KEYS[month - 1]),
+          year,
+        }),
+      );
     },
     onError: () => {
-      toast.error('Refresh failed', 'Could not regenerate Monthly Wrapped.');
+      toast.error(
+        t('recapsPages.monthly.toastRefreshFailedTitle'),
+        t('recapsPages.monthly.toastRefreshFailedDesc'),
+      );
     },
   });
 
@@ -78,7 +87,7 @@ export default function MonthlyWrappedPage() {
               type="button"
               size="icon"
               variant="outline"
-              aria-label="Previous month"
+              aria-label={t('recapsPages.monthly.prevMonthAria')}
               onClick={() => stepMonth(-1)}
               className="h-9 w-9"
             >
@@ -88,9 +97,9 @@ export default function MonthlyWrappedPage() {
               size="sm"
               value={String(month)}
               onChange={(val) => setMonth(Number(val))}
-              options={MONTHS.map((label, idx) => ({ value: String(idx + 1), label }))}
+              options={MONTH_KEYS.map((key, idx) => ({ value: String(idx + 1), label: t(key) }))}
               className="w-36"
-              ariaLabel="Select month"
+              ariaLabel={t('recapsPages.monthly.selectMonthAria')}
             />
             <AnimatedSelect
               size="sm"
@@ -101,13 +110,13 @@ export default function MonthlyWrappedPage() {
                 label: String(y),
               }))}
               className="w-24"
-              ariaLabel="Select year"
+              ariaLabel={t('recapsPages.monthly.selectYearAria')}
             />
             <Button
               type="button"
               size="icon"
               variant="outline"
-              aria-label="Next month"
+              aria-label={t('recapsPages.monthly.nextMonthAria')}
               onClick={() => stepMonth(1)}
               disabled={year === currentYear && month >= now.getUTCMonth() + 1}
               className="h-9 w-9"
@@ -124,7 +133,7 @@ export default function MonthlyWrappedPage() {
               <ArrowsRotateRight
                 className={`h-3.5 w-3.5 ${refreshMutation.isPending ? 'animate-spin' : ''}`}
               />
-              Refresh
+              {t('common.refresh')}
             </Button>
           </div>
         }

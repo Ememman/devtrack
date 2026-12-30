@@ -19,9 +19,9 @@ import { useI18n } from '@/providers/i18n-provider';
 import { devtrackService } from '@/services/devtrack.service';
 
 const FOCUS_PRESETS = [
-  { label: 'Pomodoro', focus: 25, breakMin: 5 },
-  { label: 'Deep Work', focus: 50, breakMin: 10 },
-  { label: 'Sprint', focus: 90, breakMin: 15 },
+  { labelKey: 'journeyPages.focusSessions.presetPomodoro', focus: 25, breakMin: 5 },
+  { labelKey: 'journeyPages.focusSessions.presetDeepWork', focus: 50, breakMin: 10 },
+  { labelKey: 'journeyPages.focusSessions.presetSprint', focus: 90, breakMin: 15 },
 ];
 
 export default function FocusSessionsPage() {
@@ -62,7 +62,9 @@ export default function FocusSessionsPage() {
   const saveEodReflection = useMutation({
     mutationFn: () =>
       devtrackService.createJournal({
-        title: `End-of-Day Reflection (${new Date().toLocaleDateString()})`,
+        title: t('journeyPages.focusSessions.eodJournalTitle', {
+          date: new Date().toLocaleDateString(),
+        }),
         description: eodNote.trim(),
         category: 'reflection',
         date: new Date().toISOString(),
@@ -109,14 +111,24 @@ export default function FocusSessionsPage() {
       />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <FocusMetric label="Completed" value={String(stats.completed)} accent="text-primary" />
         <FocusMetric
-          label="Total Focus"
+          label={t('journeyPages.focusSessions.metricCompleted')}
+          value={String(stats.completed)}
+          accent="text-primary"
+        />
+        <FocusMetric
+          label={t('journeyPages.focusSessions.metricTotalFocus')}
           value={formatDurationSeconds(stats.totalSeconds)}
           accent="text-[color:var(--success)]"
         />
-        <FocusMetric label="Longest Block" value={formatDurationSeconds(stats.longestSeconds)} />
-        <FocusMetric label="Avg. Completion" value={`${stats.avgCompletion}%`} />
+        <FocusMetric
+          label={t('journeyPages.focusSessions.metricLongestBlock')}
+          value={formatDurationSeconds(stats.longestSeconds)}
+        />
+        <FocusMetric
+          label={t('journeyPages.focusSessions.metricAvgCompletion')}
+          value={`${stats.avgCompletion}%`}
+        />
       </div>
 
       <Card className="overflow-hidden border-border/80 bg-card shadow-lg">
@@ -124,7 +136,7 @@ export default function FocusSessionsPage() {
           <div>
             <CardTitle className="flex items-center gap-2">
               <Stopwatch className="h-5 w-5 text-primary" />
-              Focus Timer
+              {t('journeyPages.focusSessions.timerTitle')}
             </CardTitle>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -133,7 +145,7 @@ export default function FocusSessionsPage() {
                 targetMinutes === preset.focus && breakMinutes === preset.breakMin;
               return (
                 <button
-                  key={preset.label}
+                  key={preset.labelKey}
                   type="button"
                   disabled={Boolean(activeId)}
                   onClick={() => {
@@ -147,7 +159,7 @@ export default function FocusSessionsPage() {
                       : 'border-border bg-elevated/60 text-muted-foreground hover:text-foreground',
                   )}
                 >
-                  {preset.label} ({preset.focus}/{preset.breakMin})
+                  {t(preset.labelKey)} ({preset.focus}/{preset.breakMin})
                 </button>
               );
             })}
@@ -159,7 +171,7 @@ export default function FocusSessionsPage() {
             <Input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Session task"
+              placeholder={t('journeyPages.focusSessions.taskPlaceholder')}
               disabled={Boolean(activeId)}
             />
             <Input
@@ -169,7 +181,7 @@ export default function FocusSessionsPage() {
               value={targetMinutes}
               onChange={(e) => setTargetMinutes(Math.max(5, Number(e.target.value) || 25))}
               disabled={Boolean(activeId)}
-              placeholder="Focus minutes"
+              placeholder={t('journeyPages.focusSessions.focusMinutesPlaceholder')}
             />
             <Input
               type="number"
@@ -178,7 +190,7 @@ export default function FocusSessionsPage() {
               value={breakMinutes}
               onChange={(e) => setBreakMinutes(Math.max(1, Number(e.target.value) || 5))}
               disabled={Boolean(activeId)}
-              placeholder="Break minutes"
+              placeholder={t('journeyPages.focusSessions.breakMinutesPlaceholder')}
             />
           </div>
 
@@ -211,14 +223,17 @@ export default function FocusSessionsPage() {
                 {running ? (
                   <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-primary/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary">
                     <Flame className="h-3 w-3 animate-pulse" />
-                    In Flow
+                    {t('journeyPages.focusSessions.inFlow')}
                   </span>
                 ) : null}
                 <p className="font-mono text-5xl font-bold tracking-tight text-foreground">
                   {mins}:{secs}
                 </p>
                 <p className="mt-1.5 font-mono text-[11px] text-muted-foreground">
-                  {formatDurationSeconds(elapsedSeconds)} elapsed · {breakMinutes}m break
+                  {t('journeyPages.focusSessions.elapsedBreak', {
+                    elapsed: formatDurationSeconds(elapsedSeconds),
+                    breakMin: breakMinutes,
+                  })}
                 </p>
               </div>
             </div>
@@ -231,18 +246,18 @@ export default function FocusSessionsPage() {
                   disabled={!title.trim() || isStarting}
                   className="px-6 shadow-md shadow-primary/20"
                 >
-                  <Play className="h-4 w-4" /> Start Focus Session
+                  <Play className="h-4 w-4" /> {t('journeyPages.focusSessions.startSession')}
                 </Button>
               ) : (
                 <>
                   <Button type="button" variant="outline" onClick={toggleRunning}>
                     {running ? (
                       <>
-                        <Pause className="h-4 w-4" /> Pause
+                        <Pause className="h-4 w-4" /> {t('journeyPages.focusSessions.pause')}
                       </>
                     ) : (
                       <>
-                        <Play className="h-4 w-4" /> Resume
+                        <Play className="h-4 w-4" /> {t('journeyPages.focusSessions.resume')}
                       </>
                     )}
                   </Button>
@@ -253,11 +268,13 @@ export default function FocusSessionsPage() {
                       onClick={() => (isPipOpen ? closePipOverlay() : void openPipOverlay())}
                     >
                       <PictureInPicture2 className="h-4 w-4 text-primary" />
-                      {isPipOpen ? 'Close Pop-Out' : 'Pop Out Over Apps'}
+                      {isPipOpen
+                        ? t('journeyPages.focusSessions.closePopOut')
+                        : t('journeyPages.focusSessions.popOutOverApps')}
                     </Button>
                   ) : null}
                   <Button type="button" disabled={isEnding} onClick={completeSession}>
-                    <Stop className="h-4 w-4" /> Complete Session
+                    <Stop className="h-4 w-4" /> {t('journeyPages.focusSessions.completeSession')}
                   </Button>
                   <Button
                     type="button"
@@ -266,7 +283,7 @@ export default function FocusSessionsPage() {
                     onClick={cancelSession}
                     className="text-muted-foreground hover:text-[color:var(--danger)]"
                   >
-                    <RotateCcw className="h-4 w-4" /> Cancel
+                    <RotateCcw className="h-4 w-4" /> {t('common.cancel')}
                   </Button>
                 </>
               )}
@@ -274,8 +291,11 @@ export default function FocusSessionsPage() {
 
             {activeId ? (
               <p className="mt-3 px-4 text-center text-[11px] text-muted-foreground">
-                Navigating to other DevTrack pages keeps a floating timer in the bottom-right. Click{' '}
-                <strong className="text-foreground">Pop Out Over Apps</strong> to float it above other websites and Windows desktop apps.
+                {t('journeyPages.focusSessions.floatingHintPrefix')}{' '}
+                <strong className="text-foreground">
+                  {t('journeyPages.focusSessions.popOutOverApps')}
+                </strong>{' '}
+                {t('journeyPages.focusSessions.floatingHintSuffix')}
               </p>
             ) : null}
           </div>
@@ -284,14 +304,16 @@ export default function FocusSessionsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-sm">Previous Focus Sessions</CardTitle>
+          <CardTitle className="text-sm">
+            {t('journeyPages.focusSessions.previousTitle')}
+          </CardTitle>
         </CardHeader>
         <CardContent className="divide-y divide-border/50 text-xs">
           {isLoading ? (
             <LoadingSkeleton className="h-24" />
           ) : (sessions ?? []).length === 0 ? (
             <p className="py-6 text-center text-muted-foreground">
-              No focus sessions recorded yet. Start your first deep-work block above.
+              {t('journeyPages.focusSessions.emptyPrevious')}
             </p>
           ) : (
             (sessions ?? []).map((s) => (
@@ -302,7 +324,10 @@ export default function FocusSessionsPage() {
                 <div className="min-w-0">
                   <p className="truncate font-semibold text-foreground">{s.title}</p>
                   <p className="text-muted-foreground">
-                    {new Date(s.startedAt).toLocaleString()} · Target {s.targetMinutes}m
+                    {t('journeyPages.focusSessions.sessionMeta', {
+                      startedAt: new Date(s.startedAt).toLocaleString(),
+                      targetMinutes: s.targetMinutes,
+                    })}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2.5">
@@ -323,10 +348,10 @@ export default function FocusSessionsPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-sm">
             <BookOpen className="h-4 w-4 text-primary" />
-            End-of-Day Review Prompt
+            {t('journeyPages.focusSessions.eodPromptTitle')}
           </CardTitle>
           <CardDescription className="text-xs">
-            Wrap up your focus sessions by logging a quick reflection directly to your Developer Journal.
+            {t('journeyPages.focusSessions.eodPromptDesc')}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -336,13 +361,13 @@ export default function FocusSessionsPage() {
               setEodNote(e.target.value);
               setEodSaved(false);
             }}
-            placeholder="What did you ship or learn during today's focus blocks?"
+            placeholder={t('journeyPages.focusSessions.eodNotePlaceholder')}
           />
           <div className="flex flex-col gap-2 sm:flex-row">
             <Input
               value={eodTomorrow}
               onChange={(e) => setEodTomorrow(e.target.value)}
-              placeholder="Tomorrow's #1 priority (optional)"
+              placeholder={t('journeyPages.focusSessions.eodTomorrowPlaceholder')}
               className="sm:flex-1"
             />
             <Button
@@ -351,12 +376,14 @@ export default function FocusSessionsPage() {
               disabled={!eodNote.trim() || saveEodReflection.isPending}
               onClick={() => saveEodReflection.mutate()}
             >
-              {saveEodReflection.isPending ? 'Saving…' : 'Log to Journal'}
+              {saveEodReflection.isPending
+                ? t('common.saving')
+                : t('journeyPages.focusSessions.logToJournal')}
             </Button>
           </div>
           {eodSaved && (
             <p className="text-xs text-[color:var(--success)]">
-              Saved to your Developer Journal!
+              {t('journeyPages.focusSessions.eodSaved')}
             </p>
           )}
         </CardContent>

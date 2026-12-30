@@ -19,11 +19,13 @@ import { PaginationBar } from '@/components/shared/pagination-bar';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { LOCALE_METADATA } from '@/i18n/config';
 import { useI18n } from '@/providers/i18n-provider';
 import { devtrackService } from '@/services/devtrack.service';
 
 export default function CommitsPage() {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
+  const bcp47 = LOCALE_METADATA[locale].bcp47;
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
@@ -52,12 +54,12 @@ export default function CommitsPage() {
       d.setDate(today.getDate() - i);
       const key = d.toISOString().slice(0, 10);
       out.push({
-        day: d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+        day: d.toLocaleDateString(bcp47, { month: 'short', day: 'numeric' }),
         commits: heatmap[key] ?? 0,
       });
     }
     return out;
-  }, [ghSummary]);
+  }, [ghSummary, bcp47]);
 
   return (
     <div className="w-full space-y-6">
@@ -76,7 +78,7 @@ export default function CommitsPage() {
 
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm">14-Day Commit Velocity</CardTitle>
+          <CardTitle className="text-sm">{t('codePages.commits.velocityTitle')}</CardTitle>
         </CardHeader>
         <CardContent className="h-44">
           <CommitsBarChart
@@ -89,7 +91,7 @@ export default function CommitsPage() {
         <div className="relative min-w-56 flex-1 sm:max-w-sm">
           <Magnifier className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Search commit message, repo, or SHA..."
+            placeholder={t('codePages.commits.searchPlaceholder')}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -100,7 +102,7 @@ export default function CommitsPage() {
         </div>
         {data ? (
           <span className="font-mono text-xs text-muted-foreground">
-            Showing {data.items.length} of {data.total}
+            {t('codePages.commits.showingCount', { shown: data.items.length, total: data.total })}
           </span>
         ) : null}
       </div>
@@ -110,7 +112,7 @@ export default function CommitsPage() {
       ) : !data?.items.length ? (
         <Card className="border-dashed">
           <CardContent className="p-8 text-center text-sm text-muted-foreground">
-            No commits found.
+            {t('codePages.commits.empty')}
           </CardContent>
         </Card>
       ) : (
@@ -129,7 +131,7 @@ export default function CommitsPage() {
                     <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                       <Badge variant="outline">{c.repositoryName}</Badge>
                       <span className="font-mono">{c.sha.slice(0, 7)}</span>
-                      <span>{new Date(c.committedAt).toLocaleString()}</span>
+                      <span>{new Date(c.committedAt).toLocaleString(bcp47)}</span>
                     </div>
                   </div>
                   <a
@@ -138,7 +140,7 @@ export default function CommitsPage() {
                     rel="noreferrer"
                     className="inline-flex shrink-0 items-center gap-1 text-xs text-primary hover:underline"
                   >
-                    View <ArrowUpRightFromSquare className="h-3.5 w-3.5" />
+                    {t('codePages.commits.view')} <ArrowUpRightFromSquare className="h-3.5 w-3.5" />
                   </a>
                 </CardContent>
               </Card>

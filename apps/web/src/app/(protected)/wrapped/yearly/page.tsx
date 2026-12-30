@@ -29,10 +29,16 @@ export default function YearlyWrappedPage() {
     mutationFn: () => devtrackService.getYearlyWrapped(year, true),
     onSuccess: (fresh) => {
       queryClient.setQueryData(['wrapped', 'yearly', year], fresh);
-      toast.success('Yearly Wrapped refreshed', `Updated ${year} developer story.`);
+      toast.success(
+        t('recapsPages.yearly.toastRefreshedTitle'),
+        t('recapsPages.yearly.toastRefreshedDesc', { year }),
+      );
     },
     onError: () => {
-      toast.error('Refresh failed', 'Could not regenerate Yearly Wrapped.');
+      toast.error(
+        t('recapsPages.yearly.toastRefreshFailedTitle'),
+        t('recapsPages.yearly.toastRefreshFailedDesc'),
+      );
     },
   });
 
@@ -48,7 +54,7 @@ export default function YearlyWrappedPage() {
               type="button"
               size="icon"
               variant="outline"
-              aria-label="Previous year"
+              aria-label={t('recapsPages.yearly.prevYearAria')}
               disabled={year <= currentYear - 2}
               onClick={() => setYear((y) => Math.max(currentYear - 2, y - 1))}
               className="h-9 w-9"
@@ -64,13 +70,13 @@ export default function YearlyWrappedPage() {
                 label: String(y),
               }))}
               className="w-28"
-              ariaLabel="Select year"
+              ariaLabel={t('recapsPages.monthly.selectYearAria')}
             />
             <Button
               type="button"
               size="icon"
               variant="outline"
-              aria-label="Next year"
+              aria-label={t('recapsPages.yearly.nextYearAria')}
               disabled={year >= currentYear}
               onClick={() => setYear((y) => Math.min(currentYear, y + 1))}
               className="h-9 w-9"
@@ -87,7 +93,7 @@ export default function YearlyWrappedPage() {
               <ArrowsRotateRight
                 className={`h-3.5 w-3.5 ${refreshMutation.isPending ? 'animate-spin' : ''}`}
               />
-              Refresh
+              {t('common.refresh')}
             </Button>
           </div>
         }

@@ -19,12 +19,12 @@ import { useToast } from '@/providers/toast-provider';
 import { devtrackService } from '@/services/devtrack.service';
 
 const STATUS_TABS = [
-  { value: 'all', label: 'All' },
-  { value: 'planning', label: 'Planning' },
-  { value: 'in_progress', label: 'In Progress' },
-  { value: 'on_hold', label: 'On Hold' },
-  { value: 'completed', label: 'Completed' },
-  { value: 'archived', label: 'Archived' },
+  { value: 'all', labelKey: 'journeyPages.projects.statusAll' },
+  { value: 'planning', labelKey: 'journeyPages.projects.statusPlanning' },
+  { value: 'in_progress', labelKey: 'journeyPages.projects.statusInProgress' },
+  { value: 'on_hold', labelKey: 'journeyPages.projects.statusOnHold' },
+  { value: 'completed', labelKey: 'journeyPages.projects.statusCompleted' },
+  { value: 'archived', labelKey: 'journeyPages.projects.statusArchived' },
 ] as const;
 
 const STATUS_STRIPE: Record<string, string> = {
@@ -89,13 +89,16 @@ export default function ProjectsPage() {
     onSuccess: () => {
       setEditingLinksId(null);
       toast.success(
-        'Project links saved',
-        'Future desktop, browser, and VS Code activity will auto-map to this project.',
+        t('journeyPages.projects.toastLinksSavedTitle'),
+        t('journeyPages.projects.toastLinksSavedDesc'),
       );
       void queryClient.invalidateQueries({ queryKey: ['projects'] });
     },
     onError: () => {
-      toast.error('Save failed', 'Could not update project links.');
+      toast.error(
+        t('journeyPages.projects.toastSaveFailedTitle'),
+        t('journeyPages.projects.toastLinksSaveFailedDesc'),
+      );
     },
   });
 
@@ -103,13 +106,19 @@ export default function ProjectsPage() {
     mutationFn: () => devtrackService.autoMapSegments(),
     onSuccess: (res) => {
       toast.success(
-        'Auto-mapping complete',
-        `Matched ${res.mapped} of ${res.scanned} unassigned activity segments to your linked projects.`,
+        t('journeyPages.projects.toastAutoMapDoneTitle'),
+        t('journeyPages.projects.toastAutoMapDoneDesc', {
+          mapped: res.mapped,
+          scanned: res.scanned,
+        }),
       );
       void queryClient.invalidateQueries({ queryKey: ['projects'] });
     },
     onError: () => {
-      toast.error('Auto-map failed', 'Could not map unassigned time segments.');
+      toast.error(
+        t('journeyPages.projects.toastAutoMapFailedTitle'),
+        t('journeyPages.projects.toastAutoMapFailedDesc'),
+      );
     },
   });
 
@@ -123,11 +132,17 @@ export default function ProjectsPage() {
     onSuccess: () => {
       setName('');
       setDescription('');
-      toast.success('Project created', 'Start adding milestones to track progress.');
+      toast.success(
+        t('journeyPages.projects.toastCreatedTitle'),
+        t('journeyPages.projects.toastCreatedDesc'),
+      );
       void queryClient.invalidateQueries({ queryKey: ['projects'] });
     },
     onError: () => {
-      toast.error('Create failed', 'Could not create project.');
+      toast.error(
+        t('journeyPages.projects.toastCreateFailedTitle'),
+        t('journeyPages.projects.toastCreateFailedDesc'),
+      );
     },
   });
 
@@ -135,7 +150,7 @@ export default function ProjectsPage() {
     mutationFn: ({ id, status }: { id: string; status: string }) =>
       devtrackService.updateProject(id, { status }),
     onSuccess: () => {
-      toast.info('Project status updated');
+      toast.info(t('journeyPages.projects.toastStatusUpdated'));
       void queryClient.invalidateQueries({ queryKey: ['projects'] });
     },
   });
@@ -143,7 +158,7 @@ export default function ProjectsPage() {
   const deleteProject = useMutation({
     mutationFn: (id: string) => devtrackService.deleteProject(id),
     onSuccess: () => {
-      toast.info('Project deleted');
+      toast.info(t('journeyPages.projects.toastDeleted'));
       void queryClient.invalidateQueries({ queryKey: ['projects'] });
     },
   });
@@ -153,7 +168,7 @@ export default function ProjectsPage() {
       devtrackService.addMilestone(projectId, title),
     onSuccess: (_, vars) => {
       setMilestoneInputs((prev) => ({ ...prev, [vars.projectId]: '' }));
-      toast.success('Milestone added');
+      toast.success(t('journeyPages.projects.toastMilestoneAdded'));
       void queryClient.invalidateQueries({ queryKey: ['projects'] });
     },
   });
@@ -205,21 +220,30 @@ export default function ProjectsPage() {
             onClick={() => autoMapMutation.mutate()}
           >
             <RefreshCw className={cn('h-3.5 w-3.5', autoMapMutation.isPending && 'animate-spin')} />
-            {autoMapMutation.isPending ? 'Syncing Time…' : 'Sync Unassigned Time'}
+            {autoMapMutation.isPending
+              ? t('journeyPages.projects.syncingTime')
+              : t('journeyPages.projects.syncUnassignedTime')}
           </Button>
         }
       />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <ProjectMetric label="Total Projects" value={String(summary.total)} />
-        <ProjectMetric label="In Progress" value={String(summary.inProgress)} accent="text-primary" />
         <ProjectMetric
-          label="Completed"
+          label={t('journeyPages.projects.metricTotal')}
+          value={String(summary.total)}
+        />
+        <ProjectMetric
+          label={t('journeyPages.projects.statusInProgress')}
+          value={String(summary.inProgress)}
+          accent="text-primary"
+        />
+        <ProjectMetric
+          label={t('journeyPages.projects.statusCompleted')}
           value={String(summary.completed)}
           accent="text-[color:var(--success)]"
         />
         <ProjectMetric
-          label="Milestones Done"
+          label={t('journeyPages.projects.metricMilestonesDone')}
           value={`${summary.milestonesDone}/${summary.milestonesTotal}`}
         />
       </div>
@@ -228,18 +252,18 @@ export default function ProjectsPage() {
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-sm">
             <FolderKanban className="h-4 w-4 text-primary" />
-            Create Project
+            {t('journeyPages.projects.createTitle')}
           </CardTitle>
         </CardHeader>
         <CardContent className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
           <Input
-            placeholder="Project name"
+            placeholder={t('journeyPages.projects.namePlaceholder')}
             value={name}
             onChange={(e) => setName(e.target.value)}
             className="sm:col-span-4"
           />
           <Input
-            placeholder="Short description"
+            placeholder={t('journeyPages.projects.descriptionPlaceholder')}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             onKeyDown={(e) => {
@@ -255,7 +279,7 @@ export default function ProjectsPage() {
             onClick={() => createProject.mutate()}
             className="w-full sm:col-span-2"
           >
-            <Plus className="h-4 w-4" /> Create
+            <Plus className="h-4 w-4" /> {t('common.create')}
           </Button>
         </CardContent>
       </Card>
@@ -264,7 +288,7 @@ export default function ProjectsPage() {
         <div className="relative w-full sm:max-w-xs">
           <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Search projects or stack..."
+            placeholder={t('journeyPages.projects.searchPlaceholder')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9 text-xs"
@@ -283,7 +307,7 @@ export default function ProjectsPage() {
                   : 'border-border bg-card text-muted-foreground hover:text-foreground',
               )}
             >
-              {tab.label}
+              {t(tab.labelKey)}
             </button>
           ))}
         </div>
@@ -297,7 +321,7 @@ export default function ProjectsPage() {
       ) : filtered.length === 0 ? (
         <Card className="border-dashed">
           <CardContent className="p-8 text-center text-sm text-muted-foreground">
-            No projects match this filter yet.
+            {t('journeyPages.projects.empty')}
           </CardContent>
         </Card>
       ) : (
@@ -325,7 +349,7 @@ export default function ProjectsPage() {
                       <div className="min-w-0">
                         <CardTitle className="truncate">{p.name}</CardTitle>
                         <CardDescription className="mt-1">
-                          {p.description || 'No description provided'}
+                          {p.description || t('journeyPages.projects.noDescription')}
                         </CardDescription>
                       </div>
                       <div className="flex shrink-0 items-center gap-2">
@@ -336,20 +360,26 @@ export default function ProjectsPage() {
                             updateStatus.mutate({ id: p.id, status: nextStatus })
                           }
                           options={[
-                            { value: 'planning', label: 'Planning' },
-                            { value: 'in_progress', label: 'In Progress' },
-                            { value: 'on_hold', label: 'On Hold' },
-                            { value: 'completed', label: 'Completed' },
-                            { value: 'archived', label: 'Archived' },
+                            { value: 'planning', label: t('journeyPages.projects.statusPlanning') },
+                            {
+                              value: 'in_progress',
+                              label: t('journeyPages.projects.statusInProgress'),
+                            },
+                            { value: 'on_hold', label: t('journeyPages.projects.statusOnHold') },
+                            {
+                              value: 'completed',
+                              label: t('journeyPages.projects.statusCompleted'),
+                            },
+                            { value: 'archived', label: t('journeyPages.projects.statusArchived') },
                           ]}
                           className="w-36"
-                          ariaLabel="Project status"
+                          ariaLabel={t('journeyPages.projects.statusAriaLabel')}
                         />
                         <Button
                           type="button"
                           variant="ghost"
                           size="icon"
-                          aria-label={`Delete ${p.name}`}
+                          aria-label={t('journeyPages.projects.deleteAriaLabel', { name: p.name })}
                           onClick={() => deleteProject.mutate(p.id)}
                         >
                           <TrashBin className="h-4 w-4 text-[color:var(--danger)]" />
@@ -360,7 +390,10 @@ export default function ProjectsPage() {
                     <div className="mt-3 space-y-1.5">
                       <div className="flex justify-between text-xs text-muted-foreground">
                         <span>
-                          Milestones ({doneCount}/{totalCount})
+                          {t('journeyPages.projects.milestonesCount', {
+                            done: doneCount,
+                            total: totalCount,
+                          })}
                         </span>
                         <span className="font-mono font-semibold text-foreground">
                           {p.progressPercentage}%
@@ -407,7 +440,7 @@ export default function ProjectsPage() {
 
                     <div className="flex gap-2">
                       <Input
-                        placeholder="Add milestone (press Enter)..."
+                        placeholder={t('journeyPages.projects.addMilestonePlaceholder')}
                         value={milestoneInputs[p.id] ?? ''}
                         onChange={(e) =>
                           setMilestoneInputs((prev) => ({ ...prev, [p.id]: e.target.value }))
@@ -432,15 +465,15 @@ export default function ProjectsPage() {
                           })
                         }
                       >
-                        Add
+                        {t('journeyPages.projects.addBtn')}
                       </Button>
                     </div>
 
                     {p.technologies.length > 0 ? (
                       <div className="flex flex-wrap gap-1.5 pt-1">
-                        {p.technologies.map((t) => (
-                          <Badge key={t} variant="outline">
-                            {t}
+                        {p.technologies.map((tech) => (
+                          <Badge key={tech} variant="outline">
+                            {tech}
                           </Badge>
                         ))}
                       </div>
@@ -451,7 +484,7 @@ export default function ProjectsPage() {
                       <div className="flex items-center justify-between gap-2">
                         <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                           <Link2 className="h-3.5 w-3.5 text-primary" />
-                          Linked Sources
+                          {t('journeyPages.projects.linkedSources')}
                         </span>
                         <Button
                           type="button"
@@ -469,7 +502,9 @@ export default function ProjectsPage() {
                             }
                           }}
                         >
-                          {editingLinksId === p.id ? 'Close' : 'Edit Links'}
+                          {editingLinksId === p.id
+                            ? t('common.close')
+                            : t('journeyPages.projects.editLinks')}
                         </Button>
                       </div>
 
@@ -477,35 +512,37 @@ export default function ProjectsPage() {
                         <div className="space-y-3 pt-1 text-xs">
                           <div className="space-y-1">
                             <label className="block text-[11px] font-medium text-foreground">
-                              VS Code / Desktop Workspace Name (folder basename)
+                              {t('journeyPages.projects.workspaceLabel')}
                             </label>
                             <Input
                               value={linkWorkspace}
                               onChange={(e) => setLinkWorkspace(e.target.value)}
-                              placeholder="e.g. devtrack"
+                              placeholder={t('journeyPages.projects.workspacePlaceholder')}
                               className="h-8 font-mono text-xs"
                             />
                           </div>
 
                           <div className="space-y-1">
                             <label className="block text-[11px] font-medium text-foreground">
-                              Tracked Domains (comma-separated hostnames)
+                              {t('journeyPages.projects.domainsLabel')}
                             </label>
                             <Input
                               value={linkDomainsRaw}
                               onChange={(e) => setLinkDomainsRaw(e.target.value)}
-                              placeholder="e.g. docs.nestjs.com, localhost, vercel.com"
+                              placeholder={t('journeyPages.projects.domainsPlaceholder')}
                               className="h-8 font-mono text-xs"
                             />
                           </div>
 
                           <div className="space-y-1.5">
                             <label className="block text-[11px] font-medium text-foreground">
-                              Linked GitHub Repositories ({linkRepoIds.length} selected)
+                              {t('journeyPages.projects.linkedReposLabel', {
+                                count: linkRepoIds.length,
+                              })}
                             </label>
                             {repos.length === 0 ? (
                               <p className="text-[11px] text-muted-foreground">
-                                Connect and sync GitHub to select repositories.
+                                {t('journeyPages.projects.noReposHint')}
                               </p>
                             ) : (
                               <div className="flex max-h-28 flex-wrap gap-1.5 overflow-auto rounded-lg border border-border bg-background/70 p-2">
@@ -544,7 +581,7 @@ export default function ProjectsPage() {
                               variant="ghost"
                               onClick={() => setEditingLinksId(null)}
                             >
-                              Cancel
+                              {t('common.cancel')}
                             </Button>
                             <Button
                               type="button"
@@ -559,7 +596,9 @@ export default function ProjectsPage() {
                                 })
                               }
                             >
-                              {saveLinks.isPending ? 'Saving…' : 'Save Links'}
+                              {saveLinks.isPending
+                                ? t('common.saving')
+                                : t('journeyPages.projects.saveLinks')}
                             </Button>
                           </div>
                         </div>
@@ -567,7 +606,7 @@ export default function ProjectsPage() {
                         !p.workspaceName &&
                         (p.domains?.length ?? 0) === 0 ? (
                         <p className="text-[11px] text-muted-foreground">
-                          No repos, workspace, or domains linked yet. Link sources to auto-group desktop, browser, and VS Code time.
+                          {t('journeyPages.projects.noLinkedSources')}
                         </p>
                       ) : (
                         <div className="flex flex-wrap gap-1.5 text-[11px]">
