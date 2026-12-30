@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { waitForApiReady } from '@/lib/api-client';
 import { useI18n } from '@/providers/i18n-provider';
 
 const API_BASE_URL =
@@ -39,8 +40,9 @@ export function OAuthButtons() {
     null,
   );
 
-  const handleOAuth = (provider: 'google' | 'github') => {
+  const handleOAuth = async (provider: 'google' | 'github') => {
     setLoadingProvider(provider);
+    await waitForApiReady();
     window.location.href = `${API_BASE_URL}/auth/${provider}`;
   };
 
@@ -53,7 +55,7 @@ export function OAuthButtons() {
             variant="surface"
             disabled={loadingProvider !== null}
             className="h-11 w-full rounded-xl font-medium backdrop-blur-md"
-            onClick={() => handleOAuth('google')}
+            onClick={() => void handleOAuth('google')}
           >
             {loadingProvider === 'google' ? (
               <Loader2 className="h-4 w-4 animate-spin text-primary" />
@@ -70,7 +72,7 @@ export function OAuthButtons() {
             variant="surface"
             disabled={loadingProvider !== null}
             className="h-11 w-full rounded-xl font-medium backdrop-blur-md"
-            onClick={() => handleOAuth('github')}
+            onClick={() => void handleOAuth('github')}
           >
             {loadingProvider === 'github' ? (
               <Loader2 className="h-4 w-4 animate-spin text-primary" />
