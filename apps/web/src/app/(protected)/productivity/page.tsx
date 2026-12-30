@@ -53,10 +53,10 @@ export default function ProductivityPage() {
 
   const pieData = summary
     ? [
-        { name: 'Productive', value: Math.round(summary.productiveSeconds / 60), color: '#35C98A' },
-        { name: 'Distracting', value: Math.round(summary.distractingSeconds / 60), color: '#F06464' },
-        { name: 'Neutral', value: Math.round(summary.neutralSeconds / 60), color: '#60A5FA' },
-        { name: 'Idle', value: Math.round(summary.idleSeconds / 60), color: '#F5B942' },
+        { name: t('productivityPage.categories.productive'), value: Math.round(summary.productiveSeconds / 60), color: '#35C98A' },
+        { name: t('productivityPage.categories.distracting'), value: Math.round(summary.distractingSeconds / 60), color: '#F06464' },
+        { name: t('productivityPage.categories.neutral'), value: Math.round(summary.neutralSeconds / 60), color: '#60A5FA' },
+        { name: t('productivityPage.categories.idle'), value: Math.round(summary.idleSeconds / 60), color: '#F5B942' },
       ].filter((d) => d.value > 0)
     : [];
 
@@ -65,6 +65,13 @@ export default function ProductivityPage() {
     minutes: Math.round(a.totalSeconds / 60),
     classification: a.classification,
   }));
+
+  const formatClassification = (value: string) => {
+    if (value === 'productive' || value === 'distracting' || value === 'neutral' || value === 'idle') {
+      return t(`productivityPage.categories.${value}`);
+    }
+    return value;
+  };
 
   return (
     <div className="w-full space-y-6">
@@ -79,13 +86,13 @@ export default function ProductivityPage() {
                 key={p}
                 type="button"
                 onClick={() => setPeriod(p)}
-                className={`rounded-md px-3 py-1 text-xs font-medium capitalize transition-colors ${
+                className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${
                   period === p
                     ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
-                {p}
+                {t(`productivityPage.period.${p}`)}
               </button>
             ))}
           </div>
@@ -105,38 +112,46 @@ export default function ProductivityPage() {
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatisticCard
-              title="Productivity Score"
+              title={t('productivityPage.kpi.scoreTitle')}
               value={
                 hasEnoughProductivityData(summary.totalActiveSeconds)
                   ? `${summary.productivityPercentage}%`
-                  : 'Not enough data'
+                  : t('productivityPage.kpi.notEnoughData')
               }
               subtitle={
                 hasEnoughProductivityData(summary.totalActiveSeconds)
-                  ? `${summary.methodology} · Manual time excluded from Focus Score`
-                  : 'Requires at least 5 minutes of tracked active time'
+                  ? t('productivityPage.kpi.scoreSubtitle', { methodology: summary.methodology })
+                  : t('productivityPage.kpi.notEnoughDataHint')
               }
               icon={<ChartColumn className="h-4 w-4" />}
               accentClassName="text-[color:var(--success)]"
             />
             <StatisticCard
-              title="Productive Active"
+              title={t('productivityPage.kpi.productiveTitle')}
               value={formatDurationSeconds(summary.productiveSeconds)}
-              subtitle={`Longest session: ${formatDurationSeconds(summary.longestProductiveSessionSeconds)}`}
+              subtitle={t('productivityPage.kpi.longestSession', {
+                duration: formatDurationSeconds(summary.longestProductiveSessionSeconds),
+              })}
               icon={<Pulse className="h-4 w-4" />}
               accentClassName="text-[color:var(--success)]"
             />
             <StatisticCard
-              title="Distraction Time"
+              title={t('productivityPage.kpi.distractionTitle')}
               value={formatDurationSeconds(summary.distractingSeconds)}
-              subtitle={`${summary.distractionSessionsCount} sessions · avg ${formatDurationSeconds(summary.averageDistractionSeconds)}`}
+              subtitle={t('productivityPage.kpi.distractionSubtitle', {
+                count: summary.distractionSessionsCount,
+                duration: formatDurationSeconds(summary.averageDistractionSeconds),
+              })}
               icon={<TriangleExclamation className="h-4 w-4" />}
               accentClassName="text-[color:var(--danger)]"
             />
             <StatisticCard
-              title="App Switches & Idle"
-              value={`${summary.totalSwitches} switches`}
-              subtitle={`Idle: ${formatDurationSeconds(summary.idleSeconds)} · Prod→Dist: ${summary.productiveToDistractingSwitches}`}
+              title={t('productivityPage.kpi.switchesTitle')}
+              value={t('productivityPage.kpi.switchesValue', { count: summary.totalSwitches })}
+              subtitle={t('productivityPage.kpi.switchesSubtitle', {
+                duration: formatDurationSeconds(summary.idleSeconds),
+                count: summary.productiveToDistractingSwitches,
+              })}
               icon={<Shuffle className="h-4 w-4" />}
               accentClassName="text-[color:var(--warning)]"
             />
@@ -145,15 +160,19 @@ export default function ProductivityPage() {
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <Card>
               <CardHeader>
-                <CardTitle>Time Distribution (Minutes)</CardTitle>
+                <CardTitle>{t('productivityPage.distribution.title')}</CardTitle>
                 <CardDescription>
-                  Background audio ({formatDurationSeconds(summary.backgroundAudioSeconds)}) is tracked separately (#A78BFA) and never penalized.
+                  {t('productivityPage.distribution.description', {
+                    duration: formatDurationSeconds(summary.backgroundAudioSeconds),
+                  })}
                 </CardDescription>
               </CardHeader>
               <CardContent className="h-64">
                 {pieData.length === 0 ? (
                   <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
-                    No foreground segments recorded for this {period} window yet.
+                    {t('productivityPage.distribution.empty', {
+                      period: t(`productivityPage.period.${period}`),
+                    })}
                   </div>
                 ) : (
                   <ProductivityPieChart data={pieData} />
@@ -163,15 +182,15 @@ export default function ProductivityPage() {
 
             <Card>
               <CardHeader>
-                <CardTitle>Top Applications &amp; Websites (Minutes)</CardTitle>
+                <CardTitle>{t('productivityPage.topApps.title')}</CardTitle>
                 <CardDescription>
-                  Combined desktop foreground apps and browser hostnames
+                  {t('productivityPage.topApps.description')}
                 </CardDescription>
               </CardHeader>
               <CardContent className="h-64">
                 {topAppsChart.length === 0 ? (
                   <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
-                    Start the Electron desktop companion to collect real application usage.
+                    {t('productivityPage.topApps.empty')}
                   </div>
                 ) : (
                   <TopAppsBarChart data={topAppsChart} />
@@ -184,12 +203,14 @@ export default function ProductivityPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Clock className="h-4 w-4 text-primary" />
-                Application Usage Breakdown
+                {t('productivityPage.breakdown.title')}
               </CardTitle>
             </CardHeader>
             <CardContent>
               {!apps || apps.length === 0 ? (
-                <p className="text-xs text-muted-foreground">No tracked application usage yet.</p>
+                <p className="text-xs text-muted-foreground">
+                  {t('productivityPage.breakdown.empty')}
+                </p>
               ) : (
                 <div className="divide-y divide-border text-xs">
                   {apps.map((app) => (
@@ -209,11 +230,14 @@ export default function ProductivityPage() {
                                 : 'neutral'
                           }
                         >
-                          {app.classification}
+                          {formatClassification(app.classification)}
                         </Badge>
                       </div>
                       <span className="shrink-0 font-mono text-muted-foreground">
-                        {formatDurationSeconds(app.totalSeconds)} ({app.sessions} segments)
+                        {t('productivityPage.breakdown.segmentsCount', {
+                          duration: formatDurationSeconds(app.totalSeconds),
+                          count: app.sessions,
+                        })}
                       </span>
                     </div>
                   ))}

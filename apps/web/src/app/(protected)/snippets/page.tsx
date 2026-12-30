@@ -135,7 +135,10 @@ export default function SnippetsVaultPage() {
     setTagsInput('');
     setCode('');
     setShowForm(false);
-    toast.success('Snippet saved', `Added "${item.title}" to your vault.`);
+    toast.success(
+      t('toolsPages.snippets.toastSavedTitle'),
+      t('toolsPages.snippets.toastSavedDesc', { title: item.title }),
+    );
   };
 
   const handleLoadStarters = () => {
@@ -146,17 +149,23 @@ export default function SnippetsVaultPage() {
       updatedAt: now,
     }));
     persist([...created, ...snippets]);
-    toast.success('Starter pack loaded', `Added ${created.length} developer snippets.`);
+    toast.success(
+      t('toolsPages.snippets.toastStartersTitle'),
+      t('toolsPages.snippets.toastStartersDesc', { count: created.length }),
+    );
   };
 
   const handleCopy = async (item: SnippetItem) => {
     try {
       await navigator.clipboard.writeText(item.code);
       setCopiedId(item.id);
-      toast.success('Copied snippet', item.title);
+      toast.success(t('toolsPages.snippets.toastCopiedTitle'), item.title);
       setTimeout(() => setCopiedId((prev) => (prev === item.id ? null : prev)), 1800);
     } catch {
-      toast.error('Copy failed', 'Clipboard permission denied.');
+      toast.error(
+        t('toolsPages.snippets.toastCopyFailedTitle'),
+        t('toolsPages.snippets.toastCopyFailedDesc'),
+      );
     }
   };
 
@@ -180,9 +189,15 @@ export default function SnippetsVaultPage() {
         if (!Array.isArray(parsed)) throw new Error('Invalid JSON');
         const valid = parsed.filter((s) => s?.title && s?.code);
         persist([...valid, ...snippets]);
-        toast.success('Snippets imported', `Imported ${valid.length} snippet(s).`);
+        toast.success(
+          t('toolsPages.snippets.toastImportedTitle'),
+          t('toolsPages.snippets.toastImportedDesc', { count: valid.length }),
+        );
       } catch {
-        toast.error('Import failed', 'Please choose a valid DevTrack snippets JSON file.');
+        toast.error(
+          t('toolsPages.snippets.toastImportFailedTitle'),
+          t('toolsPages.snippets.toastImportFailedDesc'),
+        );
       }
     };
     reader.readAsText(file);
@@ -231,15 +246,15 @@ export default function SnippetsVaultPage() {
               variant="outline"
               onClick={() => importRef.current?.click()}
             >
-              <Upload className="h-3.5 w-3.5" /> Import
+              <Upload className="h-3.5 w-3.5" /> {t('toolsPages.snippets.importBtn')}
             </Button>
             {snippets.length > 0 ? (
               <Button type="button" size="sm" variant="outline" onClick={handleExport}>
-                <Download className="h-3.5 w-3.5" /> Export
+                <Download className="h-3.5 w-3.5" /> {t('toolsPages.snippets.exportBtn')}
               </Button>
             ) : null}
             <Button type="button" size="sm" onClick={() => setShowForm((v) => !v)}>
-              <Plus className="h-3.5 w-3.5" /> New Snippet
+              <Plus className="h-3.5 w-3.5" /> {t('toolsPages.snippets.newSnippet')}
             </Button>
           </div>
         }
@@ -248,12 +263,12 @@ export default function SnippetsVaultPage() {
       {showForm ? (
         <Card className="border-primary/40">
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm">Create Snippet</CardTitle>
+            <CardTitle className="text-sm">{t('toolsPages.snippets.createTitle')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <Input
-                placeholder="Title (e.g., Git squash last 3 commits)"
+                placeholder={t('toolsPages.snippets.titlePlaceholder')}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 className="sm:col-span-2"
@@ -262,12 +277,12 @@ export default function SnippetsVaultPage() {
                 value={language}
                 onChange={setLanguage}
                 options={LANGUAGES.map((l) => ({ value: l, label: l }))}
-                ariaLabel="Snippet language"
+                ariaLabel={t('toolsPages.snippets.languageAriaLabel')}
                 className="w-full"
               />
             </div>
             <Input
-              placeholder="Tags (comma separated, e.g. git, cli, prod)"
+              placeholder={t('toolsPages.snippets.tagsPlaceholder')}
               value={tagsInput}
               onChange={(e) => setTagsInput(e.target.value)}
             />
@@ -275,12 +290,12 @@ export default function SnippetsVaultPage() {
               rows={5}
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              placeholder="Paste command or code snippet..."
+              placeholder={t('toolsPages.snippets.codePlaceholder')}
               className="w-full rounded-xl border border-border bg-background p-3 font-mono text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
             />
             <div className="flex justify-end gap-2">
               <Button type="button" size="sm" variant="outline" onClick={() => setShowForm(false)}>
-                Cancel
+                {t('common.cancel')}
               </Button>
               <Button
                 type="button"
@@ -288,7 +303,7 @@ export default function SnippetsVaultPage() {
                 disabled={!title.trim() || !code.trim()}
                 onClick={handleAdd}
               >
-                Save Snippet
+                {t('toolsPages.snippets.saveSnippet')}
               </Button>
             </div>
           </CardContent>
@@ -300,7 +315,7 @@ export default function SnippetsVaultPage() {
         <div className="relative min-w-56 flex-1 sm:max-w-sm">
           <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Search title, code, or tags..."
+            placeholder={t('toolsPages.snippets.searchPlaceholder')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9"
@@ -319,7 +334,7 @@ export default function SnippetsVaultPage() {
                   : 'border-border bg-elevated/50 text-muted-foreground hover:text-foreground',
               )}
             >
-              {lang}
+              {lang === 'all' ? t('toolsPages.snippets.filterAll') : lang}
             </button>
           ))}
         </div>
@@ -332,15 +347,17 @@ export default function SnippetsVaultPage() {
               <Code2 className="h-5 w-5" />
             </div>
             <p className="text-sm font-medium text-foreground">
-              {snippets.length === 0 ? 'Your snippet vault is empty' : 'No matching snippets'}
+              {snippets.length === 0
+                ? t('toolsPages.snippets.emptyVault')
+                : t('toolsPages.snippets.noMatches')}
             </p>
             {snippets.length === 0 ? (
               <div className="flex flex-wrap justify-center gap-2">
                 <Button type="button" size="sm" onClick={handleLoadStarters}>
-                  Load Dev Starter Pack
+                  {t('toolsPages.snippets.loadStarters')}
                 </Button>
                 <Button type="button" size="sm" variant="outline" onClick={() => setShowForm(true)}>
-                  Create First Snippet
+                  {t('toolsPages.snippets.createFirst')}
                 </Button>
               </div>
             ) : null}
@@ -382,7 +399,11 @@ export default function SnippetsVaultPage() {
                     type="button"
                     size="icon"
                     variant="ghost"
-                    aria-label={item.pinned ? 'Unpin snippet' : 'Pin snippet'}
+                    aria-label={
+                      item.pinned
+                        ? t('toolsPages.snippets.unpinAria')
+                        : t('toolsPages.snippets.pinAria')
+                    }
                     onClick={() =>
                       persist(
                         snippets.map((s) =>
@@ -402,7 +423,7 @@ export default function SnippetsVaultPage() {
                     type="button"
                     size="icon"
                     variant="ghost"
-                    aria-label={`Copy ${item.title}`}
+                    aria-label={t('toolsPages.snippets.copyAria', { title: item.title })}
                     onClick={() => void handleCopy(item)}
                   >
                     {copiedId === item.id ? (
@@ -415,10 +436,10 @@ export default function SnippetsVaultPage() {
                     type="button"
                     size="icon"
                     variant="ghost"
-                    aria-label={`Delete ${item.title}`}
+                    aria-label={t('toolsPages.snippets.deleteAria', { title: item.title })}
                     onClick={() => {
                       persist(snippets.filter((s) => s.id !== item.id));
-                      toast.info('Snippet deleted');
+                      toast.info(t('toolsPages.snippets.toastDeleted'));
                     }}
                   >
                     <Trash2 className="h-3.5 w-3.5 text-[color:var(--danger)]" />

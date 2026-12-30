@@ -19,6 +19,7 @@ import { PageHeader } from '@/components/shared/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { LOCALE_METADATA } from '@/i18n/config';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/providers/i18n-provider';
 import { devtrackService } from '@/services/devtrack.service';
@@ -41,8 +42,23 @@ function statusBadgeVariant(
 }
 
 export default function CiMetricsPage() {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
+  const bcp47 = LOCALE_METADATA[locale].bcp47;
   const [days, setDays] = useState<number>(30);
+
+  const formatStatus = (status: CiDeploymentStatus): string => {
+    const known = [
+      'success',
+      'failure',
+      'in_progress',
+      'cancelled',
+      'neutral',
+      'skipped',
+      'timed_out',
+      'pending',
+    ];
+    return known.includes(status) ? t(`codePages.ciMetrics.statuses.${status}`) : status;
+  };
 
   const { data, isLoading } = useQuery({
     queryKey: ['ci-metrics', days],
@@ -70,7 +86,7 @@ export default function CiMetricsPage() {
                     : 'text-muted-foreground hover:text-foreground',
                 )}
               >
-                {windowDays}d
+                {t('codePages.ciMetrics.daysShort', { count: windowDays })}
               </button>
             ))}
           </div>
@@ -125,7 +141,7 @@ export default function CiMetricsPage() {
               </CardHeader>
               <CardContent className="space-y-1">
                 <p className="font-mono text-2xl font-bold text-foreground">
-                  {data.deployments.deploymentsPerWeek}/wk
+                  {t('codePages.ciMetrics.perWeek', { count: data.deployments.deploymentsPerWeek })}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {data.deployments.totalDeployments} {t('pages.ciMetrics.deploysLabel')}
@@ -156,7 +172,9 @@ export default function CiMetricsPage() {
                 <p className="text-xs text-muted-foreground">
                   {t('pages.ciMetrics.mttrLabel')}:{' '}
                   <span className="font-mono text-foreground">
-                    {data.deployments.mttrHours !== null ? `${data.deployments.mttrHours}h` : '—'}
+                    {data.deployments.mttrHours !== null
+                      ? t('codePages.ciMetrics.hoursShort', { count: data.deployments.mttrHours })
+                      : '—'}
                   </span>
                 </p>
               </CardContent>
@@ -247,7 +265,7 @@ export default function CiMetricsPage() {
                             {ev.status === 'failure' ? (
                               <AlertTriangle className="mr-1 h-3 w-3" />
                             ) : null}
-                            {ev.status}
+                            {formatStatus(ev.status)}
                           </Badge>
                           <Badge variant="neutral">
                             {ev.kind === 'deployment'
@@ -276,7 +294,7 @@ export default function CiMetricsPage() {
                             </span>
                           ) : null}
                           <span className="font-mono">
-                            {new Date(ev.occurredAt).toLocaleString()}
+                            {new Date(ev.occurredAt).toLocaleString(bcp47)}
                           </span>
                         </div>
                       </div>

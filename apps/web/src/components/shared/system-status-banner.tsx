@@ -6,8 +6,10 @@ import { AlertTriangle, WifiOff, X } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { apiRequest } from '@/lib/api-client';
+import { useI18n } from '@/providers/i18n-provider';
 
 export function SystemStatusBanner() {
+  const { t } = useI18n();
   const [dismissedKey, setDismissedKey] = useState<string | null>(null);
   const [browserOffline, setBrowserOffline] = useState(false);
 
@@ -41,7 +43,8 @@ export function SystemStatusBanner() {
         <div className="flex items-center gap-2">
           <WifiOff className="h-3.5 w-3.5 shrink-0 text-[color:var(--warning)]" />
           <span>
-            <strong>You are offline.</strong> Cached views remain visible; changes will sync once connectivity returns.
+            <strong>{t('chrome.statusBanner.offlineStrong')}</strong>{' '}
+            {t('chrome.statusBanner.offlineRest')}
           </span>
         </div>
       </div>
@@ -59,7 +62,8 @@ export function SystemStatusBanner() {
         <div className="flex items-center gap-2">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[color:var(--danger)]" />
           <span>
-            <strong>Database connectivity degraded</strong> ({data.database.status}). Some metrics may be temporarily unavailable.
+            <strong>{t('chrome.statusBanner.degradedStrong')}</strong> ({data.database.status}).{' '}
+            {t('chrome.statusBanner.degradedRest')}
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -68,11 +72,11 @@ export function SystemStatusBanner() {
             onClick={() => void refetch()}
             className="rounded-md border border-border bg-surface px-2 py-0.5 text-[11px] font-medium hover:bg-elevated"
           >
-            Recheck
+            {t('chrome.statusBanner.recheck')}
           </button>
           <button
             type="button"
-            aria-label="Dismiss status banner"
+            aria-label={t('chrome.statusBanner.dismissAria')}
             onClick={() => setDismissedKey('degraded')}
             className="text-muted-foreground hover:text-foreground"
           >
@@ -93,16 +97,18 @@ export function SystemStatusBanner() {
         <div className="flex items-center gap-2">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-primary" />
           <span>
-            GitHub sync is over {data.sync.staleThresholdMinutes}m old.{' '}
+            {t('chrome.statusBanner.stalePrefix', {
+              minutes: data.sync.staleThresholdMinutes,
+            })}{' '}
             <Link href="/settings#github" className="font-semibold text-primary underline-offset-2 hover:underline">
-              Trigger a sync in Settings
+              {t('chrome.statusBanner.triggerSyncLink')}
             </Link>
             .
           </span>
         </div>
         <button
           type="button"
-          aria-label="Dismiss sync notice"
+          aria-label={t('chrome.statusBanner.dismissSyncAria')}
           onClick={() => setDismissedKey('stale-sync')}
           className="text-muted-foreground hover:text-foreground"
         >

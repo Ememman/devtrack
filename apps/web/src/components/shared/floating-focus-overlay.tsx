@@ -7,9 +7,11 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { useFocusTimer } from '@/providers/focus-timer-provider';
+import { useI18n } from '@/providers/i18n-provider';
 
 export function FloatingFocusOverlay() {
   const pathname = usePathname();
+  const { t } = useI18n();
   const {
     activeId,
     title,
@@ -41,7 +43,7 @@ export function FloatingFocusOverlay() {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 20, scale: 0.94 }}
           transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-          aria-label="Active focus timer"
+          aria-label={t('focusOverlay.regionAria')}
           className="fixed right-3 bottom-3 z-[70] w-[calc(100vw-1.5rem)] max-w-xs overflow-hidden rounded-2xl border border-primary/40 bg-card/95 shadow-2xl backdrop-blur-md sm:right-5 sm:bottom-5"
         >
           <div className="h-1 w-full bg-elevated">
@@ -67,7 +69,7 @@ export function FloatingFocusOverlay() {
                   {mins}:{secs}
                 </span>
                 <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                  {running ? 'In Flow' : 'Paused'}
+                  {running ? t('focusOverlay.inFlow') : t('focusOverlay.paused')}
                 </span>
               </div>
             </div>
@@ -79,8 +81,8 @@ export function FloatingFocusOverlay() {
                 variant="outline"
                 className="h-8 w-8"
                 onClick={toggleRunning}
-                aria-label={running ? 'Pause focus session' : 'Resume focus session'}
-                title={running ? 'Pause' : 'Resume'}
+                aria-label={running ? t('focusOverlay.pauseAria') : t('focusOverlay.resumeAria')}
+                title={running ? t('focusOverlay.pause') : t('focusOverlay.resume')}
               >
                 {running ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
               </Button>
@@ -92,8 +94,8 @@ export function FloatingFocusOverlay() {
                   variant={isPipOpen ? 'default' : 'outline'}
                   className="h-8 w-8"
                   onClick={() => void openPipOverlay()}
-                  aria-label="Pop out always-on-top overlay"
-                  title="Pop out over other websites & apps"
+                  aria-label={t('focusOverlay.pipAria')}
+                  title={t('focusOverlay.pipTitle')}
                 >
                   <PictureInPicture2 className="h-3.5 w-3.5" />
                 </Button>
@@ -105,16 +107,16 @@ export function FloatingFocusOverlay() {
                 className="h-8 w-8"
                 disabled={isEnding}
                 onClick={completeSession}
-                aria-label="Complete focus session"
-                title="Complete session"
+                aria-label={t('focusOverlay.completeAria')}
+                title={t('focusOverlay.completeTitle')}
               >
                 <Stop className="h-3.5 w-3.5" />
               </Button>
 
               <Link
                 href="/focus-sessions"
-                aria-label="Open Focus Sessions"
-                title="Open Focus Sessions"
+                aria-label={t('focusOverlay.openSessionsAria')}
+                title={t('focusOverlay.openSessionsAria')}
                 className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
               >
                 <ExternalLink className="h-3.5 w-3.5" />

@@ -58,7 +58,7 @@ export default function AttentionInboxPage() {
                     : 'text-muted-foreground hover:text-foreground',
                 )}
               >
-                {d}d
+                {t('codePages.inbox.daysShort', { count: d })}
               </button>
             ))}
           </div>
@@ -165,7 +165,7 @@ export default function AttentionInboxPage() {
                           {item.repositoryName} #{item.prNumber}
                         </span>
                         <span className="font-mono text-[11px] text-muted-foreground">
-                          · {item.ageDays}d
+                          · {t('codePages.inbox.daysShort', { count: item.ageDays })}
                         </span>
                       </div>
                       <p className="truncate text-sm font-medium text-foreground">{item.title}</p>

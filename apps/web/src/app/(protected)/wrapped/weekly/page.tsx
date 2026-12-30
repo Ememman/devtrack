@@ -47,25 +47,51 @@ function DeltaBadge({ value }: { value: number | null }) {
   );
 }
 
-function buildWeeklyMarkdown(recap: WeeklyRecapRecord): string {
+function buildWeeklyMarkdown(
+  recap: WeeklyRecapRecord,
+  t: (key: string, values?: Record<string, string | number>) => string,
+): string {
+  const manualSuffix =
+    recap.productivity.manualProductiveHours > 0
+      ? t('recapsPages.weekly.mdManualSuffix', {
+          hours: recap.productivity.manualProductiveHours,
+        })
+      : '';
   const lines = [
-    `# DevTrack Weekly Recap (${recap.startDateKey} → ${recap.endDateKey})`,
-    `Timezone: ${recap.timezone}`,
+    t('recapsPages.weekly.mdHeading', {
+      start: recap.startDateKey,
+      end: recap.endDateKey,
+    }),
+    t('recapsPages.weekly.mdTimezone', { timezone: recap.timezone }),
     '',
-    '## Summary',
-    `- Commits: **${recap.github.commits}** (${recap.github.activeDays} active days)`,
-    `- PRs Merged: **${recap.github.pullRequestsMerged}** · Reviews: **${recap.github.reviewsCompleted}**`,
-    `- Productive Time: **${recap.productivity.trackedProductiveHours}h tracked**${recap.productivity.manualProductiveHours > 0 ? ` (+ ${recap.productivity.manualProductiveHours}h manual)` : ''}`,
-    `- Focus Sessions: **${recap.productivity.focusSessionsCompleted}** · Journal Entries: **${recap.productivity.journalEntriesCount}**`,
+    t('recapsPages.weekly.mdSummaryHeading'),
+    t('recapsPages.weekly.mdCommitsLine', {
+      commits: recap.github.commits,
+      activeDays: recap.github.activeDays,
+    }),
+    t('recapsPages.weekly.mdPrsLine', {
+      merged: recap.github.pullRequestsMerged,
+      reviews: recap.github.reviewsCompleted,
+    }),
+    t('recapsPages.weekly.mdProductiveLine', {
+      hours: recap.productivity.trackedProductiveHours,
+      manualSuffix,
+    }),
+    t('recapsPages.weekly.mdFocusJournalLine', {
+      focus: recap.productivity.focusSessionsCompleted,
+      journal: recap.productivity.journalEntriesCount,
+    }),
   ];
   if (recap.topRepositories.length > 0) {
-    lines.push('', '## Top Repositories');
+    lines.push('', t('recapsPages.weekly.mdTopReposHeading'));
     for (const r of recap.topRepositories) {
-      lines.push(`- \`${r.name}\`: ${r.commits} commit(s)`);
+      lines.push(
+        t('recapsPages.weekly.mdRepoItem', { name: r.name, commits: r.commits }),
+      );
     }
   }
   if (recap.highlights.length > 0) {
-    lines.push('', '## Highlights');
+    lines.push('', t('recapsPages.weekly.mdHighlightsHeading'));
     for (const h of recap.highlights) lines.push(`- ${h}`);
   }
   return lines.join('\n');
@@ -85,7 +111,7 @@ export default function WeeklyRecapPage() {
 
   const handleCopyMarkdown = async () => {
     if (!data) return;
-    await navigator.clipboard.writeText(buildWeeklyMarkdown(data));
+    await navigator.clipboard.writeText(buildWeeklyMarkdown(data, t));
     setCopied(true);
     toast.success(t('pages.weeklyRecap.copiedToast'));
     window.setTimeout(() => setCopied(false), 2000);
@@ -125,7 +151,7 @@ export default function WeeklyRecapPage() {
                   ? t('pages.weeklyRecap.thisWeek')
                   : weekOffset === -1
                     ? t('pages.weeklyRecap.lastWeek')
-                    : `${Math.abs(weekOffset)}w ago`}
+                    : t('recapsPages.weekly.weeksAgo', { count: Math.abs(weekOffset) })}
               </Button>
               <Button
                 type="button"
@@ -241,7 +267,10 @@ export default function WeeklyRecapPage() {
                         <div
                           className="w-6 rounded-t-md bg-primary/85 transition-all"
                           style={{ height: `${pctHeight}%` }}
-                          title={`${day.productiveMinutes}m productive · ${day.commits} commits`}
+                          title={t('recapsPages.weekly.dayBarTooltip', {
+                            minutes: day.productiveMinutes,
+                            commits: day.commits,
+                          })}
                         />
                       </div>
                       <p className="font-mono text-[10px] text-muted-foreground">

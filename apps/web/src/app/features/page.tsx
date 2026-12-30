@@ -33,148 +33,148 @@ type FeatureCategory = 'all' | 'github' | 'focus' | 'journey' | 'wrapped' | 'too
 interface FeatureEntry {
   id: string;
   category: Exclude<FeatureCategory, 'all'>;
-  title: string;
-  summary: string;
-  tag: string;
+  titleKey: string;
+  summaryKey: string;
+  tagKey: string;
   icon: typeof Activity;
 }
 
-const CATEGORIES: Array<{ id: FeatureCategory; label: string }> = [
-  { id: 'all', label: 'All' },
-  { id: 'github', label: 'GitHub & CI' },
-  { id: 'focus', label: 'Focus & Time' },
-  { id: 'journey', label: 'Journey' },
-  { id: 'wrapped', label: 'Wrapped & AI' },
-  { id: 'tools', label: 'Dev Tools' },
+const CATEGORIES: Array<{ id: FeatureCategory; labelKey: string }> = [
+  { id: 'all', labelKey: 'pages.inbox.filterAll' },
+  { id: 'github', labelKey: 'featuresPage.categories.github' },
+  { id: 'focus', labelKey: 'featuresPage.categories.focus' },
+  { id: 'journey', labelKey: 'nav.groups.journey' },
+  { id: 'wrapped', labelKey: 'featuresPage.categories.wrapped' },
+  { id: 'tools', labelKey: 'nav.groups.devtools' },
 ];
 
 const FEATURE_INDEX: FeatureEntry[] = [
   {
     id: 'inbox',
     category: 'github',
-    title: 'Attention Inbox',
-    summary: 'Failing CI, pending reviews, and stale PRs ranked in one triage view.',
-    tag: 'Triage',
+    titleKey: 'nav.items.inbox',
+    summaryKey: 'featuresPage.index.inbox.summary',
+    tagKey: 'featuresPage.index.inbox.tag',
     icon: Inbox,
   },
   {
     id: 'ci-dora',
     category: 'github',
-    title: 'CI & DORA Metrics',
-    summary: 'Pass rate, median CI duration, deploy frequency, CFR, and MTTR.',
-    tag: 'DORA',
+    titleKey: 'featuresPage.index.ciDora.title',
+    summaryKey: 'featuresPage.index.ciDora.summary',
+    tagKey: 'featuresPage.index.ciDora.tag',
     icon: Rocket,
   },
   {
     id: 'personal-sync',
     category: 'github',
-    title: 'Personal Repo Sync',
-    summary: '24/7 GraphQL & REST sync excluding noisy organization repositories.',
-    tag: 'No Org Noise',
+    titleKey: 'featuresPage.index.personalSync.title',
+    summaryKey: 'featuresPage.index.personalSync.summary',
+    tagKey: 'featuresPage.index.personalSync.tag',
     icon: FolderGit2,
   },
   {
     id: 'pr-velocity',
     category: 'github',
-    title: 'PR Velocity & Heatmap',
-    summary: 'Multi-year contribution heatmaps, merge rates, and commit-size bands.',
-    tag: 'Velocity',
+    titleKey: 'featuresPage.index.prVelocity.title',
+    summaryKey: 'featuresPage.index.prVelocity.summary',
+    tagKey: 'featuresPage.index.prVelocity.tag',
     icon: GitPullRequest,
   },
   {
     id: 'vscode',
     category: 'focus',
-    title: 'VS Code Extension',
-    summary: 'Opt-in workspace basename, languageId, and Git branch time.',
-    tag: 'Opt-In IDE',
+    titleKey: 'featuresPage.index.vscode.title',
+    summaryKey: 'featuresPage.index.vscode.summary',
+    tagKey: 'featuresPage.index.vscode.tag',
     icon: Code2,
   },
   {
     id: 'calendar',
     category: 'focus',
-    title: 'Calendar Deep Work',
-    summary: 'Read-only .ics meeting load measured against ≥90m focus blocks.',
-    tag: '.ics Sync',
+    titleKey: 'featuresPage.index.calendar.title',
+    summaryKey: 'featuresPage.index.calendar.summary',
+    tagKey: 'featuresPage.index.calendar.tag',
     icon: CalendarClock,
   },
   {
     id: 'overlays',
     category: 'focus',
-    title: 'Floating Focus Overlays',
-    summary: 'Synchronized Pomodoro timers in-app, Picture-in-Picture, and Electron.',
-    tag: 'PiP + Tray',
+    titleKey: 'featuresPage.index.overlays.title',
+    summaryKey: 'featuresPage.index.overlays.summary',
+    tagKey: 'featuresPage.index.overlays.tag',
     icon: Timer,
   },
   {
     id: 'time-engine',
     category: 'focus',
-    title: 'Time Correction & Rules',
-    summary: 'DST-safe rollups, per-project classification packs, split, merge & undo.',
-    tag: 'DST-Safe',
+    titleKey: 'featuresPage.index.timeEngine.title',
+    summaryKey: 'featuresPage.index.timeEngine.summary',
+    tagKey: 'featuresPage.index.timeEngine.tag',
     icon: Gauge,
   },
   {
     id: 'projects',
     category: 'journey',
-    title: 'Projects & Milestones',
-    summary: 'Group repositories and workspaces with milestones and stack tracking.',
-    tag: 'Planning',
+    titleKey: 'pages.projects.title',
+    summaryKey: 'featuresPage.index.projects.summary',
+    tagKey: 'featuresPage.index.projects.tag',
     icon: Kanban,
   },
   {
     id: 'journal',
     category: 'journey',
-    title: 'Journal & Auto-Standup',
-    summary: 'Daily engineering notes paired with one-click standup digests.',
-    tag: 'Standup',
+    titleKey: 'featuresPage.index.journal.title',
+    summaryKey: 'featuresPage.index.journal.summary',
+    tagKey: 'featuresPage.index.journal.tag',
     icon: BookOpen,
   },
   {
     id: 'goals',
     category: 'journey',
-    title: 'Goals & Achievements',
-    summary: 'Working-schedule targets and uncapped multiplier achievement totals.',
-    tag: 'Streaks',
+    titleKey: 'featuresPage.index.goals.title',
+    summaryKey: 'featuresPage.index.goals.summary',
+    tagKey: 'featuresPage.index.goals.tag',
     icon: Award,
   },
   {
     id: 'weekly',
     category: 'wrapped',
-    title: 'Weekly Recap',
-    summary: 'Timezone-aware week-over-week commits, focus hours & Markdown export.',
-    tag: 'WoW Deltas',
+    titleKey: 'nav.items.weeklyRecap',
+    summaryKey: 'featuresPage.index.weekly.summary',
+    tagKey: 'featuresPage.index.weekly.tag',
     icon: Flame,
   },
   {
     id: 'wrapped',
     category: 'wrapped',
-    title: 'Monthly & Yearly Wrapped',
-    summary: 'Animated story decks, 1080×1920 PNG cards, and masked share links.',
-    tag: '1080p PNG',
+    titleKey: 'featuresPage.index.wrapped.title',
+    summaryKey: 'featuresPage.index.wrapped.summary',
+    tagKey: 'featuresPage.index.wrapped.tag',
     icon: Trophy,
   },
   {
     id: 'ai',
     category: 'wrapped',
-    title: 'Opt-In AI Summaries',
-    summary: 'SHA-256 preview-locked aggregate recaps with $0 local synthesis.',
-    tag: 'Verified AI',
+    titleKey: 'pages.aiSummaries.title',
+    summaryKey: 'featuresPage.index.ai.summary',
+    tagKey: 'featuresPage.index.ai.tag',
     icon: Sparkles,
   },
   {
     id: 'snippets',
     category: 'tools',
-    title: 'Snippets Vault',
-    summary: '100% offline browser snippet library with fast search and copy.',
-    tag: 'Offline',
+    titleKey: 'nav.items.snippets',
+    summaryKey: 'featuresPage.index.snippets.summary',
+    tagKey: 'featuresPage.index.snippets.tag',
     icon: ClipboardList,
   },
   {
     id: 'toolbox',
     category: 'tools',
-    title: 'Dev Toolbox',
-    summary: 'Offline JSON, JWT, Base64, Unix timestamp, UUID, and Web Crypto tools.',
-    tag: 'Utilities',
+    titleKey: 'nav.items.toolbox',
+    summaryKey: 'featuresPage.index.toolbox.summary',
+    tagKey: 'featuresPage.index.toolbox.tag',
     icon: Wrench,
   },
 ];
@@ -183,37 +183,33 @@ const SHOWCASE_PILLARS = [
   {
     id: 'inbox-ci',
     step: '01',
-    eyebrow: 'GITHUB & DORA CI',
-    title: 'ATTENTION INBOX & LIVE CI HEALTH',
-    description:
-      'Prioritize broken builds, waiting reviews, and deployment velocity in one focused triage view.',
+    eyebrowKey: 'featuresPage.pillars.inboxCi.eyebrow',
+    titleKey: 'featuresPage.pillars.inboxCi.title',
+    descriptionKey: 'featuresPage.pillars.inboxCi.description',
     icon: Inbox,
   },
   {
     id: 'calendar',
     step: '02',
-    eyebrow: 'CALENDAR DEEP WORK',
-    title: 'PROTECT YOUR MAKER BLOCKS',
-    description:
-      'Read-only .ics sync merges overlapping meetings and measures true ≥90m uninterrupted focus windows.',
+    eyebrowKey: 'featuresPage.pillars.calendar.eyebrow',
+    titleKey: 'featuresPage.pillars.calendar.title',
+    descriptionKey: 'featuresPage.pillars.calendar.description',
     icon: CalendarClock,
   },
   {
     id: 'wrapped',
     step: '03',
-    eyebrow: 'WRAPPED & WEEKLY RECAP',
-    title: 'YOUR YEAR IN MOTION',
-    description:
-      'Generate story-grade recaps, 1080×1920 PNG cards, and expiring links with private repos masked.',
+    eyebrowKey: 'featuresPage.pillars.wrapped.eyebrow',
+    titleKey: 'featuresPage.pillars.wrapped.title',
+    descriptionKey: 'featuresPage.pillars.wrapped.description',
     icon: Trophy,
   },
   {
     id: 'vscode-ai',
     step: '04',
-    eyebrow: 'VS CODE & VERIFIED AI',
-    title: 'ZERO-CODE IDE & PREVIEW-LOCKED AI',
-    description:
-      'Track workspace, language, and branch metadata only — and inspect the exact SHA-256 JSON payload before any AI recap.',
+    eyebrowKey: 'featuresPage.pillars.vscodeAi.eyebrow',
+    titleKey: 'featuresPage.pillars.vscodeAi.title',
+    descriptionKey: 'featuresPage.pillars.vscodeAi.description',
     icon: Code2,
   },
 ] as const;
@@ -227,18 +223,21 @@ function CapabilityDissolveCard({
   pinned: boolean;
   onTogglePin: () => void;
 }) {
+  const { t } = useI18n();
   const prefersReducedMotion = useReducedMotion();
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const Icon = item.icon;
   const isOpen = hovered || pinned || focused;
+  const itemTitle = t(item.titleKey);
+  const itemSummary = t(item.summaryKey);
 
   return (
     <motion.button
       type="button"
       data-no-btn-hover
       aria-expanded={isOpen}
-      aria-label={`${item.title} — ${item.summary}`}
+      aria-label={`${itemTitle} — ${itemSummary}`}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)}
@@ -336,7 +335,7 @@ function CapabilityDissolveCard({
             >
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#CC410B]/12 px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#A63206] uppercase dark:bg-black/35 dark:text-[#FFD6C2]">
                 <Icon className="h-3 w-3 shrink-0" />
-                <span>{item.tag}</span>
+                <span>{t(item.tagKey)}</span>
               </span>
             </motion.span>
 
@@ -350,7 +349,7 @@ function CapabilityDissolveCard({
                   transition={{ duration: 0.34, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
                   className="block font-mono text-base leading-tight font-bold text-[#14171F] dark:text-white"
                 >
-                  {item.title}
+                  {itemTitle}
                 </motion.span>
               </span>
               <span className="block overflow-hidden">
@@ -361,7 +360,7 @@ function CapabilityDissolveCard({
                   transition={{ duration: 0.36, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
                   className="block text-xs leading-relaxed text-[#374151] dark:text-white/85"
                 >
-                  {item.summary}
+                  {itemSummary}
                 </motion.span>
               </span>
             </span>
@@ -406,25 +405,24 @@ export default function FeaturesPage() {
           className="relative z-10 mx-auto max-w-5xl space-y-6"
         >
           <span className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-4 py-1.5 font-mono text-[11px] font-semibold tracking-[0.2em] text-primary uppercase">
-            FEATURES
+            {t('featuresPage.hero.badge')}
           </span>
           <h1 className="font-mono text-3xl font-black leading-[1.08] tracking-tight text-foreground sm:text-6xl lg:text-7xl">
-            Everything you need to{' '}
-            <span className="text-primary">measure real craft.</span>
+            {t('featuresPage.hero.titleLead')}{' '}
+            <span className="text-primary">{t('featuresPage.hero.titleAccent')}</span>
           </h1>
           <p className="mx-auto max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-lg">
-            Focused tools for GitHub velocity, deep work, and reflection — zero surveillance, zero
-            bloat.
+            {t('featuresPage.hero.subtitle')}
           </p>
 
           <div className="mx-auto grid max-w-md grid-cols-2 gap-2.5 pt-3 font-mono text-xs text-muted-foreground sm:flex sm:max-w-none sm:flex-wrap sm:items-center sm:justify-center sm:gap-x-6 sm:gap-y-2 sm:text-sm">
-            <span><strong className="text-foreground">4</strong> Native Clients</span>
+            <span><strong className="text-foreground">4</strong> {t('featuresPage.hero.statClients')}</span>
             <span className="hidden sm:inline" aria-hidden="true">·</span>
-            <span><strong className="text-foreground">5</strong> Languages</span>
+            <span><strong className="text-foreground">5</strong> {t('featuresPage.hero.statLanguages')}</span>
             <span className="hidden sm:inline" aria-hidden="true">·</span>
-            <span><strong className="text-foreground">100%</strong> Opt-In Telemetry</span>
+            <span><strong className="text-foreground">100%</strong> {t('featuresPage.hero.statTelemetry')}</span>
             <span className="hidden sm:inline" aria-hidden="true">·</span>
-            <span><strong className="text-foreground">AA</strong> WCAG 2.1</span>
+            <span><strong className="text-foreground">AA</strong> {t('featuresPage.hero.statWcag')}</span>
           </div>
         </motion.div>
       </section>
@@ -462,13 +460,13 @@ export default function FeaturesPage() {
                   ) : null}
 
                   <span className="block font-mono text-[10px] font-bold tracking-[0.2em] text-primary uppercase">
-                    {pillar.step} · {pillar.eyebrow}
+                    {pillar.step} · {t(pillar.eyebrowKey)}
                   </span>
                   <span className="mt-1.5 block font-mono text-lg leading-snug font-black tracking-tight text-foreground sm:text-xl">
-                    {pillar.title}
+                    {t(pillar.titleKey)}
                   </span>
                   <span className="mt-2 block max-w-md text-xs leading-relaxed text-muted-foreground sm:text-sm">
-                    {pillar.description}
+                    {t(pillar.descriptionKey)}
                   </span>
                 </button>
               );
@@ -488,7 +486,7 @@ export default function FeaturesPage() {
               <div className="relative z-10 flex items-center justify-between gap-2 border-b border-border/70 pb-4 font-mono text-[11px]">
                 <span className="inline-flex items-center gap-2 font-bold text-foreground">
                   <span className="h-2 w-2 rounded-full bg-primary" />
-                  <span>{SHOWCASE_PILLARS[activePillar].eyebrow}</span>
+                  <span>{t(SHOWCASE_PILLARS[activePillar].eyebrowKey)}</span>
                 </span>
                 <span className="text-muted-foreground">
                   {SHOWCASE_PILLARS[activePillar].step} / 04
@@ -510,31 +508,31 @@ export default function FeaturesPage() {
                       <div className="space-y-2.5">
                         {[
                           {
-                            title: 'devtrack #194 · CI failed on e2e-a11y',
-                            badge: 'Failing CI',
+                            titleKey: 'featuresPage.showcase.ciRow1Title',
+                            badgeKey: 'pages.inbox.failingCi',
                             dot: 'bg-[color:var(--danger)]',
                             badgeClass: 'bg-[color:var(--danger)]/14 text-[color:var(--danger)]',
                           },
                           {
-                            title: 'devtrack #191 · Review requested',
-                            badge: '2d old',
+                            titleKey: 'featuresPage.showcase.ciRow2Title',
+                            badgeKey: 'featuresPage.showcase.ciRow2Badge',
                             dot: 'bg-primary',
                             badgeClass: 'bg-primary/14 text-primary',
                           },
                           {
-                            title: 'devtrack #188 · Stale draft PR',
-                            badge: 'Needs triage',
+                            titleKey: 'featuresPage.showcase.ciRow3Title',
+                            badgeKey: 'featuresPage.showcase.ciRow3Badge',
                             dot: 'bg-[color:var(--warning)]',
                             badgeClass: 'bg-elevated text-muted-foreground',
                           },
                         ].map((row) => (
                           <div
-                            key={row.title}
+                            key={row.titleKey}
                             className="flex items-center justify-between gap-2 rounded-2xl border border-border/80 bg-background/80 px-3.5 py-3"
                           >
                             <span className="flex min-w-0 items-center gap-2.5 text-foreground">
                               <span className={cn('h-2 w-2 shrink-0 rounded-full', row.dot)} />
-                              <span className="truncate">{row.title}</span>
+                              <span className="truncate">{t(row.titleKey)}</span>
                             </span>
                             <span
                               className={cn(
@@ -542,7 +540,7 @@ export default function FeaturesPage() {
                                 row.badgeClass,
                               )}
                             >
-                              {row.badge}
+                              {t(row.badgeKey)}
                             </span>
                           </div>
                         ))}
@@ -550,16 +548,16 @@ export default function FeaturesPage() {
 
                       <div className="grid grid-cols-2 gap-2.5 pt-1 sm:grid-cols-4">
                         {[
-                          { label: 'PASS RATE', value: '98.4%', accent: false },
-                          { label: 'DEPLOYS', value: '6.4/wk', accent: true },
-                          { label: 'MTTR', value: '1.1h', accent: false },
-                          { label: 'CFR', value: '0.8%', accent: false },
+                          { labelKey: 'featuresPage.showcase.kpiPassRate', value: '98.4%', accent: false },
+                          { labelKey: 'featuresPage.showcase.kpiDeploys', value: t('featuresPage.showcase.kpiDeploysValue'), accent: true },
+                          { labelKey: 'featuresPage.showcase.kpiMttr', value: '1.1h', accent: false },
+                          { labelKey: 'featuresPage.showcase.kpiCfr', value: '0.8%', accent: false },
                         ].map((kpi) => (
                           <div
-                            key={kpi.label}
+                            key={kpi.labelKey}
                             className="rounded-2xl border border-border/80 bg-elevated/55 p-3"
                           >
-                            <p className="text-[9px] text-muted-foreground">{kpi.label}</p>
+                            <p className="text-[9px] text-muted-foreground">{t(kpi.labelKey)}</p>
                             <p
                               className={cn(
                                 'mt-1 text-base font-black',
@@ -590,33 +588,41 @@ export default function FeaturesPage() {
                         </div>
                         <div className="mt-3 flex h-10 gap-1.5 overflow-hidden rounded-xl">
                           <div className="flex w-[14%] items-center justify-center rounded-lg bg-[color:var(--warning)]/80 text-[9px] font-bold text-white">
-                            Meet
+                            {t('featuresPage.showcase.calMeet')}
                           </div>
                           <div className="flex w-[35%] items-center justify-center rounded-lg bg-primary text-[10px] font-bold text-white">
-                            Deep Work · 160m
+                            {t('featuresPage.showcase.calDeepWork160')}
                           </div>
                           <div className="flex w-[15%] items-center justify-center rounded-lg bg-[color:var(--warning)]/80 text-[9px] font-bold text-white">
-                            Sync
+                            {t('featuresPage.showcase.calSync')}
                           </div>
                           <div className="flex w-[36%] items-center justify-center rounded-lg bg-primary text-[10px] font-bold text-white">
-                            Deep Work · 180m
+                            {t('featuresPage.showcase.calDeepWork180')}
                           </div>
                         </div>
                         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px]">
                           <span className="text-muted-foreground">
-                            Overlapping .ics events merged automatically
+                            {t('featuresPage.showcase.calMergedNote')}
                           </span>
-                          <span className="font-bold text-primary">5.6h uninterrupted</span>
+                          <span className="font-bold text-primary">
+                            {t('featuresPage.showcase.calUninterrupted')}
+                          </span>
                         </div>
                       </div>
 
                       <div className="grid grid-cols-2 gap-3">
                         <div className="rounded-2xl border border-primary/30 bg-primary/8 p-4">
-                          <p className="text-[10px] text-muted-foreground">MAKER BLOCKS ≥90M</p>
-                          <p className="mt-1 text-2xl font-black text-primary">2 Blocks</p>
+                          <p className="text-[10px] text-muted-foreground">
+                            {t('featuresPage.showcase.calMakerBlocksLabel')}
+                          </p>
+                          <p className="mt-1 text-2xl font-black text-primary">
+                            {t('featuresPage.showcase.calMakerBlocksValue')}
+                          </p>
                         </div>
                         <div className="rounded-2xl border border-border/80 bg-elevated/55 p-4">
-                          <p className="text-[10px] text-muted-foreground">MEETING LOAD</p>
+                          <p className="text-[10px] text-muted-foreground">
+                            {t('featuresPage.showcase.calMeetingLoadLabel')}
+                          </p>
                           <p className="mt-1 text-2xl font-black text-foreground">1.4h / 8h</p>
                         </div>
                       </div>
@@ -632,16 +638,16 @@ export default function FeaturesPage() {
                     >
                       <div className="rounded-2xl border border-primary/35 bg-gradient-to-br from-primary/14 via-background/85 to-background/95 p-5">
                         <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-bold text-primary">
-                          <span>DECEMBER WRAPPED · 2026</span>
+                          <span>{t('featuresPage.showcase.wrappedTitle')}</span>
                           <span className="rounded-full bg-primary/15 px-2.5 py-0.5">
-                            28d STREAK
+                            {t('featuresPage.showcase.wrappedStreak')}
                           </span>
                         </div>
                         <p className="mt-3 text-3xl font-black text-foreground sm:text-4xl">
-                          412 Commits
+                          {t('featuresPage.showcase.wrappedCommits')}
                         </p>
                         <p className="mt-1 text-xs text-muted-foreground">
-                          68.4h Deep Work · 96% PR Merge Rate · +18% WoW
+                          {t('featuresPage.showcase.wrappedMeta')}
                         </p>
 
                         <div className="mt-5 space-y-2">
@@ -667,9 +673,9 @@ export default function FeaturesPage() {
                       </div>
 
                       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border/80 bg-elevated/55 px-4 py-3 text-[11px]">
-                        <span className="text-foreground">Export 1080×1920 PNG</span>
+                        <span className="text-foreground">{t('featuresPage.showcase.wrappedExport')}</span>
                         <span className="font-semibold text-primary">
-                          Private repos masked · Expiring link
+                          {t('featuresPage.showcase.wrappedMasked')}
                         </span>
                       </div>
                     </motion.div>
@@ -684,8 +690,12 @@ export default function FeaturesPage() {
                     >
                       <div className="rounded-2xl border border-border/80 bg-background/80 p-4">
                         <div className="flex items-center justify-between text-[10px]">
-                          <span className="font-bold text-primary">VS CODE HEARTBEAT (OPT-IN)</span>
-                          <span className="text-muted-foreground">0 source code</span>
+                          <span className="font-bold text-primary">
+                            {t('featuresPage.showcase.vscodeHeader')}
+                          </span>
+                          <span className="text-muted-foreground">
+                            {t('featuresPage.showcase.vscodeZeroCode')}
+                          </span>
                         </div>
                         <div className="mt-3 space-y-1 text-foreground">
                           <p>workspace: &quot;devtrack&quot;</p>
@@ -697,14 +707,15 @@ export default function FeaturesPage() {
 
                       <div className="rounded-2xl border border-primary/35 bg-primary/8 p-4">
                         <div className="flex flex-wrap items-center justify-between gap-2 text-[10px]">
-                          <span className="font-bold text-primary">AI SUMMARY PREVIEW LOCK</span>
+                          <span className="font-bold text-primary">
+                            {t('featuresPage.showcase.aiHeader')}
+                          </span>
                           <span className="rounded-full bg-primary/15 px-2 py-0.5 font-semibold text-primary">
                             SHA-256: 9f8a4c…e71b
                           </span>
                         </div>
                         <p className="mt-3 leading-relaxed text-foreground">
-                          Inspect every aggregate field before generating a recap — runs locally at
-                          $0 or with your opt-in provider, private repos masked.
+                          {t('featuresPage.showcase.aiDescription')}
                         </p>
                       </div>
                     </motion.div>
@@ -720,7 +731,9 @@ export default function FeaturesPage() {
                       key={pillar.id}
                       type="button"
                       data-no-btn-hover
-                      aria-label={`View ${pillar.title}`}
+                      aria-label={t('featuresPage.showcase.viewPillarAria', {
+                        title: t(pillar.titleKey),
+                      })}
                       onClick={() => setActivePillar(idx)}
                       className={cn(
                         'h-2 cursor-pointer rounded-full transition-all duration-300',
@@ -739,7 +752,7 @@ export default function FeaturesPage() {
                   }
                   className="cursor-pointer font-mono text-[11px] font-semibold text-primary hover:underline"
                 >
-                  Next highlight →
+                  {t('featuresPage.showcase.nextHighlight')}
                 </button>
               </div>
             </div>
@@ -755,10 +768,10 @@ export default function FeaturesPage() {
           <div className="mb-8 flex flex-col items-center justify-between gap-4 text-center sm:mb-10 sm:flex-row sm:text-left">
             <div>
               <p className="font-mono text-[11px] font-bold tracking-[0.2em] text-primary uppercase">
-                CAPABILITY INDEX
+                {t('featuresPage.indexSection.eyebrow')}
               </p>
               <h2 className="mt-1 font-mono text-2xl font-bold tracking-tight text-foreground">
-                Browse by Category
+                {t('featuresPage.indexSection.heading')}
               </h2>
             </div>
 
@@ -785,7 +798,7 @@ export default function FeaturesPage() {
                         className="absolute inset-0 rounded-xl bg-primary shadow-sm"
                       />
                     ) : null}
-                    <span className="relative z-10">{cat.label}</span>
+                    <span className="relative z-10">{t(cat.labelKey)}</span>
                   </button>
                 );
               })}
@@ -809,11 +822,11 @@ export default function FeaturesPage() {
       </ScrollStage>
 
       <LandingNextPageBanner
-        eyebrow="NEXT · PRIVACY"
-        title="Test Our Privacy Engine Live"
-        description="Toggle local redaction and repository masking yourself to inspect the exact bytes DevTrack stores."
+        eyebrow={t('featuresPage.nextBanner.eyebrow')}
+        title={t('featuresPage.nextBanner.title')}
+        description={t('featuresPage.nextBanner.description')}
         nextHref="/privacy-architecture"
-        nextLabel="Inspect Privacy"
+        nextLabel={t('featuresPage.nextBanner.nextLabel')}
         secondaryHref={isAuthenticated ? '/dashboard' : '/register'}
         secondaryLabel={isAuthenticated ? t('landing.openDashboard') : t('landing.getStarted')}
       />

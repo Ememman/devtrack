@@ -6,12 +6,14 @@ import { Suspense, useEffect, useRef } from 'react';
 import { LoadingSpinner } from '@/components/shared/loading-spinner';
 import { useAuth } from '@/hooks/use-auth';
 import { apiRequest } from '@/lib/api-client';
+import { useI18n } from '@/providers/i18n-provider';
 import { authStorage } from '@/store/auth-storage';
 
 function OAuthCallbackInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { refreshUser } = useAuth();
+  const { t } = useI18n();
   const exchangedRef = useRef(false);
 
   useEffect(() => {
@@ -23,7 +25,7 @@ function OAuthCallbackInner() {
 
     if (error || !code) {
       router.replace(
-        `/login?error=${encodeURIComponent(error ?? 'OAuth authentication failed')}`,
+        `/login?error=${encodeURIComponent(error ?? t('authExtra.oauthFailed'))}`,
       );
       return;
     }
@@ -42,24 +44,26 @@ function OAuthCallbackInner() {
       })
       .catch(() => {
         router.replace(
-          `/login?error=${encodeURIComponent('OAuth sign-in expired. Please try again.')}`,
+          `/login?error=${encodeURIComponent(t('authExtra.oauthExpired'))}`,
         );
       });
-  }, [searchParams, refreshUser, router]);
+  }, [searchParams, refreshUser, router, t]);
 
   return (
     <div className="flex flex-col items-center justify-center gap-3 py-16">
-      <LoadingSpinner label="Completing secure sign-in..." />
+      <LoadingSpinner label={t('authExtra.completingSignIn')} />
     </div>
   );
 }
 
 export default function OAuthCallbackPage() {
+  const { t } = useI18n();
+
   return (
     <Suspense
       fallback={
         <div className="flex flex-col items-center justify-center gap-3 py-16">
-          <LoadingSpinner label="Completing secure sign-in..." />
+          <LoadingSpinner label={t('authExtra.completingSignIn')} />
         </div>
       }
     >

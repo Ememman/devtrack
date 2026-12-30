@@ -4,9 +4,11 @@ import { useQuery } from '@tanstack/react-query';
 import { Flame, Gauge, Layers, Shuffle, TrendingDown, TrendingUp } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useI18n } from '@/providers/i18n-provider';
 import { devtrackService } from '@/services/devtrack.service';
 
 export function ProductivityInsightsPanel() {
+  const { t } = useI18n();
   const { data } = useQuery({
     queryKey: ['productivity-insights'],
     queryFn: () => devtrackService.getProductivityInsights(),
@@ -29,11 +31,14 @@ export function ProductivityInsightsPanel() {
           <CardContent className="flex items-center justify-between p-4">
             <div>
               <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-                Focus Score (7d)
+                {t('productivityPage.insights.focusScore')}
               </p>
               <p className="mt-1 text-2xl font-bold text-foreground">
                 {data.focusScore}
-                <span className="text-xs font-normal text-muted-foreground"> / 100</span>
+                <span className="text-xs font-normal text-muted-foreground">
+                  {' '}
+                  {t('productivityPage.insights.outOf100')}
+                </span>
               </p>
             </div>
             <Gauge className="h-5 w-5 text-primary" />
@@ -44,12 +49,12 @@ export function ProductivityInsightsPanel() {
           <CardContent className="flex items-center justify-between p-4">
             <div>
               <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-                Deep-Work Blocks
+                {t('productivityPage.insights.deepWorkBlocks')}
               </p>
               <p className="mt-1 text-2xl font-bold text-foreground">
                 {data.deepWorkBlocksCount}
                 <span className="ml-1.5 text-xs font-normal text-muted-foreground">
-                  ({data.deepWorkMinutes}m)
+                  {t('productivityPage.insights.minutesShort', { minutes: data.deepWorkMinutes })}
                 </span>
               </p>
             </div>
@@ -61,7 +66,7 @@ export function ProductivityInsightsPanel() {
           <CardContent className="flex items-center justify-between p-4">
             <div>
               <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-                Week-over-Week
+                {t('productivityPage.insights.weekOverWeek')}
               </p>
               <div className="mt-1 flex items-center gap-1.5">
                 <p className="text-2xl font-bold text-foreground">
@@ -76,7 +81,10 @@ export function ProductivityInsightsPanel() {
               </div>
             </div>
             <Badge variant="outline" className="text-[11px]">
-              {data.weekOverWeek.currentProductiveMinutes}m vs {data.weekOverWeek.previousProductiveMinutes}m
+              {t('productivityPage.insights.wowComparison', {
+                current: data.weekOverWeek.currentProductiveMinutes,
+                previous: data.weekOverWeek.previousProductiveMinutes,
+              })}
             </Badge>
           </CardContent>
         </Card>
@@ -85,12 +93,12 @@ export function ProductivityInsightsPanel() {
           <CardContent className="flex items-center justify-between p-4">
             <div>
               <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-                Streak &amp; Switches
+                {t('productivityPage.insights.streakAndSwitches')}
               </p>
               <p className="mt-1 text-2xl font-bold text-foreground">
-                {data.currentStreakDays}d
+                {t('productivityPage.insights.daysShort', { days: data.currentStreakDays })}
                 <span className="ml-2 text-xs font-normal text-muted-foreground">
-                  · {data.contextSwitches} switches
+                  {t('productivityPage.insights.switchesSuffix', { count: data.contextSwitches })}
                 </span>
               </p>
             </div>
@@ -106,14 +114,18 @@ export function ProductivityInsightsPanel() {
         <CardHeader className="pb-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <CardTitle className="text-sm">Best-Hours Focus Heatmap ({data.timezone})</CardTitle>
+              <CardTitle className="text-sm">
+                {t('productivityPage.insights.heatmapTitle', { timezone: data.timezone })}
+              </CardTitle>
               <CardDescription className="text-xs">
                 {data.weeklyDigestSummary}
               </CardDescription>
             </div>
             {data.bestHour !== null && (
               <Badge variant="productive">
-                Peak Hour: {String(data.bestHour).padStart(2, '0')}:00
+                {t('productivityPage.insights.peakHour', {
+                  hour: String(data.bestHour).padStart(2, '0'),
+                })}
               </Badge>
             )}
           </div>
@@ -121,7 +133,7 @@ export function ProductivityInsightsPanel() {
         <CardContent>
           <div
             role="img"
-            aria-label="24-hour productive minutes heatmap by hour of day"
+            aria-label={t('productivityPage.insights.heatmapAria')}
             className="grid grid-cols-12 gap-1.5 sm:grid-cols-24"
           >
             {data.bestHoursHeatmap.map((slot) => {
@@ -137,7 +149,11 @@ export function ProductivityInsightsPanel() {
               return (
                 <div
                   key={slot.hour}
-                  title={`${String(slot.hour).padStart(2, '0')}:00 — ${slot.productiveMinutes}m productive, ${slot.distractingMinutes}m distracting`}
+                  title={t('productivityPage.insights.hourTooltip', {
+                    hour: String(slot.hour).padStart(2, '0'),
+                    productive: slot.productiveMinutes,
+                    distracting: slot.distractingMinutes,
+                  })}
                   className="flex flex-col items-center gap-1"
                 >
                   <div className={`h-8 w-full rounded-md border border-border/50 transition-colors ${bg}`} />

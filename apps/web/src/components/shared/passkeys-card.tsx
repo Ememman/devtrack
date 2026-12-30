@@ -25,7 +25,8 @@ export function PasskeysCard() {
   });
 
   const registerMutation = useMutation({
-    mutationFn: () => authService.registerPasskey(deviceName.trim() || 'My Passkey'),
+    mutationFn: () =>
+      authService.registerPasskey(deviceName.trim() || t('settingsPage.passkeys.defaultName')),
     onSuccess: (created) => {
       setDeviceName('');
       void queryClient.invalidateQueries({ queryKey: ['auth-passkeys'] });
@@ -117,8 +118,10 @@ export function PasskeysCard() {
                   <div className="min-w-0">
                     <p className="truncate font-medium text-foreground">{pk.name}</p>
                     <p className="font-mono text-[11px] text-muted-foreground">
-                      {pk.algorithm === -7 ? 'ES256' : 'RS256'} · Added{' '}
-                      {new Date(pk.createdAt).toLocaleDateString()}
+                      {t('settingsPage.passkeys.meta', {
+                        algorithm: pk.algorithm === -7 ? 'ES256' : 'RS256',
+                        date: new Date(pk.createdAt).toLocaleDateString(),
+                      })}
                     </p>
                   </div>
                   <Button

@@ -44,11 +44,17 @@ export default function GoalsPage() {
       }),
     onSuccess: () => {
       setTitle('');
-      toast.success('Goal created', 'Added to your developer milestones.');
+      toast.success(
+        t('journeyPages.goals.toastCreatedTitle'),
+        t('journeyPages.goals.toastCreatedDesc'),
+      );
       void queryClient.invalidateQueries({ queryKey: ['goals'] });
     },
     onError: () => {
-      toast.error('Failed to create goal', 'Please check your input and try again.');
+      toast.error(
+        t('journeyPages.goals.toastCreateFailedTitle'),
+        t('journeyPages.goals.toastCreateFailedDesc'),
+      );
     },
   });
 
@@ -61,7 +67,7 @@ export default function GoalsPage() {
   const deleteGoal = useMutation({
     mutationFn: (id: string) => devtrackService.deleteGoal(id),
     onSuccess: () => {
-      toast.info('Goal removed');
+      toast.info(t('journeyPages.goals.toastRemoved'));
       void queryClient.invalidateQueries({ queryKey: ['goals'] });
     },
   });
@@ -107,26 +113,33 @@ export default function GoalsPage() {
       />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <MetricBox label="Total Goals" value={String(summary.total)} />
-        <MetricBox label="In Progress" value={String(summary.active)} accent="text-primary" />
+        <MetricBox label={t('journeyPages.goals.metricTotal')} value={String(summary.total)} />
         <MetricBox
-          label="Completed"
+          label={t('journeyPages.goals.metricInProgress')}
+          value={String(summary.active)}
+          accent="text-primary"
+        />
+        <MetricBox
+          label={t('journeyPages.goals.metricCompleted')}
           value={String(summary.completed)}
           accent="text-[color:var(--success)]"
         />
-        <MetricBox label="Avg. Completion" value={`${summary.avgPct}%`} />
+        <MetricBox
+          label={t('journeyPages.goals.metricAvgCompletion')}
+          value={`${summary.avgPct}%`}
+        />
       </div>
 
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-sm">
             <TargetDart className="h-4 w-4 text-primary" />
-            Create New Goal
+            {t('journeyPages.goals.createTitle')}
           </CardTitle>
         </CardHeader>
         <CardContent className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-12">
           <Input
-            placeholder="e.g., Merge 10 pull requests or Ship DevTrack v1"
+            placeholder={t('journeyPages.goals.titlePlaceholder')}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             onKeyDown={(e) => {
@@ -140,24 +153,27 @@ export default function GoalsPage() {
             value={type}
             onChange={(val) => setType(val as 'manual' | 'auto_github')}
             options={[
-              { value: 'manual', label: 'Manual Goal' },
-              { value: 'auto_github', label: 'Auto GitHub Metric' },
+              { value: 'manual', label: t('journeyPages.goals.typeManual') },
+              { value: 'auto_github', label: t('journeyPages.goals.typeAutoGithub') },
             ]}
             className="w-full lg:col-span-3"
-            ariaLabel="Goal type"
+            ariaLabel={t('journeyPages.goals.typeAriaLabel')}
           />
           {type === 'auto_github' ? (
             <AnimatedSelect
               value={metricKey}
               onChange={setMetricKey}
               options={[
-                { value: 'commits', label: 'Commits' },
-                { value: 'repositories', label: 'Repositories' },
-                { value: 'merged_prs', label: 'Merged PRs' },
-                { value: 'completed_projects', label: 'Completed Projects' },
+                { value: 'commits', label: t('journeyPages.goals.metricCommits') },
+                { value: 'repositories', label: t('journeyPages.goals.metricRepositories') },
+                { value: 'merged_prs', label: t('journeyPages.goals.metricMergedPrs') },
+                {
+                  value: 'completed_projects',
+                  label: t('journeyPages.goals.metricCompletedProjects'),
+                },
               ]}
               className="w-full lg:col-span-2"
-              ariaLabel="GitHub metric"
+              ariaLabel={t('journeyPages.goals.metricAriaLabel')}
             />
           ) : null}
           <Input
@@ -165,7 +181,7 @@ export default function GoalsPage() {
             min={1}
             value={targetValue}
             onChange={(e) => setTargetValue(Math.max(1, Number(e.target.value) || 1))}
-            placeholder="Target"
+            placeholder={t('journeyPages.goals.targetPlaceholder')}
             className={cn('w-full font-mono', type === 'auto_github' ? 'lg:col-span-1' : 'lg:col-span-3')}
           />
           <Button
@@ -174,7 +190,7 @@ export default function GoalsPage() {
             onClick={() => createGoal.mutate()}
             className="w-full sm:col-span-2 lg:col-span-2"
           >
-            <Plus className="h-4 w-4" /> Add Goal
+            <Plus className="h-4 w-4" /> {t('journeyPages.goals.addGoal')}
           </Button>
         </CardContent>
       </Card>
@@ -183,26 +199,32 @@ export default function GoalsPage() {
         <div className="relative w-full sm:max-w-xs">
           <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Search goals..."
+            placeholder={t('journeyPages.goals.searchPlaceholder')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9 text-xs"
           />
         </div>
         <div className="flex items-center gap-1.5">
-          {(['all', 'active', 'completed'] as const).map((tab) => (
+          {(
+            [
+              { id: 'all', labelKey: 'journeyPages.goals.filterAll' },
+              { id: 'active', labelKey: 'journeyPages.goals.filterActive' },
+              { id: 'completed', labelKey: 'journeyPages.goals.filterCompleted' },
+            ] as const
+          ).map((tab) => (
             <button
-              key={tab}
+              key={tab.id}
               type="button"
-              onClick={() => setStatusFilter(tab)}
+              onClick={() => setStatusFilter(tab.id)}
               className={cn(
                 'cursor-pointer rounded-full border px-3 py-1 text-xs font-medium capitalize transition-colors',
-                statusFilter === tab
+                statusFilter === tab.id
                   ? 'border-primary bg-primary/15 text-primary'
                   : 'border-border bg-card text-muted-foreground hover:text-foreground',
               )}
             >
-              {tab}
+              {t(tab.labelKey)}
             </button>
           ))}
         </div>
@@ -216,7 +238,7 @@ export default function GoalsPage() {
       ) : filtered.length === 0 ? (
         <Card className="border-dashed">
           <CardContent className="p-8 text-center text-sm text-muted-foreground">
-            No goals found. Create your first milestone above.
+            {t('journeyPages.goals.empty')}
           </CardContent>
         </Card>
       ) : (
@@ -252,10 +274,12 @@ export default function GoalsPage() {
                         )}
                         <span className="truncate font-semibold text-foreground">{g.title}</span>
                         <Badge variant={done ? 'productive' : 'development'}>
-                          {done ? 'completed' : g.status}
+                          {done ? t('journeyPages.goals.badgeCompleted') : g.status}
                         </Badge>
                         <Badge variant="outline" className="text-[10px]">
-                          {g.type === 'auto_github' ? 'Auto GitHub' : 'Manual'}
+                          {g.type === 'auto_github'
+                            ? t('journeyPages.goals.badgeAutoGithub')
+                            : t('journeyPages.goals.badgeManual')}
                         </Badge>
                       </div>
 
@@ -268,7 +292,7 @@ export default function GoalsPage() {
                               variant="outline"
                               className="h-8 w-8"
                               disabled={g.currentValue <= 0 || updateProgress.isPending}
-                              aria-label="Decrease progress"
+                              aria-label={t('journeyPages.goals.decreaseAriaLabel')}
                               onClick={() =>
                                 updateProgress.mutate({
                                   id: g.id,
@@ -291,7 +315,7 @@ export default function GoalsPage() {
                                 })
                               }
                             >
-                              +1 Progress
+                              {t('journeyPages.goals.plusOneProgress')}
                             </Button>
                           </>
                         ) : null}
@@ -299,7 +323,7 @@ export default function GoalsPage() {
                           type="button"
                           size="icon"
                           variant="ghost"
-                          aria-label={`Delete ${g.title}`}
+                          aria-label={t('journeyPages.goals.deleteAriaLabel', { title: g.title })}
                           onClick={() => deleteGoal.mutate(g.id)}
                         >
                           <TrashBin className="h-4 w-4 text-[color:var(--danger)]" />

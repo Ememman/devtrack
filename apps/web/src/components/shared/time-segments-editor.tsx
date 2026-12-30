@@ -10,6 +10,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { CraftCheckbox } from '@/components/ui/craft-transitions';
 import { Input } from '@/components/ui/input';
+import { LOCALE_METADATA } from '@/i18n/config';
+import { useI18n } from '@/providers/i18n-provider';
 import { useToast } from '@/providers/toast-provider';
 import { devtrackService } from '@/services/devtrack.service';
 
@@ -20,8 +22,16 @@ interface UndoPayload {
 }
 
 export function TimeSegmentsEditor({ date }: { date?: string }) {
+  const { locale, t } = useI18n();
   const queryClient = useQueryClient();
   const toast = useToast();
+
+  const formatClassification = (value: string) => {
+    if (value === 'productive' || value === 'neutral' || value === 'distracting' || value === 'idle') {
+      return t(`activityPage.segments.classifications.${value}`);
+    }
+    return value;
+  };
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [undoAction, setUndoAction] = useState<UndoPayload | null>(null);
@@ -64,11 +74,15 @@ export function TimeSegmentsEditor({ date }: { date?: string }) {
       invalidateAll();
       void queryClient.invalidateQueries({ queryKey: ['unassigned-segments-summary'] });
       toast.success(
-        'Auto-mapping complete',
-        `Matched ${res.mapped} of ${res.scanned} unassigned segment(s) to projects.`,
+        t('activityPage.segments.toast.autoMapTitle'),
+        t('activityPage.segments.toast.autoMapDesc', { mapped: res.mapped, scanned: res.scanned }),
       );
     },
-    onError: () => toast.error('Auto-map failed', 'Could not map segments to projects.'),
+    onError: () =>
+      toast.error(
+        t('activityPage.segments.toast.autoMapFailTitle'),
+        t('activityPage.segments.toast.autoMapFailDesc'),
+      ),
   });
 
   const invalidateAll = () => {
@@ -89,13 +103,16 @@ export function TimeSegmentsEditor({ date }: { date?: string }) {
     onSuccess: (res) => {
       const createdId = String(res.segment._id ?? '');
       if (createdId) {
-        setUndoAction({ label: 'Added manual entry', deleteIds: [createdId] });
+        setUndoAction({ label: t('activityPage.segments.undo.addedManual'), deleteIds: [createdId] });
       }
       setShowAdd(false);
       invalidateAll();
-      toast.success('Manual entry added', 'Your activity segment has been recorded.');
+      toast.success(
+        t('activityPage.segments.toast.manualAddedTitle'),
+        t('activityPage.segments.toast.manualAddedDesc'),
+      );
     },
-    onError: (e: Error) => toast.error('Could not add entry', e.message),
+    onError: (e: Error) => toast.error(t('activityPage.segments.toast.addFailedTitle'), e.message),
   });
 
   const updateProjectMutation = useMutation({
@@ -118,10 +135,13 @@ export function TimeSegmentsEditor({ date }: { date?: string }) {
       if (ctx?.previous) {
         queryClient.setQueryData(segmentsQueryKey, ctx.previous);
       }
-      toast.error('Reassign failed', 'Reverted project assignment to previous state.');
+      toast.error(
+        t('activityPage.segments.toast.reassignFailTitle'),
+        t('activityPage.segments.toast.reassignFailDesc'),
+      );
     },
     onSuccess: (res) => {
-      setUndoAction({ label: 'Reassigned project', restoreDocs: [res.previous] });
+      setUndoAction({ label: t('activityPage.segments.undo.reassignedProject'), restoreDocs: [res.previous] });
     },
     onSettled: () => {
       invalidateAll();
@@ -134,14 +154,17 @@ export function TimeSegmentsEditor({ date }: { date?: string }) {
     onSuccess: (res) => {
       const secondId = String(res.second._id ?? '');
       setUndoAction({
-        label: 'Split segment',
+        label: t('activityPage.segments.undo.splitSegment'),
         deleteIds: secondId ? [secondId] : [],
         restoreDocs: [res.original],
       });
       invalidateAll();
-      toast.success('Segment split', 'Split cleanly at the midpoint.');
+      toast.success(
+        t('activityPage.segments.toast.splitTitle'),
+        t('activityPage.segments.toast.splitDesc'),
+      );
     },
-    onError: (e: Error) => toast.error('Split failed', e.message),
+    onError: (e: Error) => toast.error(t('activityPage.segments.toast.splitFailTitle'), e.message),
   });
 
   const mergeMutation = useMutation({
@@ -149,15 +172,18 @@ export function TimeSegmentsEditor({ date }: { date?: string }) {
     onSuccess: (res) => {
       const mergedId = String(res.merged._id ?? '');
       setUndoAction({
-        label: `Merged ${res.originals.length} segments`,
+        label: t('activityPage.segments.undo.mergedSegments', { count: res.originals.length }),
         deleteIds: mergedId ? [mergedId] : [],
         restoreDocs: res.originals,
       });
       setSelectedIds([]);
       invalidateAll();
-      toast.success('Segments merged', `Combined ${res.originals.length} segments into one.`);
+      toast.success(
+        t('activityPage.segments.toast.mergedTitle'),
+        t('activityPage.segments.toast.mergedDesc', { count: res.originals.length }),
+      );
     },
-    onError: (e: Error) => toast.error('Merge failed', e.message),
+    onError: (e: Error) => toast.error(t('activityPage.segments.toast.mergeFailTitle'), e.message),
   });
 
   const deleteMutation = useMutation({
@@ -178,12 +204,18 @@ export function TimeSegmentsEditor({ date }: { date?: string }) {
       if (ctx?.previous) {
         queryClient.setQueryData(segmentsQueryKey, ctx.previous);
       }
-      toast.error('Delete failed', 'Restored segment to the list.');
+      toast.error(
+        t('activityPage.segments.toast.deleteFailTitle'),
+        t('activityPage.segments.toast.deleteFailDesc'),
+      );
     },
     onSuccess: (res) => {
-      setUndoAction({ label: 'Deleted segment', restoreDocs: [res.previous] });
+      setUndoAction({ label: t('activityPage.segments.undo.deletedSegment'), restoreDocs: [res.previous] });
       setSelectedIds((prev) => prev.filter((x) => x !== String(res.previous._id)));
-      toast.info('Segment deleted', 'Click Undo to restore it.');
+      toast.info(
+        t('activityPage.segments.toast.deletedTitle'),
+        t('activityPage.segments.toast.deletedDesc'),
+      );
     },
     onSettled: () => {
       invalidateAll();
@@ -199,7 +231,10 @@ export function TimeSegmentsEditor({ date }: { date?: string }) {
     onSuccess: () => {
       setUndoAction(null);
       invalidateAll();
-      toast.success('Change undone', 'Restored previous segment state.');
+      toast.success(
+        t('activityPage.segments.toast.undoneTitle'),
+        t('activityPage.segments.toast.undoneDesc'),
+      );
     },
   });
 
@@ -215,15 +250,17 @@ export function TimeSegmentsEditor({ date }: { date?: string }) {
     <Card>
       <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <CardTitle className="text-sm">Manual Time Correction &amp; Project Assignment</CardTitle>
+          <CardTitle className="text-sm">{t('activityPage.segments.title')}</CardTitle>
           <CardDescription className="text-xs">
-            Add missing sessions, split or merge segments, assign to projects, or undo your last change.
+            {t('activityPage.segments.description')}
           </CardDescription>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {unassigned && unassigned.totalSeconds > 0 && (
             <Badge variant="outline" className="text-[11px]">
-              Unassigned (14d): {formatDurationSeconds(unassigned.totalSeconds)}
+              {t('activityPage.segments.unassignedBadge', {
+                duration: formatDurationSeconds(unassigned.totalSeconds),
+              })}
             </Badge>
           )}
           <Button
@@ -234,7 +271,9 @@ export function TimeSegmentsEditor({ date }: { date?: string }) {
             onClick={() => autoMapMutation.mutate()}
           >
             <FolderSync className="h-3.5 w-3.5" />
-            {autoMapMutation.isPending ? 'Mapping…' : 'Auto-Map Projects'}
+            {autoMapMutation.isPending
+              ? t('activityPage.segments.mapping')
+              : t('activityPage.segments.autoMapProjects')}
           </Button>
           {undoAction && (
             <Button
@@ -244,7 +283,8 @@ export function TimeSegmentsEditor({ date }: { date?: string }) {
               disabled={undoMutation.isPending}
               onClick={() => undoMutation.mutate(undoAction)}
             >
-              <RotateCcw className="h-3.5 w-3.5" /> Undo ({undoAction.label})
+              <RotateCcw className="h-3.5 w-3.5" />{' '}
+              {t('activityPage.segments.undoButton', { label: undoAction.label })}
             </Button>
           )}
           {selectedIds.length >= 2 && (
@@ -255,11 +295,12 @@ export function TimeSegmentsEditor({ date }: { date?: string }) {
               disabled={mergeMutation.isPending}
               onClick={() => mergeMutation.mutate(selectedIds)}
             >
-              <Merge className="h-3.5 w-3.5" /> Merge ({selectedIds.length})
+              <Merge className="h-3.5 w-3.5" />{' '}
+              {t('activityPage.segments.mergeButton', { count: selectedIds.length })}
             </Button>
           )}
           <Button type="button" size="sm" onClick={() => setShowAdd((v) => !v)}>
-            <Plus className="h-3.5 w-3.5" /> Add Manual Entry
+            <Plus className="h-3.5 w-3.5" /> {t('activityPage.segments.addManualEntry')}
           </Button>
         </div>
       </CardHeader>
@@ -270,7 +311,7 @@ export function TimeSegmentsEditor({ date }: { date?: string }) {
             <Input
               value={newApp}
               onChange={(e) => setNewApp(e.target.value)}
-              placeholder="App or activity name"
+              placeholder={t('activityPage.segments.appPlaceholder')}
               className="lg:col-span-2"
             />
             <select
@@ -278,9 +319,9 @@ export function TimeSegmentsEditor({ date }: { date?: string }) {
               onChange={(e) => setNewClass(e.target.value as 'productive' | 'neutral' | 'distracting')}
               className="h-10 rounded-lg border border-border bg-surface px-2.5 text-xs text-foreground"
             >
-              <option value="productive">Productive</option>
-              <option value="neutral">Neutral</option>
-              <option value="distracting">Distracting</option>
+              <option value="productive">{t('activityPage.segments.classifications.productive')}</option>
+              <option value="neutral">{t('activityPage.segments.classifications.neutral')}</option>
+              <option value="distracting">{t('activityPage.segments.classifications.distracting')}</option>
             </select>
             <Input
               type="datetime-local"
@@ -298,14 +339,14 @@ export function TimeSegmentsEditor({ date }: { date?: string }) {
               disabled={addMutation.isPending || !newApp.trim()}
               onClick={() => addMutation.mutate()}
             >
-              Save Entry
+              {t('activityPage.segments.saveEntry')}
             </Button>
           </div>
         )}
 
         {items.length === 0 ? (
           <p className="py-4 text-center text-xs text-muted-foreground">
-            No raw desktop/browser segments recorded for this filter yet.
+            {t('activityPage.segments.empty')}
           </p>
         ) : (
           (() => {
@@ -326,7 +367,7 @@ export function TimeSegmentsEditor({ date }: { date?: string }) {
             return (
               <div
                 role="region"
-                aria-label="Activity segments list"
+                aria-label={t('activityPage.segments.listAria')}
                 tabIndex={0}
                 onScroll={
                   shouldVirtualize
@@ -352,7 +393,7 @@ export function TimeSegmentsEditor({ date }: { date?: string }) {
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
                           <CraftCheckbox
-                            ariaLabel={`Select ${seg.appName}`}
+                            ariaLabel={t('activityPage.segments.selectAria', { app: seg.appName })}
                             checked={selectedIds.includes(seg._id)}
                             onChange={() => toggleSelect(seg._id)}
                           />
@@ -370,20 +411,30 @@ export function TimeSegmentsEditor({ date }: { date?: string }) {
                                       : 'neutral'
                                 }
                               >
-                                {seg.classification}
+                                {formatClassification(seg.classification)}
                               </Badge>
-                              {seg.isManual && <Badge variant="outline">manual</Badge>}
+                              {seg.isManual && (
+                                <Badge variant="outline">
+                                  {t('activityPage.segments.manualBadge')}
+                                </Badge>
+                              )}
                             </div>
                             <p className="text-[11px] text-muted-foreground">
-                              {new Date(seg.startedAt).toLocaleTimeString([], {
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              })}{' '}
+                              {new Date(seg.startedAt).toLocaleTimeString(
+                                LOCALE_METADATA[locale].bcp47,
+                                {
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                },
+                              )}{' '}
                               –{' '}
-                              {new Date(seg.endedAt).toLocaleTimeString([], {
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              })}{' '}
+                              {new Date(seg.endedAt).toLocaleTimeString(
+                                LOCALE_METADATA[locale].bcp47,
+                                {
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                },
+                              )}{' '}
                               · {formatDurationSeconds(seg.durationSeconds)}
                             </p>
                           </div>
@@ -392,7 +443,7 @@ export function TimeSegmentsEditor({ date }: { date?: string }) {
                         <div className="flex flex-wrap items-center gap-1.5">
                           <AnimatedSelect
                             size="sm"
-                            ariaLabel={`Assign project for ${seg.appName}`}
+                            ariaLabel={t('activityPage.segments.assignProjectAria', { app: seg.appName })}
                             value={seg.projectId ?? ''}
                             onChange={(val) =>
                               updateProjectMutation.mutate({
@@ -401,7 +452,7 @@ export function TimeSegmentsEditor({ date }: { date?: string }) {
                               })
                             }
                             options={[
-                              { value: '', label: 'Unassigned project' },
+                              { value: '', label: t('activityPage.segments.unassignedProject') },
                               ...(projects ?? []).map((p) => ({
                                 value: p.id,
                                 label: p.name,
@@ -413,8 +464,8 @@ export function TimeSegmentsEditor({ date }: { date?: string }) {
                             type="button"
                             size="icon"
                             variant="ghost"
-                            aria-label={`Explain classification for ${seg.appName}`}
-                            title="Why was this classified?"
+                            aria-label={t('activityPage.segments.explainAria', { app: seg.appName })}
+                            title={t('activityPage.segments.explainTitle')}
                             onClick={async () => {
                               try {
                                 const res = await devtrackService.explainClassification({
@@ -423,12 +474,15 @@ export function TimeSegmentsEditor({ date }: { date?: string }) {
                                   projectId: seg.projectId ?? null,
                                 });
                                 toast.info(
-                                  `Classified as ${res.classification} (${res.source.replace('_', ' ')})`,
+                                  t('activityPage.segments.toast.classifiedAs', {
+                                    classification: formatClassification(res.classification),
+                                    source: res.source.replace('_', ' '),
+                                  }),
                                   res.reason,
                                   6500,
                                 );
                               } catch {
-                                toast.error('Could not explain classification');
+                                toast.error(t('activityPage.segments.toast.explainFailTitle'));
                               }
                             }}
                           >
@@ -438,8 +492,8 @@ export function TimeSegmentsEditor({ date }: { date?: string }) {
                             type="button"
                             size="icon"
                             variant="ghost"
-                            aria-label={`Split ${seg.appName} at midpoint`}
-                            title="Split at midpoint"
+                            aria-label={t('activityPage.segments.splitAria', { app: seg.appName })}
+                            title={t('activityPage.segments.splitTitle')}
                             disabled={seg.durationSeconds < 10 || splitMutation.isPending}
                             onClick={() =>
                               splitMutation.mutate({ id: seg._id, splitAt: midpointIso })
@@ -451,8 +505,8 @@ export function TimeSegmentsEditor({ date }: { date?: string }) {
                             type="button"
                             size="icon"
                             variant="ghost"
-                            aria-label={`Delete ${seg.appName} segment`}
-                            title="Delete segment"
+                            aria-label={t('activityPage.segments.deleteAria', { app: seg.appName })}
+                            title={t('activityPage.segments.deleteTitle')}
                             disabled={deleteMutation.isPending}
                             onClick={() => deleteMutation.mutate(seg._id)}
                           >

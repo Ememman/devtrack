@@ -92,12 +92,12 @@ export default function AchievementsPage() {
             </div>
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Milestone Progress
+                {t('journeyPages.achievements.milestoneProgress')}
               </p>
               <p className="text-xl font-bold text-foreground sm:text-2xl">
                 {stats.unlocked}{' '}
                 <span className="text-sm font-normal text-muted-foreground">
-                  of {stats.total} unlocked
+                  {t('journeyPages.achievements.ofTotalUnlocked', { total: stats.total })}
                 </span>
               </p>
             </div>
@@ -109,7 +109,7 @@ export default function AchievementsPage() {
             </div>
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Total Earned
+                {t('journeyPages.achievements.totalEarned')}
               </p>
               <p className="font-mono text-lg font-bold text-foreground">
                 ×{stats.totalMilestonesEarned.toLocaleString()}
@@ -119,7 +119,9 @@ export default function AchievementsPage() {
 
           <div className="space-y-1.5 md:col-span-4">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-muted-foreground">Completion</span>
+              <span className="text-muted-foreground">
+                {t('journeyPages.achievements.completion')}
+              </span>
               <span className="font-mono font-semibold text-primary">{stats.pct}%</span>
             </div>
             <div className="h-2.5 w-full overflow-hidden rounded-full bg-elevated">
@@ -139,9 +141,18 @@ export default function AchievementsPage() {
         <div className="flex flex-wrap items-center gap-1.5">
           {(
             [
-              { id: 'all', label: `All (${stats.total})` },
-              { id: 'unlocked', label: `Unlocked (${stats.unlocked})` },
-              { id: 'locked', label: `Locked (${stats.locked})` },
+              {
+                id: 'all',
+                label: t('journeyPages.achievements.tabAll', { count: stats.total }),
+              },
+              {
+                id: 'unlocked',
+                label: t('journeyPages.achievements.tabUnlocked', { count: stats.unlocked }),
+              },
+              {
+                id: 'locked',
+                label: t('journeyPages.achievements.tabLocked', { count: stats.locked }),
+              },
             ] as const
           ).map((tab) => (
             <button
@@ -163,9 +174,9 @@ export default function AchievementsPage() {
         <div className="flex flex-wrap items-center gap-1.5">
           {(
             [
-              { id: 'all', label: 'All Categories' },
-              { id: 'github', label: 'GitHub' },
-              { id: 'journey', label: 'Journey' },
+              { id: 'all', label: t('journeyPages.achievements.catAll') },
+              { id: 'github', label: t('journeyPages.achievements.catGithub') },
+              { id: 'journey', label: t('journeyPages.achievements.catJourney') },
             ] as const
           ).map((cat) => (
             <button
@@ -194,7 +205,7 @@ export default function AchievementsPage() {
       ) : filtered.length === 0 ? (
         <Card className="border-dashed">
           <CardContent className="p-8 text-center text-sm text-muted-foreground">
-            No achievements in this filter yet.
+            {t('journeyPages.achievements.empty')}
           </CardContent>
         </Card>
       ) : (
@@ -257,10 +268,10 @@ export default function AchievementsPage() {
                       {a.unlocked ? (
                         <span className="inline-flex items-center gap-1">
                           <CheckCircle2 className="h-3 w-3" />
-                          Unlocked
+                          {t('journeyPages.achievements.badgeUnlocked')}
                         </span>
                       ) : (
-                        'Locked'
+                        t('journeyPages.achievements.badgeLocked')
                       )}
                     </Badge>
                   </CardHeader>
@@ -270,7 +281,7 @@ export default function AchievementsPage() {
                       <div className="flex items-center justify-between gap-2 rounded-xl border border-primary/25 bg-primary/[0.08] px-3 py-2">
                         <div>
                           <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                            Total Achieved
+                            {t('journeyPages.achievements.totalAchieved')}
                           </p>
                           <p className="font-mono text-base font-bold text-foreground">
                             {(a.currentValue ?? 0).toLocaleString()}{' '}
@@ -281,11 +292,13 @@ export default function AchievementsPage() {
                         </div>
                         {timesEarned > 1 ? (
                           <span className="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/20 px-2.5 py-0.5 font-mono text-[11px] font-bold text-primary">
-                            ×{timesEarned.toLocaleString()} earned
+                            {t('journeyPages.achievements.timesEarned', {
+                              count: timesEarned.toLocaleString(),
+                            })}
                           </span>
                         ) : (
                           <span className="rounded-full border border-[color:var(--success)]/35 bg-[color:var(--success)]/12 px-2 py-0.5 font-mono text-[10px] font-semibold text-[color:var(--success)]">
-                            Goal met
+                            {t('journeyPages.achievements.goalMet')}
                           </span>
                         )}
                       </div>
@@ -298,7 +311,10 @@ export default function AchievementsPage() {
                           {a.unlocked
                             ? '100%'
                             : remaining > 0
-                              ? `${remaining.toLocaleString()} left (${pct}%)`
+                              ? t('journeyPages.achievements.remainingPct', {
+                                  remaining: remaining.toLocaleString(),
+                                  pct,
+                                })
                               : `${pct}%`}
                         </span>
                       </div>
@@ -323,7 +339,11 @@ export default function AchievementsPage() {
                           {new Date(a.unlockedAt).toLocaleDateString()}
                         </span>
                       ) : (
-                        <span>Target: {(a.targetValue ?? 1).toLocaleString()}</span>
+                        <span>
+                          {t('journeyPages.achievements.targetLabel', {
+                            target: (a.targetValue ?? 1).toLocaleString(),
+                          })}
+                        </span>
                       )}
                     </div>
                   </CardContent>

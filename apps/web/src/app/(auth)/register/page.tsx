@@ -39,11 +39,11 @@ function getPasswordStrength(password: string) {
 
   const score = Object.values(checks).filter(Boolean).length;
   const meta = [
-    { label: '', color: 'bg-muted' },
-    { label: 'Weak', color: 'bg-[color:var(--danger)]' },
-    { label: 'Fair', color: 'bg-amber-500' },
-    { label: 'Good', color: 'bg-sky-500' },
-    { label: 'Strong', color: 'bg-emerald-500' },
+    { labelKey: '', color: 'bg-muted' },
+    { labelKey: 'authExtra.strengthWeak', color: 'bg-[color:var(--danger)]' },
+    { labelKey: 'authExtra.strengthFair', color: 'bg-amber-500' },
+    { labelKey: 'authExtra.strengthGood', color: 'bg-sky-500' },
+    { labelKey: 'authExtra.strengthStrong', color: 'bg-emerald-500' },
   ][score];
 
   return { score, checks, ...meta };
@@ -81,21 +81,21 @@ export default function RegisterPage() {
   const onSubmit = async (values: RegisterInput) => {
     setServerError(null);
     if (!acceptedTerms) {
-      setTermsError('Please agree to the Terms of Service and Privacy Policy to continue.');
+      setTermsError(t('authExtra.termsRequired'));
       return;
     }
     setTermsError(null);
     try {
       await registerAccount(values);
-      toast.success('Account created!', 'Welcome to your DevTrack workspace.');
+      toast.success(t('authExtra.accountCreatedTitle'), t('authExtra.accountCreatedDesc'));
       router.replace('/dashboard');
     } catch (error) {
       const msg =
         error instanceof ApiClientError
           ? error.message
-          : 'Unable to reach the DevTrack API. Please try again.';
+          : t('authExtra.apiUnreachable');
       setServerError(msg);
-      toast.error('Registration failed', msg);
+      toast.error(t('authExtra.registrationFailed'), msg);
     }
   };
 
@@ -187,7 +187,7 @@ export default function RegisterPage() {
                 <FloatingInput
                   id="password"
                   type="password"
-                  label="Password"
+                  label={t('auth.passwordLabel')}
                   requiredMark
                   autoComplete="new-password"
                   leftIcon={<Lock className="h-4 w-4" />}
@@ -222,7 +222,7 @@ export default function RegisterPage() {
                           </div>
                         ))}
                         <span className="ml-1.5 min-w-[44px] text-right text-[11px] font-semibold text-muted-foreground">
-                          {strength.label}
+                          {strength.labelKey ? t(strength.labelKey) : ''}
                         </span>
                       </div>
 
@@ -234,7 +234,7 @@ export default function RegisterPage() {
                           )}
                         >
                           <Check className="h-3 w-3" />
-                          8+ chars
+                          {t('authExtra.ruleLength')}
                         </span>
                         <span
                           className={cn(
@@ -243,7 +243,7 @@ export default function RegisterPage() {
                           )}
                         >
                           <Check className="h-3 w-3" />
-                          Upper &amp; lower
+                          {t('authExtra.ruleMixedCase')}
                         </span>
                         <span
                           className={cn(
@@ -252,7 +252,7 @@ export default function RegisterPage() {
                           )}
                         >
                           <Check className="h-3 w-3" />
-                          Number
+                          {t('authExtra.ruleNumber')}
                         </span>
                         <span
                           className={cn(
@@ -261,7 +261,7 @@ export default function RegisterPage() {
                           )}
                         >
                           <Check className="h-3 w-3" />
-                          Symbol
+                          {t('authExtra.ruleSymbol')}
                         </span>
                       </div>
                     </motion.div>
@@ -272,7 +272,7 @@ export default function RegisterPage() {
               <FloatingInput
                 id="confirmPassword"
                 type="password"
-                label="Confirm Password"
+                label={t('authExtra.confirmPasswordLabel')}
                 requiredMark
                 autoComplete="new-password"
                 leftIcon={<Lock className="h-4 w-4" />}
@@ -283,7 +283,7 @@ export default function RegisterPage() {
               <div className="space-y-1.5 rounded-xl border border-border bg-elevated/30 p-3">
                 <div className="flex items-start gap-2.5">
                   <CraftCheckbox
-                    ariaLabel="Agree to Terms of Service and Privacy Policy"
+                    ariaLabel={t('authExtra.agreeCheckboxAria')}
                     checked={acceptedTerms}
                     onChange={(checked) => {
                       setAcceptedTerms(checked);

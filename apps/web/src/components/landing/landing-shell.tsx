@@ -92,7 +92,7 @@ export function LandingShell({
     () => [
       {
         id: 'top',
-        label: 'Back to Top',
+        label: t('chrome.landing.backToTop'),
         icon: <ArrowUp className="h-3.5 w-3.5" />,
         onClick: () => window.scrollTo({ top: 0, behavior: 'smooth' }),
       },
@@ -149,7 +149,7 @@ export function LandingShell({
 
             {/* Center 3D Recessed Tactile Dock Navigation */}
             <nav
-              aria-label="Landing navigation"
+              aria-label={t('chrome.landing.navAria')}
               onMouseLeave={() => setHoveredNav(null)}
               className="dt-nav-dock hidden items-center gap-1 rounded-full p-1.5 md:flex"
             >
@@ -231,7 +231,7 @@ export function LandingShell({
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen((v) => !v)}
-                  aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+                  aria-label={mobileMenuOpen ? t('chrome.landing.closeMenu') : t('chrome.landing.openMenu')}
                   aria-expanded={mobileMenuOpen}
                   className="dt-btn dt-btn-outline flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-border bg-elevated/60 text-foreground"
                 >
@@ -341,7 +341,7 @@ export function LandingShell({
 
             <div className="space-y-3 font-mono text-xs">
               <p className="font-semibold tracking-wider text-primary uppercase">
-                Explore
+                {t('chrome.landing.footerExplore')}
               </p>
               <ul className="space-y-2 text-muted-foreground">
                 <li>
@@ -377,37 +377,37 @@ export function LandingShell({
 
             <div className="space-y-3 font-mono text-xs">
               <p className="font-semibold tracking-wider text-primary uppercase">
-                Platform
+                {t('chrome.landing.footerPlatform')}
               </p>
               <ul className="space-y-2 text-muted-foreground">
                 <li>
                   <Link href="/dashboard" className="transition-colors hover:text-foreground">
-                    Dashboard
+                    {t('nav.items.dashboard')}
                   </Link>
                 </li>
                 <li>
                   <Link href="/inbox" className="transition-colors hover:text-foreground">
-                    Attention Inbox
+                    {t('nav.items.inbox')}
                   </Link>
                 </li>
                 <li>
                   <Link href="/ci-metrics" className="transition-colors hover:text-foreground">
-                    CI &amp; Deployments
+                    {t('nav.items.ciMetrics')}
                   </Link>
                 </li>
                 <li>
                   <Link href="/calendar" className="transition-colors hover:text-foreground">
-                    Calendar &amp; Deep Work
+                    {t('pages.calendar.title')}
                   </Link>
                 </li>
                 <li>
                   <Link href="/ai-summaries" className="transition-colors hover:text-foreground">
-                    Opt-In AI Summaries
+                    {t('pages.aiSummaries.title')}
                   </Link>
                 </li>
                 <li>
                   <Link href="/wrapped/weekly" className="transition-colors hover:text-foreground">
-                    Weekly Recap &amp; Wrapped
+                    {t('chrome.landing.weeklyRecapWrapped')}
                   </Link>
                 </li>
               </ul>
@@ -415,7 +415,7 @@ export function LandingShell({
 
             <div className="space-y-3 font-mono text-xs">
               <p className="font-semibold tracking-wider text-primary uppercase">
-                Access &amp; Legal
+                {t('chrome.landing.footerAccessLegal')}
               </p>
               <ul className="space-y-2 text-muted-foreground">
                 <li>
@@ -430,17 +430,17 @@ export function LandingShell({
                 </li>
                 <li>
                   <Link href="/privacy" className="transition-colors hover:text-foreground">
-                    Privacy Center
+                    {t('pages.privacy.title')}
                   </Link>
                 </li>
                 <li>
                   <Link href="/privacy-policy" className="transition-colors hover:text-foreground">
-                    Privacy Policy
+                    {t('auth.privacyPolicy')}
                   </Link>
                 </li>
                 <li>
                   <Link href="/terms" className="transition-colors hover:text-foreground">
-                    Terms of Service
+                    {t('auth.termsOfService')}
                   </Link>
                 </li>
               </ul>
@@ -448,9 +448,7 @@ export function LandingShell({
           </div>
 
           <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-border/70 pt-6 font-mono text-[11px] text-muted-foreground sm:flex-row">
-            <span>
-              © Copyright 2026, DevTrack — Personal Developer Journey &amp; Productivity Analytics.
-            </span>
+            <span>{t('chrome.landing.copyright')}</span>
           </div>
         </div>
       </footer>
@@ -476,7 +474,7 @@ export function LandingNextPageBanner({
   nextHref,
   nextLabel,
   secondaryHref = '/register',
-  secondaryLabel = 'Get Started',
+  secondaryLabel,
 }: {
   eyebrow: string;
   title: string;
@@ -486,6 +484,9 @@ export function LandingNextPageBanner({
   secondaryHref?: string;
   secondaryLabel?: string;
 }) {
+  const { t } = useI18n();
+  const resolvedSecondaryLabel = secondaryLabel ?? t('landing.getStarted');
+
   return (
     <ScrollStage>
       <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 sm:pb-24">
@@ -519,7 +520,7 @@ export function LandingNextPageBanner({
                 href={secondaryHref}
                 className="dt-btn dt-btn-stroke group inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl px-6 text-xs font-semibold whitespace-nowrap backdrop-blur-md sm:w-auto sm:text-sm"
               >
-                <span>{secondaryLabel}</span>
+                <span>{resolvedSecondaryLabel}</span>
                 <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
               </Link>
             </div>

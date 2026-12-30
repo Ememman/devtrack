@@ -44,8 +44,14 @@ export default function RepositoryDetailPage() {
       />
 
       <div className="flex flex-wrap gap-2">
-        <Badge variant="development">{repository.visibility}</Badge>
-        <Badge variant="outline">Default branch: {repository.defaultBranch}</Badge>
+        <Badge variant="development">
+          {repository.visibility === 'public' || repository.visibility === 'private'
+            ? t(`codePages.repositories.visibility.${repository.visibility}`)
+            : repository.visibility}
+        </Badge>
+        <Badge variant="outline">
+          {t('codePages.repositoryDetail.defaultBranch', { branch: repository.defaultBranch })}
+        </Badge>
         {languages.map(([lang]) => (
           <Badge key={lang} variant="neutral">
             {lang}
@@ -56,11 +62,15 @@ export default function RepositoryDetailPage() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Recent Commits ({commits.length})</CardTitle>
+            <CardTitle>
+              {t('codePages.repositoryDetail.recentCommits', { count: commits.length })}
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-xs">
             {commits.length === 0 ? (
-              <p className="text-muted-foreground">No commits synced for this repository.</p>
+              <p className="text-muted-foreground">
+                {t('codePages.repositoryDetail.noCommits')}
+              </p>
             ) : (
               commits.slice(0, 15).map((c) => (
                 <div key={c.sha} className="flex items-center justify-between border-b border-border/40 pb-2">
@@ -74,7 +84,12 @@ export default function RepositoryDetailPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Pull Requests ({pullRequests.length}) &amp; Issues ({issues.length})</CardTitle>
+            <CardTitle>
+              {t('codePages.repositoryDetail.prsAndIssues', {
+                prCount: pullRequests.length,
+                issueCount: issues.length,
+              })}
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-xs">
             {pullRequests.slice(0, 8).map((pr) => (
@@ -83,7 +98,9 @@ export default function RepositoryDetailPage() {
                   #{pr.prNumber} {pr.title}
                 </span>
                 <Badge variant={pr.status === 'merged' ? 'wrapped' : 'development'}>
-                  {pr.status}
+                  {pr.status === 'open' || pr.status === 'merged' || pr.status === 'closed'
+                    ? t(`codePages.status.${pr.status}`)
+                    : pr.status}
                 </Badge>
               </div>
             ))}
@@ -93,12 +110,16 @@ export default function RepositoryDetailPage() {
                   #{iss.issueNumber} {iss.title}
                 </span>
                 <Badge variant={iss.status === 'closed' ? 'productive' : 'idle'}>
-                  {iss.status}
+                  {iss.status === 'open' || iss.status === 'closed'
+                    ? t(`codePages.status.${iss.status}`)
+                    : iss.status}
                 </Badge>
               </div>
             ))}
             {pullRequests.length === 0 && issues.length === 0 ? (
-              <p className="text-muted-foreground">No PRs or issues synced yet.</p>
+              <p className="text-muted-foreground">
+                {t('codePages.repositoryDetail.noPrsOrIssues')}
+              </p>
             ) : null}
           </CardContent>
         </Card>
