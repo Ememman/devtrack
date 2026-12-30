@@ -34,6 +34,7 @@ function OAuthCallbackInner() {
       method: 'POST',
       body: { code },
       skipAuth: true,
+      waitForWake: true,
     })
       .then((auth) => {
         authStorage.setTokens(auth.tokens);

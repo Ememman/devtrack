@@ -18,6 +18,7 @@ interface RequestOptions extends Omit<RequestInit, 'body'> {
   body?: unknown;
   skipAuth?: boolean;
   timeoutMs?: number;
+  waitForWake?: boolean;
   _retried?: boolean;
 }
 
@@ -57,52 +58,119 @@ const IDEMPOTENT_METHODS = new Set(['GET', 'HEAD']);
 const DEFAULT_REQUEST_TIMEOUT_MS = 22_000;
 const SLOW_WAKE_THRESHOLD_MS = 3_500;
 const RETRY_DELAYS_MS = [1_500, 3_500];
-const WARMUP_TTL_MS = 5 * 60_000;
-const WARMUP_RETRY_DELAYS_MS = [2_000, 4_000];
+const WARMUP_TTL_MS = 2 * 60_000;
+const WARMUP_POLL_DELAY_MS = 2_500;
+const DEFAULT_WAIT_FOR_WAKE_MS = 90_000;
 
 let lastWarmAt = 0;
 let warmUpInFlight: Promise<boolean> | null = null;
 
 /**
- * Quietly wakes up the Render API (`/api/v1/health/ping`) in the background
- * with deduplication, 5-minute warm cache, and silent cold-start retries
- * so login/signup requests are instant without showing any waking banner.
+ * Verifies that `/health/ping` returned a genuine NestJS JSON response rather
+ * than a Render free-tier HTML cold-start splash page (`SERVICE WAKING UP`).
  */
-export function warmUpApi(): Promise<boolean> {
-  if (typeof window === 'undefined') return Promise.resolve(false);
-  if (Date.now() - lastWarmAt < WARMUP_TTL_MS) return Promise.resolve(true);
-  if (warmUpInFlight) return warmUpInFlight;
+export async function isPingResponseReady(res: Response): Promise<boolean> {
+  if (!res.ok) return false;
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  if (!contentType.includes('application/json')) return false;
+  try {
+    const json = (await res.json()) as {
+      ok?: boolean;
+      data?: { ok?: boolean };
+    };
+    return json?.ok === true || json?.data?.ok === true;
+  } catch {
+    return false;
+  }
+}
 
-  warmUpInFlight = (async () => {
-    const maxAttempts = WARMUP_RETRY_DELAYS_MS.length + 1;
-    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+function isJsonResponse(res: Response): boolean {
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  return contentType.includes('application/json');
+}
+
+/**
+ * Silently waits until the Render API responds with genuine JSON from
+ * `/api/v1/health/ping` (never emitting a waking banner or toast).
+ * Used before OAuth redirects and auth submits so the user only sees the
+ * button's loading state instead of Render's splash page or transient errors.
+ */
+export function waitForApiReady(options?: {
+  maxWaitMs?: number;
+  force?: boolean;
+  pollDelayMs?: number;
+  requestTimeoutMs?: number;
+}): Promise<boolean> {
+  if (typeof window === 'undefined') return Promise.resolve(false);
+  const force = options?.force ?? false;
+  const maxWaitMs = options?.maxWaitMs ?? DEFAULT_WAIT_FOR_WAKE_MS;
+  const pollDelayMs = options?.pollDelayMs ?? WARMUP_POLL_DELAY_MS;
+  const requestTimeoutMs = options?.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
+
+  if (!force && Date.now() - lastWarmAt < WARMUP_TTL_MS) {
+    return Promise.resolve(true);
+  }
+  if (warmUpInFlight && !force) {
+    return warmUpInFlight;
+  }
+
+  const deadline = Date.now() + maxWaitMs;
+  const run = (async () => {
+    while (true) {
+      const remaining = deadline - Date.now();
+      const attemptTimeout = Math.max(2_000, Math.min(requestTimeoutMs, remaining || requestTimeoutMs));
+
       try {
         const res = await fetchWithTimeout(
           `${API_BASE_URL}/health/ping`,
           { method: 'GET', cache: 'no-store' },
-          DEFAULT_REQUEST_TIMEOUT_MS,
+          attemptTimeout,
         );
-        if (res.ok) {
+        if (await isPingResponseReady(res)) {
           lastWarmAt = Date.now();
           return true;
         }
-        if (!COLD_START_STATUSES.has(res.status)) {
+        // Only abort early on explicit non-cold-start JSON 4xx errors
+        if (res.status >= 400 && res.status < 500 && isJsonResponse(res)) {
           return false;
         }
       } catch {
-        // Network/timeout during Render cold boot — retry silently below
+        // Network/timeout during Render cold boot — keep polling quietly
       }
 
-      if (attempt < maxAttempts) {
-        await new Promise((r) => setTimeout(r, WARMUP_RETRY_DELAYS_MS[attempt - 1] ?? 3_000));
+      if (Date.now() >= deadline) {
+        return false;
+      }
+
+      const waitMs = Math.min(pollDelayMs, Math.max(0, deadline - Date.now()));
+      if (waitMs > 0) {
+        await new Promise((r) => setTimeout(r, waitMs));
       }
     }
-    return false;
   })().finally(() => {
-    warmUpInFlight = null;
+    if (warmUpInFlight === run) {
+      warmUpInFlight = null;
+    }
   });
 
-  return warmUpInFlight;
+  warmUpInFlight = run;
+  return run;
+}
+
+/**
+ * Quietly wakes up the Render API (`/api/v1/health/ping`) in the background
+ * with deduplication, 2-minute warm cache, and silent cold-start polling
+ * so login/signup/OAuth flows stay instant without showing any waking banner.
+ */
+export function warmUpApi(): Promise<boolean> {
+  return waitForApiReady({ maxWaitMs: DEFAULT_WAIT_FOR_WAKE_MS });
+}
+
+/** @internal Exposed for unit tests only. */
+export function __resetApiWarmupForTests(): void {
+  lastWarmAt = 0;
+  warmUpInFlight = null;
+  currentWakingState = { waking: false, attempt: 0, maxAttempts: 3 };
 }
 
 async function fetchWithTimeout(
@@ -180,10 +248,15 @@ export async function apiRequest<T>(
     headers,
     skipAuth = false,
     timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
+    waitForWake = false,
     _retried = false,
     ...rest
   } = options;
   const method = (rest.method ?? 'GET').toUpperCase();
+
+  if (waitForWake) {
+    await waitForApiReady();
+  }
 
   const requestId =
     typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
@@ -210,14 +283,21 @@ export async function apiRequest<T>(
     }
   }
 
-  const maxAttempts = IDEMPOTENT_METHODS.has(method) ? RETRY_DELAYS_MS.length + 1 : 1;
+  const maxAttempts =
+    IDEMPOTENT_METHODS.has(method)
+      ? RETRY_DELAYS_MS.length + 1
+      : waitForWake
+        ? 2
+        : 1;
   let response: Response | null = null;
   let lastNetworkError: unknown = null;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    const slowTimer = setTimeout(() => {
-      emitWakingState({ waking: true, attempt, maxAttempts });
-    }, SLOW_WAKE_THRESHOLD_MS);
+    const slowTimer = waitForWake
+      ? null
+      : setTimeout(() => {
+          emitWakingState({ waking: true, attempt, maxAttempts });
+        }, SLOW_WAKE_THRESHOLD_MS);
 
     try {
       const res = await fetchWithTimeout(
@@ -230,28 +310,44 @@ export async function apiRequest<T>(
         },
         timeoutMs,
       );
-      clearTimeout(slowTimer);
+      if (slowTimer) clearTimeout(slowTimer);
 
-      if (COLD_START_STATUSES.has(res.status) && attempt < maxAttempts) {
-        emitWakingState({ waking: true, attempt: attempt + 1, maxAttempts });
-        await new Promise((r) => setTimeout(r, RETRY_DELAYS_MS[attempt - 1] ?? 2000));
+      const isRenderSplash = res.ok && !isJsonResponse(res);
+      const isColdStartResponse = COLD_START_STATUSES.has(res.status) || isRenderSplash;
+
+      if (isColdStartResponse && attempt < maxAttempts) {
+        if (waitForWake) {
+          await waitForApiReady({ force: true });
+        } else {
+          emitWakingState({ waking: true, attempt: attempt + 1, maxAttempts });
+          await new Promise((r) => setTimeout(r, RETRY_DELAYS_MS[attempt - 1] ?? 2000));
+        }
         continue;
       }
 
       response = res;
-      if (res.ok || !COLD_START_STATUSES.has(res.status)) {
+      if (res.ok && isJsonResponse(res)) {
+        lastWarmAt = Date.now();
+      }
+      if (!waitForWake && (res.ok || !COLD_START_STATUSES.has(res.status))) {
         emitWakingState({ waking: false, attempt: 0, maxAttempts });
       }
       break;
     } catch (err) {
-      clearTimeout(slowTimer);
+      if (slowTimer) clearTimeout(slowTimer);
       lastNetworkError = err;
       if (attempt < maxAttempts) {
-        emitWakingState({ waking: true, attempt: attempt + 1, maxAttempts });
-        await new Promise((r) => setTimeout(r, RETRY_DELAYS_MS[attempt - 1] ?? 2000));
+        if (waitForWake) {
+          await waitForApiReady({ force: true });
+        } else {
+          emitWakingState({ waking: true, attempt: attempt + 1, maxAttempts });
+          await new Promise((r) => setTimeout(r, RETRY_DELAYS_MS[attempt - 1] ?? 2000));
+        }
         continue;
       }
-      emitWakingState({ waking: false, attempt: 0, maxAttempts });
+      if (!waitForWake) {
+        emitWakingState({ waking: false, attempt: 0, maxAttempts });
+      }
       throw new ApiClientError(
         'API server is waking up or unreachable. Please retry in a moment.',
         503,
