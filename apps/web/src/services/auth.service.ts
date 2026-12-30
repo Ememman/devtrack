@@ -16,6 +16,7 @@ export const authService = {
       method: 'POST',
       body: payload,
       skipAuth: true,
+      waitForWake: true,
     });
     authStorage.setTokens(data.tokens);
     return data;
@@ -26,6 +27,7 @@ export const authService = {
       method: 'POST',
       body: input,
       skipAuth: true,
+      waitForWake: true,
     });
     authStorage.setTokens(data.tokens);
     return data;
