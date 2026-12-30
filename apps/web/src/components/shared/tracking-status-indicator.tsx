@@ -2,71 +2,72 @@
 
 import type { TrackingStatus } from '@devtrack/shared-types';
 import Link from 'next/link';
+import { useI18n } from '@/providers/i18n-provider';
 import { StatusBadge } from './status-badge';
 
 const STATUS_META: Record<
   TrackingStatus,
   {
-    label: string;
-    shortLabel: string;
-    reason: string;
+    labelKey: string;
+    shortLabelKey: string;
+    reasonKey: string;
     fixHref: string;
     variant: 'productive' | 'neutral' | 'idle' | 'distracting' | 'development';
     dot: string;
   }
 > = {
   tracking_active: {
-    label: 'Tracking Active',
-    shortLabel: 'Active',
-    reason: 'Electron companion is actively recording foreground usage within your schedule.',
+    labelKey: 'chrome.tracking.activeLabel',
+    shortLabelKey: 'chrome.tracking.activeShort',
+    reasonKey: 'chrome.tracking.activeReason',
     fixHref: '/settings#devices',
     variant: 'productive',
     dot: 'bg-[color:var(--success)]',
   },
   outside_scheduled_hours: {
-    label: 'Outside Scheduled Hours',
-    shortLabel: 'Outside Hrs',
-    reason: 'Desktop tracking is paused outside your configured working hours. GitHub stays 24/7. Click to edit schedule.',
+    labelKey: 'chrome.tracking.outsideLabel',
+    shortLabelKey: 'chrome.tracking.outsideShort',
+    reasonKey: 'chrome.tracking.outsideReason',
     fixHref: '/settings#schedule',
     variant: 'neutral',
     dot: 'bg-muted-foreground',
   },
   paused: {
-    label: 'Paused',
-    shortLabel: 'Paused',
-    reason: 'Desktop tracking is manually paused (Ctrl+Shift+P). Click to resume in Settings.',
+    labelKey: 'chrome.tracking.pausedLabel',
+    shortLabelKey: 'chrome.tracking.pausedShort',
+    reasonKey: 'chrome.tracking.pausedReason',
     fixHref: '/settings#schedule',
     variant: 'idle',
     dot: 'bg-[color:var(--warning)]',
   },
   idle: {
-    label: 'Idle',
-    shortLabel: 'Idle',
-    reason: 'Computer idle threshold reached. Idle time is never counted as productive or distracting.',
+    labelKey: 'chrome.tracking.idleLabel',
+    shortLabelKey: 'chrome.tracking.idleShort',
+    reasonKey: 'chrome.tracking.idleReason',
     fixHref: '/settings#schedule',
     variant: 'idle',
     dot: 'bg-[color:var(--warning)]',
   },
   companion_offline: {
-    label: 'Desktop Companion Offline',
-    shortLabel: 'Offline',
-    reason: 'No recent heartbeat from the Electron companion. Launch it or register a device in Settings.',
+    labelKey: 'chrome.tracking.offlineLabel',
+    shortLabelKey: 'chrome.tracking.offlineShort',
+    reasonKey: 'chrome.tracking.offlineReason',
     fixHref: '/settings#devices',
     variant: 'neutral',
     dot: 'bg-muted-foreground',
   },
   synchronizing: {
-    label: 'Synchronizing',
-    shortLabel: 'Syncing',
-    reason: 'Uploading queued desktop/browser segments to the API.',
+    labelKey: 'chrome.tracking.syncingLabel',
+    shortLabelKey: 'chrome.tracking.syncingShort',
+    reasonKey: 'chrome.tracking.syncingReason',
     fixHref: '/settings#devices',
     variant: 'development',
     dot: 'bg-[color:var(--info)] animate-pulse',
   },
   sync_error: {
-    label: 'Sync Error',
-    shortLabel: 'Sync Error',
-    reason: 'Last companion sync failed; segments are safely queued offline. Click to inspect device pairing.',
+    labelKey: 'chrome.tracking.syncErrorLabel',
+    shortLabelKey: 'chrome.tracking.syncErrorShort',
+    reasonKey: 'chrome.tracking.syncErrorReason',
     fixHref: '/settings#devices',
     variant: 'distracting',
     dot: 'bg-[color:var(--danger)]',
@@ -82,20 +83,29 @@ export function TrackingStatusIndicator({
   status = 'companion_offline',
   lastHeartbeatAt,
 }: TrackingStatusIndicatorProps) {
+  const { t } = useI18n();
   const meta = STATUS_META[status];
+  const label = t(meta.labelKey);
+  const shortLabel = t(meta.shortLabelKey);
+  const reason = t(meta.reasonKey);
   const syncNote = lastHeartbeatAt
-    ? ` Last sync: ${new Date(lastHeartbeatAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`
+    ? ` ${t('chrome.tracking.lastSync', {
+        time: new Date(lastHeartbeatAt).toLocaleTimeString([], {
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
+      })}`
     : '';
   return (
     <Link
       href={meta.fixHref}
-      title={`${meta.reason}${syncNote}`}
-      aria-label={`${meta.label}. ${meta.reason}${syncNote}`}
+      title={`${reason}${syncNote}`}
+      aria-label={`${label}. ${reason}${syncNote}`}
       className="inline-flex rounded-full transition-opacity hover:opacity-85"
     >
       <StatusBadge
-        label={meta.label}
-        shortLabel={meta.shortLabel}
+        label={label}
+        shortLabel={shortLabel}
         variant={meta.variant}
         dotClassName={meta.dot}
       />

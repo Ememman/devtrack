@@ -35,6 +35,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { resolveUserAvatar } from '@/lib/avatar';
 import { downloadWrappedPngCard } from '@/lib/wrapped-card-export';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/providers/i18n-provider';
 import { useToast } from '@/providers/toast-provider';
 import { devtrackService } from '@/services/devtrack.service';
 
@@ -91,12 +92,18 @@ function AnimatedNumber({
   );
 }
 
-function GrowthBadge({ value }: { value: number | null }) {
+function GrowthBadge({
+  value,
+  baselineLabel,
+}: {
+  value: number | null;
+  baselineLabel: string;
+}) {
   if (value === null || value === 0) {
     return (
       <span className="inline-flex items-center gap-1.5 text-[#93C5FD]">
         <ChartNoAxesCombined className="h-5 w-5 shrink-0 text-[#60A5FA]" />
-        <span>{value === 0 ? '0%' : 'Baseline'}</span>
+        <span>{value === 0 ? '0%' : baselineLabel}</span>
       </span>
     );
   }
@@ -116,7 +123,10 @@ function GrowthBadge({ value }: { value: number | null }) {
   );
 }
 
-function getDeveloperArchetype(report: WrappedReportRecord): {
+function getDeveloperArchetype(
+  report: WrappedReportRecord,
+  t: (key: string) => string,
+): {
   title: string;
   tagline: string;
   accent: string;
@@ -127,8 +137,8 @@ function getDeveloperArchetype(report: WrappedReportRecord): {
 
   if (longestStreakDays >= 14 || totalCommits >= 100) {
     return {
-      title: 'Relentless Shipper',
-      tagline: 'Consistent momentum and high-velocity commits across your repositories.',
+      title: t('recapsPages.story.archetypeShipperTitle'),
+      tagline: t('recapsPages.story.archetypeShipperTagline'),
       accent: 'from-[#FF7133] via-[#FF8957] to-[#F5B942]',
     };
   }
@@ -137,21 +147,21 @@ function getDeveloperArchetype(report: WrappedReportRecord): {
     (totalProductiveHours > 0 && totalProductiveHours >= totalDistractionHours * 3)
   ) {
     return {
-      title: 'Deep Focus Architect',
-      tagline: 'Protected deep-work blocks with disciplined focus during working hours.',
+      title: t('recapsPages.story.archetypeFocusTitle'),
+      tagline: t('recapsPages.story.archetypeFocusTagline'),
       accent: 'from-[#35C98A] via-[#2DD4BF] to-[#60A5FA]',
     };
   }
   if (pullRequestsMerged >= 5) {
     return {
-      title: 'Collaborative Builder',
-      tagline: 'Shipping clean pull requests and driving projects forward steadily.',
+      title: t('recapsPages.story.archetypeCollabTitle'),
+      tagline: t('recapsPages.story.archetypeCollabTagline'),
       accent: 'from-[#60A5FA] via-[#818CF8] to-[#A78BFA]',
     };
   }
   return {
-    title: 'Steady Craftsperson',
-    tagline: 'Building real habits across code, focus sessions, and developer milestones.',
+    title: t('recapsPages.story.archetypeCraftTitle'),
+    tagline: t('recapsPages.story.archetypeCraftTagline'),
     accent: 'from-[#FF7133] via-[#A78BFA] to-[#60A5FA]',
   };
 }
@@ -169,6 +179,7 @@ interface StorySlide {
 }
 
 export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewProps) {
+  const { t } = useI18n();
   const { user } = useAuth();
   const toast = useToast();
   const [slide, setSlide] = useState(0);
@@ -222,13 +233,13 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
         ...prev,
       ]);
       toast.success(
-        'Share link copied',
-        'Public read-only Wrapped URL copied (expires in 14 days).',
+        t('recapsPages.story.toastShareCopiedTitle'),
+        t('recapsPages.story.toastShareCopiedDesc'),
       );
     } catch (err) {
       toast.error(
-        'Share link failed',
-        err instanceof Error ? err.message : 'Failed to create share link',
+        t('recapsPages.story.toastShareFailedTitle'),
+        err instanceof Error ? err.message : t('recapsPages.story.toastShareFailedDesc'),
       );
     } finally {
       setSharing(false);
@@ -239,14 +250,20 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
     try {
       await devtrackService.revokeWrappedShareLink(shareId);
       setShareLinks((prev) => prev.filter((l) => l.shareId !== shareId));
-      toast.info('Share link revoked', 'That public Wrapped link is no longer accessible.');
+      toast.info(
+        t('recapsPages.story.toastRevokedTitle'),
+        t('recapsPages.story.toastRevokedDesc'),
+      );
     } catch {
-      toast.error('Revoke failed', 'Could not revoke share link right now.');
+      toast.error(
+        t('recapsPages.story.toastRevokeFailedTitle'),
+        t('recapsPages.story.toastRevokeFailedDesc'),
+      );
     }
   };
 
   const avatarUrl = resolveUserAvatar(user?.avatarUrl, user?.username ?? 'devtrack');
-  const archetype = useMemo(() => getDeveloperArchetype(report), [report]);
+  const archetype = useMemo(() => getDeveloperArchetype(report, t), [report, t]);
   const topRepos = report.developerHighlights.topRepositories ?? [];
   const maxRepoCommits = Math.max(1, topRepos[0]?.commits ?? 1);
 
@@ -270,9 +287,12 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
     () => [
       {
         id: 'hero',
-        kicker: report.periodType === 'yearly' ? 'YEAR IN CODE' : 'MONTHLY RECAP',
+        kicker:
+          report.periodType === 'yearly'
+            ? t('recapsPages.story.kickerYearly')
+            : t('recapsPages.story.kickerMonthly'),
         title: report.label,
-        subtitle: 'Your Developer Journey Snapshot — GitHub output, focus & growth in one story.',
+        subtitle: t('recapsPages.story.heroSubtitle'),
         gradient: 'from-[#111318] via-[#1B1E28] to-[#7C2D12]/90',
         orbA: 'bg-[#FF7133]/30',
         orbB: 'bg-[#F5B942]/20',
@@ -287,17 +307,17 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
             >
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#FF8957]">
-                  Headline Contributions
+                  {t('recapsPages.story.headlineContributions')}
                 </p>
                 <p className="mt-1 text-4xl font-black tracking-tight text-white sm:text-6xl">
                   <AnimatedNumber value={report.githubHighlights.totalContributions} />
                 </p>
                 <p className="mt-1.5 text-xs text-white/70">
-                  Across{' '}
+                  {t('recapsPages.story.acrossActiveDaysPrefix')}{' '}
                   <strong className="text-white">
                     {report.githubHighlights.activeDevelopmentDays}
                   </strong>{' '}
-                  active development days
+                  {t('recapsPages.story.acrossActiveDaysSuffix')}
                 </p>
               </div>
 
@@ -323,12 +343,12 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <AnimatedStatCard
                 index={0}
-                label="Commits"
+                label={t('recapsPages.story.statCommits')}
                 value={<AnimatedNumber value={report.githubHighlights.totalCommits} />}
               />
               <AnimatedStatCard
                 index={1}
-                label="Productive Hours"
+                label={t('recapsPages.story.statProductiveHours')}
                 value={
                   <AnimatedNumber
                     value={report.productivityHighlights.totalProductiveHours}
@@ -339,12 +359,12 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
               />
               <AnimatedStatCard
                 index={2}
-                label="Active Dev Days"
+                label={t('recapsPages.story.statActiveDevDays')}
                 value={<AnimatedNumber value={report.githubHighlights.activeDevelopmentDays} />}
               />
               <AnimatedStatCard
                 index={3}
-                label="Longest Streak"
+                label={t('recapsPages.story.statLongestStreak')}
                 value={
                   <AnimatedNumber
                     value={report.githubHighlights.longestStreakDays}
@@ -358,9 +378,9 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
       },
       {
         id: 'github',
-        kicker: '24/7 ENGINEERING',
-        title: 'GitHub Highlights',
-        subtitle: 'Every commit, pull request, issue, and review captured around the clock.',
+        kicker: t('recapsPages.story.kickerGithub'),
+        title: t('recapsPages.story.githubTitle'),
+        subtitle: t('recapsPages.story.githubSubtitle'),
         gradient: 'from-[#0F1420] via-[#162033] to-[#1E3A5F]',
         orbA: 'bg-[#60A5FA]/30',
         orbB: 'bg-[#38BDF8]/20',
@@ -369,37 +389,37 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <AnimatedStatCard
               index={0}
-              label="Repos Worked On"
+              label={t('recapsPages.story.statReposWorkedOn')}
               value={<AnimatedNumber value={report.githubHighlights.repositoriesWorkedOn} />}
             />
             <AnimatedStatCard
               index={1}
-              label="PRs Opened / Merged"
+              label={t('recapsPages.story.statPrsOpenedMerged')}
               value={`${report.githubHighlights.pullRequestsOpened} / ${report.githubHighlights.pullRequestsMerged}`}
             />
             <AnimatedStatCard
               index={2}
-              label="Issues Created / Closed"
+              label={t('recapsPages.story.statIssuesCreatedClosed')}
               value={`${report.githubHighlights.issuesCreated} / ${report.githubHighlights.issuesClosed}`}
             />
             <AnimatedStatCard
               index={3}
-              label="Reviews Completed"
+              label={t('recapsPages.story.statReviewsCompleted')}
               value={<AnimatedNumber value={report.githubHighlights.reviewsCompleted} />}
             />
             <AnimatedStatCard
               index={4}
-              label="Longest Streak"
+              label={t('recapsPages.story.statLongestStreak')}
               value={
                 <AnimatedNumber
                   value={report.githubHighlights.longestStreakDays}
-                  suffix=" days"
+                  suffix={t('recapsPages.story.daysSuffix')}
                 />
               }
             />
             <AnimatedStatCard
               index={5}
-              label="Commit Growth"
+              label={t('recapsPages.story.statCommitGrowth')}
               tone={
                 commitGrowth === null || commitGrowth === 0
                   ? 'neutral'
@@ -407,16 +427,21 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
                     ? 'positive'
                     : 'negative'
               }
-              value={<GrowthBadge value={commitGrowth} />}
+              value={
+                <GrowthBadge
+                  value={commitGrowth}
+                  baselineLabel={t('recapsPages.story.baseline')}
+                />
+              }
             />
           </div>
         ),
       },
       {
         id: 'productivity',
-        kicker: 'FOCUS & FLOW',
-        title: 'Desktop Productivity',
-        subtitle: 'Tracked during your scheduled working hours with automatic idle protection.',
+        kicker: t('recapsPages.story.kickerProductivity'),
+        title: t('recapsPages.story.productivityTitle'),
+        subtitle: t('recapsPages.story.productivitySubtitle'),
         gradient: 'from-[#0D1916] via-[#132923] to-[#134E3A]',
         orbA: 'bg-[#35C98A]/30',
         orbB: 'bg-[#2DD4BF]/20',
@@ -430,19 +455,21 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
               className="rounded-2xl border border-white/10 bg-black/30 p-4 backdrop-blur-md"
             >
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="font-semibold text-white">Time Composition</span>
+                <span className="font-semibold text-white">
+                  {t('recapsPages.story.timeComposition')}
+                </span>
                 <div className="flex flex-wrap gap-3 text-[11px] text-white/75">
                   <span className="inline-flex items-center gap-1.5">
                     <span className="h-2 w-2 rounded-full bg-[#35C98A]" />
-                    Productive {productivePct}%
+                    {t('recapsPages.story.productivePct', { pct: productivePct })}
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <span className="h-2 w-2 rounded-full bg-[#F06464]" />
-                    Distracting {distractionPct}%
+                    {t('recapsPages.story.distractingPct', { pct: distractionPct })}
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <span className="h-2 w-2 rounded-full bg-[#F5B942]" />
-                    Idle {idlePct}%
+                    {t('recapsPages.story.idlePct', { pct: idlePct })}
                   </span>
                 </div>
               </div>
@@ -471,7 +498,7 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               <AnimatedStatCard
                 index={0}
-                label="Productive Time"
+                label={t('recapsPages.story.statProductiveTime')}
                 value={
                   <AnimatedNumber
                     value={report.productivityHighlights.totalProductiveHours}
@@ -482,7 +509,7 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
               />
               <AnimatedStatCard
                 index={1}
-                label="Distraction Time"
+                label={t('recapsPages.story.statDistractionTime')}
                 value={
                   <AnimatedNumber
                     value={report.productivityHighlights.totalDistractionHours}
@@ -493,7 +520,7 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
               />
               <AnimatedStatCard
                 index={2}
-                label="Idle Time"
+                label={t('recapsPages.story.statIdleTime')}
                 value={
                   <AnimatedNumber
                     value={report.productivityHighlights.totalIdleHours}
@@ -504,17 +531,20 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
               />
               <AnimatedStatCard
                 index={3}
-                label="Most Used App"
+                label={t('recapsPages.story.statMostUsedApp')}
                 value={report.productivityHighlights.mostUsedApp ?? '—'}
               />
               <AnimatedStatCard
                 index={4}
-                label="Top Distraction"
-                value={report.productivityHighlights.mostDistractingApp ?? 'None'}
+                label={t('recapsPages.story.statTopDistraction')}
+                value={
+                  report.productivityHighlights.mostDistractingApp ??
+                  t('recapsPages.story.noneLabel')
+                }
               />
               <AnimatedStatCard
                 index={5}
-                label="Longest Focus"
+                label={t('recapsPages.story.statLongestFocus')}
                 value={
                   <AnimatedNumber
                     value={report.productivityHighlights.longestFocusMinutes}
@@ -528,9 +558,9 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
       },
       {
         id: 'stack',
-        kicker: 'TOP REPOSITORIES & STACK',
-        title: 'Developer Identity',
-        subtitle: 'Your most active repositories (public & private) and core stack.',
+        kicker: t('recapsPages.story.kickerStack'),
+        title: t('recapsPages.story.stackTitle'),
+        subtitle: t('recapsPages.story.stackSubtitle'),
         gradient: 'from-[#161224] via-[#211A36] to-[#4C1D95]/90',
         orbA: 'bg-[#A78BFA]/30',
         orbB: 'bg-[#F472B6]/20',
@@ -540,17 +570,17 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               <AnimatedStatCard
                 index={0}
-                label="Top Language"
+                label={t('recapsPages.story.statTopLanguage')}
                 value={report.developerHighlights.mostUsedLanguage ?? '—'}
               />
               <AnimatedStatCard
                 index={1}
-                label="Top Technology"
+                label={t('recapsPages.story.statTopTechnology')}
                 value={report.developerHighlights.mostExploredTechnology ?? '—'}
               />
               <AnimatedStatCard
                 index={2}
-                label="Most Active Repo"
+                label={t('recapsPages.story.statMostActiveRepo')}
                 value={report.developerHighlights.mostActiveRepository ?? '—'}
               />
             </div>
@@ -558,7 +588,7 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
             {topRepos.length > 0 ? (
               <div className="rounded-2xl border border-white/12 bg-black/30 p-4 backdrop-blur-md">
                 <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#C4B5FD]">
-                  <FolderGit2 className="h-3.5 w-3.5" /> Top Repositories
+                  <FolderGit2 className="h-3.5 w-3.5" /> {t('recapsPages.story.topRepositories')}
                 </p>
                 <div className="space-y-2.5">
                   {topRepos.map((repo, i) => {
@@ -571,12 +601,13 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
                             <span className="truncate">{repo.name}</span>
                             {repo.visibility === 'private' ? (
                               <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-white/75">
-                                <Lock className="h-2.5 w-2.5" /> private
+                                <Lock className="h-2.5 w-2.5" />{' '}
+                                {t('recapsPages.story.privateBadge')}
                               </span>
                             ) : null}
                           </span>
                           <span className="shrink-0 font-mono text-[11px] text-white/75">
-                            {repo.commits} commits
+                            {t('recapsPages.story.commitsCount', { count: repo.commits })}
                           </span>
                         </div>
                         <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
@@ -602,9 +633,9 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
       },
       {
         id: 'timeline',
-        kicker: 'JOURNEY TIMELINE',
-        title: `${report.label} Timeline`,
-        subtitle: 'Key shipping moments, merged pull requests, focus peaks, and milestones in order.',
+        kicker: t('recapsPages.story.kickerTimeline'),
+        title: t('recapsPages.story.timelineTitle', { label: report.label }),
+        subtitle: t('recapsPages.story.timelineSubtitle'),
         gradient: 'from-[#11161F] via-[#1C1E2E] to-[#3B1D3B]',
         orbA: 'bg-[#FF7133]/25',
         orbB: 'bg-[#35C98A]/20',
@@ -613,7 +644,7 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
           <div className="rounded-2xl border border-white/12 bg-black/30 p-4 backdrop-blur-md sm:p-5">
             {report.milestones.length === 0 ? (
               <p className="py-6 text-center text-xs text-white/65">
-                Sync GitHub or log focus sessions &amp; projects to populate your timeline.
+                {t('recapsPages.story.emptyTimeline')}
               </p>
             ) : (
               <ol className="relative ml-2 space-y-4 border-l-2 border-[#FF7133]/40 pl-5">
@@ -648,7 +679,7 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
       },
       {
         id: 'persona',
-        kicker: 'YOUR DEVELOPER PERSONA',
+        kicker: t('recapsPages.story.kickerPersona'),
         title: archetype.title,
         subtitle: archetype.tagline,
         gradient: 'from-[#141118] via-[#26171C] to-[#7C2D12]/90',
@@ -665,7 +696,7 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
             <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-2 border-[#FF7133] bg-black/40 p-1 shadow-xl shadow-[#FF7133]/30">
               <img
                 src={avatarUrl}
-                alt={user?.name ?? 'Developer avatar'}
+                alt={user?.name ?? t('recapsPages.story.developerAvatarAlt')}
                 className="h-full w-full rounded-full object-cover"
               />
             </div>
@@ -677,7 +708,7 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
               )}
             >
               <Zap className="h-3.5 w-3.5" />
-              {report.label} Persona
+              {t('recapsPages.story.personaBadge', { label: report.label })}
             </div>
 
             <h3 className="text-2xl font-black tracking-tight text-white sm:text-4xl">
@@ -696,10 +727,15 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
               ) : null}
               <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-medium text-white">
                 <Flame className="h-3 w-3 text-[#FF8957]" />
-                {report.githubHighlights.longestStreakDays}d best streak
+                {t('recapsPages.story.bestStreakPill', {
+                  days: report.githubHighlights.longestStreakDays,
+                })}
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-medium text-white">
-                <GrowthBadge value={commitGrowth} />
+                <GrowthBadge
+                  value={commitGrowth}
+                  baselineLabel={t('recapsPages.story.baseline')}
+                />
               </span>
             </div>
           </motion.div>
@@ -715,6 +751,7 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
       maxRepoCommits,
       productivePct,
       report,
+      t,
       topRepos,
       user,
     ],
@@ -800,7 +837,11 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
         />
 
         <CardContent className="relative z-10 space-y-6 p-5 sm:p-8">
-          <div className="flex items-center gap-1.5" role="tablist" aria-label="Wrapped slides">
+          <div
+            className="flex items-center gap-1.5"
+            role="tablist"
+            aria-label={t('recapsPages.story.slidesAria')}
+          >
             {slides.map((s, idx) => {
               const fill = idx < slide ? 100 : idx === slide ? progress : 0;
               return (
@@ -809,7 +850,10 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
                   type="button"
                   role="tab"
                   aria-selected={idx === slide}
-                  aria-label={`Slide ${idx + 1}: ${s.title}`}
+                  aria-label={t('recapsPages.story.slideTabAria', {
+                    index: idx + 1,
+                    title: s.title,
+                  })}
                   onClick={() => goToSlide(idx)}
                   className="group relative h-1.5 flex-1 cursor-pointer overflow-hidden rounded-full bg-white/20 transition-all hover:h-2"
                 >
@@ -884,22 +928,22 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
                 {!isPlaying && slide === slides.length - 1 && progress >= 100 ? (
                   <>
                     <RotateCcw className="h-3.5 w-3.5" />
-                    Replay
+                    {t('recapsPages.story.replay')}
                   </>
                 ) : isPlaying ? (
                   <>
                     <Pause className="h-3.5 w-3.5" />
-                    Pause
+                    {t('recapsPages.story.pause')}
                   </>
                 ) : (
                   <>
                     <Play className="h-3.5 w-3.5" />
-                    Play
+                    {t('recapsPages.story.play')}
                   </>
                 )}
               </Button>
               <span className="hidden text-[11px] text-white/50 sm:inline">
-                Use ← / → or Space
+                {t('recapsPages.story.keyboardHint')}
               </span>
             </div>
 
@@ -917,7 +961,9 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
                     onClick={() => setMaskPrivateRepos((v) => !v)}
                   >
                     <EyeOff className="h-3.5 w-3.5" />
-                    {maskPrivateRepos ? 'Private Masked' : 'Mask Private'}
+                    {maskPrivateRepos
+                      ? t('recapsPages.story.privateMasked')
+                      : t('recapsPages.story.maskPrivate')}
                   </Button>
                   <Button
                     type="button"
@@ -928,7 +974,9 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
                     onClick={handleCreateShareLink}
                   >
                     <Share2 className="h-3.5 w-3.5" />
-                    {sharing ? 'Creating...' : 'Share Link'}
+                    {sharing
+                      ? t('recapsPages.story.creatingLink')
+                      : t('recapsPages.story.shareLink')}
                   </Button>
                 </>
               ) : null}
@@ -945,7 +993,7 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
                 }
               >
                 <Download className="h-3.5 w-3.5" />
-                PNG Card
+                {t('recapsPages.story.pngCard')}
               </Button>
               <Button
                 type="button"
@@ -955,13 +1003,13 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
                 onClick={() => window.print()}
               >
                 <Printer className="h-3.5 w-3.5" />
-                Export PDF
+                {t('recapsPages.story.exportPdf')}
               </Button>
               <Button
                 type="button"
                 variant="outline"
                 size="icon"
-                aria-label="Previous slide"
+                aria-label={t('recapsPages.story.prevSlideAria')}
                 className="border-white/20 bg-white/5 text-[#F5F5F5] hover:bg-white/15"
                 disabled={slide === 0}
                 onClick={() => goToSlide(slide - 1)}
@@ -972,7 +1020,7 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
                 type="button"
                 variant="outline"
                 size="icon"
-                aria-label="Next slide"
+                aria-label={t('recapsPages.story.nextSlideAria')}
                 className="border-white/20 bg-white/5 text-[#F5F5F5] hover:bg-white/15"
                 disabled={slide === slides.length - 1}
                 onClick={() => goToSlide(slide + 1)}
@@ -985,21 +1033,32 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
       </Card>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <SummaryTile label="Persona" value={archetype.title} sub={report.label} />
         <SummaryTile
-          label="Top Repository"
+          label={t('recapsPages.story.tilePersona')}
+          value={archetype.title}
+          sub={report.label}
+        />
+        <SummaryTile
+          label={t('recapsPages.story.tileTopRepo')}
           value={report.developerHighlights.mostActiveRepository ?? '—'}
-          sub={report.developerHighlights.mostUsedLanguage ?? 'Across languages'}
+          sub={
+            report.developerHighlights.mostUsedLanguage ??
+            t('recapsPages.story.acrossLanguages')
+          }
         />
         <SummaryTile
-          label="Most Used App"
+          label={t('recapsPages.story.statMostUsedApp')}
           value={report.productivityHighlights.mostUsedApp ?? '—'}
-          sub={`${report.productivityHighlights.totalProductiveHours}h productive`}
+          sub={t('recapsPages.story.hoursProductive', {
+            hours: report.productivityHighlights.totalProductiveHours,
+          })}
         />
         <SummaryTile
-          label="PRs Merged"
+          label={t('recapsPages.story.tilePrsMerged')}
           value={String(report.githubHighlights.pullRequestsMerged)}
-          sub={`${report.githubHighlights.reviewsCompleted} reviews completed`}
+          sub={t('recapsPages.story.reviewsCompletedSub', {
+            count: report.githubHighlights.reviewsCompleted,
+          })}
         />
       </div>
 
@@ -1008,7 +1067,7 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-base">
               <CalendarClock className="h-4 w-4 text-primary" />
-              {report.label} Journey Timeline
+              {t('recapsPages.story.journeyTimelineTitle', { label: report.label })}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -1047,7 +1106,7 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-base">
               <Share2 className="h-4 w-4 text-primary" />
-              Active Public Share Links ({shareLinks.length})
+              {t('recapsPages.story.activeShareLinksTitle', { count: shareLinks.length })}
             </CardTitle>
           </CardHeader>
           <CardContent className="divide-y divide-border text-xs">
@@ -1062,15 +1121,21 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
                       {link.periodType}
                     </Badge>
                     <Badge variant={link.maskPrivateRepos ? 'productive' : 'neutral'}>
-                      {link.maskPrivateRepos ? 'Private repos masked' : 'Full visibility'}
+                      {link.maskPrivateRepos
+                        ? t('recapsPages.story.privateReposMasked')
+                        : t('recapsPages.story.fullVisibility')}
                     </Badge>
                     <span className="font-mono text-muted-foreground">
-                      {link.viewsCount} view{link.viewsCount === 1 ? '' : 's'}
+                      {link.viewsCount === 1
+                        ? t('recapsPages.story.viewsOne')
+                        : t('recapsPages.story.viewsMany', { count: link.viewsCount })}
                     </span>
                   </div>
                   <p className="text-[11px] text-muted-foreground">
-                    Created {new Date(link.createdAt).toLocaleDateString()} · Expires{' '}
-                    {new Date(link.expiresAt).toLocaleDateString()}
+                    {t('recapsPages.story.shareDatesMeta', {
+                      created: new Date(link.createdAt).toLocaleDateString(),
+                      expires: new Date(link.expiresAt).toLocaleDateString(),
+                    })}
                   </p>
                 </div>
                 <Button
@@ -1081,7 +1146,7 @@ export function WrappedStoryView({ report, readOnly = false }: WrappedStoryViewP
                   onClick={() => void handleRevokeShareLink(link.shareId)}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                  Revoke
+                  {t('recapsPages.story.revoke')}
                 </Button>
               </div>
             ))}

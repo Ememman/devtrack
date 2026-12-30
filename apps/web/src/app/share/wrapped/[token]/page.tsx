@@ -9,9 +9,11 @@ import { WrappedStoryView } from '@/components/shared/wrapped-story-view';
 import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
+import { useI18n } from '@/providers/i18n-provider';
 import { devtrackService } from '@/services/devtrack.service';
 
 export default function PublicWrappedSharePage() {
+  const { t } = useI18n();
   const params = useParams<{ token: string }>();
   const token = typeof params?.token === 'string' ? params.token : '';
   const [loading, setLoading] = useState(true);
@@ -25,7 +27,7 @@ export default function PublicWrappedSharePage() {
 
   useEffect(() => {
     if (!token) {
-      setError('Missing share token.');
+      setError(t('recapsPages.publicShare.missingToken'));
       setLoading(false);
       return;
     }
@@ -43,7 +45,7 @@ export default function PublicWrappedSharePage() {
           setError(
             err instanceof Error
               ? err.message
-              : 'This shared Wrapped link is invalid, expired, or has been revoked.',
+              : t('recapsPages.publicShare.invalidLink'),
           );
           setLoading(false);
         }
@@ -51,25 +53,27 @@ export default function PublicWrappedSharePage() {
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, t]);
 
   return (
     <main className="mx-auto min-h-screen w-full max-w-5xl space-y-6 px-4 py-8">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
         <div className="flex items-center gap-2.5">
-          <BackButton useHistory href="/wrapped/monthly" label="Back" />
+          <BackButton useHistory href="/wrapped/monthly" label={t('common.back')} />
           <span className="text-lg font-bold tracking-tight text-foreground">
             DevTrack
           </span>
           <Badge variant="outline" className="text-[11px]">
-            Public Read-Only Wrapped
+            {t('recapsPages.publicShare.badge')}
           </Badge>
         </div>
         {payload ? (
           <div className="flex items-center gap-3 text-xs text-muted-foreground">
-            <span>{payload.viewsCount} views</span>
+            <span>{t('recapsPages.publicShare.viewsCount', { count: payload.viewsCount })}</span>
             <span>
-              Expires {new Date(payload.expiresAt).toLocaleDateString()}
+              {t('recapsPages.publicShare.expiresOn', {
+                date: new Date(payload.expiresAt).toLocaleDateString(),
+              })}
             </span>
           </div>
         ) : null}
@@ -81,14 +85,14 @@ export default function PublicWrappedSharePage() {
         <Card className="border-dashed">
           <CardContent className="space-y-3 p-10 text-center">
             <h1 className="text-lg font-semibold text-foreground">
-              Wrapped Link Unavailable
+              {t('recapsPages.publicShare.unavailableTitle')}
             </h1>
             <p className="text-sm text-muted-foreground">{error}</p>
             <Link
               href="/login"
               className="inline-block text-xs font-medium text-primary hover:underline"
             >
-              Sign in to DevTrack
+              {t('recapsPages.publicShare.signInLink')}
             </Link>
           </CardContent>
         </Card>

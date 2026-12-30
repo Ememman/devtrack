@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { useI18n } from '@/providers/i18n-provider';
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1';
@@ -33,6 +34,7 @@ function GoogleIcon({ className }: { className?: string }) {
 }
 
 export function OAuthButtons() {
+  const { t } = useI18n();
   const [loadingProvider, setLoadingProvider] = useState<'google' | 'github' | null>(
     null,
   );
@@ -58,7 +60,7 @@ export function OAuthButtons() {
             ) : (
               <GoogleIcon className="h-4 w-4" />
             )}
-            {loadingProvider === 'google' ? 'Redirecting...' : 'Google'}
+            {loadingProvider === 'google' ? t('authExtra.redirecting') : 'Google'}
           </Button>
         </motion.div>
 
@@ -75,7 +77,7 @@ export function OAuthButtons() {
             ) : (
               <LogoGithub className="h-4 w-4" />
             )}
-            {loadingProvider === 'github' ? 'Redirecting...' : 'GitHub'}
+            {loadingProvider === 'github' ? t('authExtra.redirecting') : 'GitHub'}
           </Button>
         </motion.div>
       </div>
@@ -83,7 +85,7 @@ export function OAuthButtons() {
       <div className="relative flex items-center py-0.5">
         <div className="grow border-t border-border/80" />
         <span className="mx-3 shrink-0 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-          or continue with email
+          {t('authExtra.orContinueWithEmail')}
         </span>
         <div className="grow border-t border-border/80" />
       </div>

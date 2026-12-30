@@ -3,16 +3,17 @@
 import { Keyboard, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { useI18n } from '@/providers/i18n-provider';
 
 const SHORTCUTS = [
-  { keys: ['Ctrl / ⌘', 'K'], desc: 'Open Command Palette' },
-  { keys: ['?'], desc: 'Show Keyboard Shortcuts' },
-  { keys: ['g', 'd'], desc: 'Go to Dashboard' },
-  { keys: ['g', 'a'], desc: 'Go to Activity Timeline' },
-  { keys: ['g', 'p'], desc: 'Go to Productivity Analytics' },
-  { keys: ['g', 'w'], desc: 'Go to Monthly Wrapped' },
-  { keys: ['g', 's'], desc: 'Go to Settings' },
-  { keys: ['f'], desc: 'Open Focus Sessions' },
+  { keys: ['Ctrl / ⌘', 'K'], descKey: 'shortcuts.openCommandPalette' },
+  { keys: ['?'], descKey: 'shortcuts.showKeyboardShortcuts' },
+  { keys: ['g', 'd'], descKey: 'shortcuts.goToDashboard' },
+  { keys: ['g', 'a'], descKey: 'shortcuts.goToActivity' },
+  { keys: ['g', 'p'], descKey: 'shortcuts.goToProductivity' },
+  { keys: ['g', 'w'], descKey: 'shortcuts.goToMonthlyWrapped' },
+  { keys: ['g', 's'], descKey: 'shortcuts.goToSettings' },
+  { keys: ['f'], descKey: 'shortcuts.openFocusSessions' },
 ];
 
 function isTypingTarget(target: EventTarget | null): boolean {
@@ -28,6 +29,7 @@ function isTypingTarget(target: EventTarget | null): boolean {
 
 export function KeyboardShortcutsModal() {
   const router = useRouter();
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const chordPrefixRef = useRef<{ key: string; at: number } | null>(null);
 
@@ -95,12 +97,12 @@ export function KeyboardShortcutsModal() {
           <div className="flex items-center gap-2">
             <Keyboard className="h-4 w-4 text-primary" />
             <h2 id="shortcuts-modal-title" className="text-sm font-semibold text-foreground">
-              Keyboard Shortcuts
+              {t('shortcuts.title')}
             </h2>
           </div>
           <button
             type="button"
-            aria-label="Close shortcuts dialog"
+            aria-label={t('shortcuts.closeAria')}
             onClick={() => setOpen(false)}
             className="rounded-md p-1 text-muted-foreground hover:bg-elevated hover:text-foreground"
           >
@@ -110,8 +112,8 @@ export function KeyboardShortcutsModal() {
 
         <div className="divide-y divide-border text-xs">
           {SHORTCUTS.map((s) => (
-            <div key={s.desc} className="flex items-center justify-between py-2.5">
-              <span className="text-muted-foreground">{s.desc}</span>
+            <div key={s.descKey} className="flex items-center justify-between py-2.5">
+              <span className="text-muted-foreground">{t(s.descKey)}</span>
               <div className="flex items-center gap-1">
                 {s.keys.map((k) => (
                   <kbd

@@ -176,9 +176,16 @@ export default function SettingsPage() {
       void queryClient.invalidateQueries({ queryKey: ['settings'] });
       void queryClient.invalidateQueries({ queryKey: ['productivity'] });
       void queryClient.invalidateQueries({ queryKey: ['setup-health'] });
-      toast.success('Preferences saved', 'Your settings and agreements have been updated.');
+      toast.success(
+        t('settingsPage.toastPrefsSavedTitle'),
+        t('settingsPage.toastPrefsSavedDesc'),
+      );
     },
-    onError: () => toast.error('Update failed', 'Could not save preferences.'),
+    onError: () =>
+      toast.error(
+        t('settingsPage.toastUpdateFailedTitle'),
+        t('settingsPage.toastPrefsSaveFailedDesc'),
+      ),
   });
 
   const handleCompactNow = async () => {
@@ -186,15 +193,24 @@ export default function SettingsPage() {
     try {
       const res = await devtrackService.compactRetention();
       if (res.skipped) {
-        toast.info('Retention set to Forever', 'No raw segments were compacted.');
+        toast.info(
+          t('settingsPage.toastRetentionForeverTitle'),
+          t('settingsPage.toastRetentionForeverDesc'),
+        );
       } else {
         toast.success(
-          'Compaction complete',
-          `Rolled up ${res.rolledUpDays} day(s) and compacted ${res.deletedSegments} raw segment(s).`,
+          t('settingsPage.toastCompactionCompleteTitle'),
+          t('settingsPage.toastCompactionCompleteDesc', {
+            days: res.rolledUpDays,
+            segments: res.deletedSegments,
+          }),
         );
       }
     } catch {
-      toast.error('Compaction failed', 'Could not run retention compaction right now.');
+      toast.error(
+        t('settingsPage.toastCompactionFailedTitle'),
+        t('settingsPage.toastCompactionFailedDesc'),
+      );
     } finally {
       setCompacting(false);
     }
@@ -230,15 +246,24 @@ export default function SettingsPage() {
     setBridgeStatus(res.status);
     setVerifyingBridge(false);
     if (res.status === 'paired') {
-      toast.success('Bridge paired', 'Web dashboard can now securely talk to your local Electron companion.');
+      toast.success(
+        t('settingsPage.toastBridgePairedTitle'),
+        t('settingsPage.toastBridgePairedDesc'),
+      );
     } else if (res.status === 'invalid_secret') {
-      toast.error('Invalid bridge secret', 'Copy the exact secret shown in your Electron Companion app.');
+      toast.error(
+        t('settingsPage.toastBridgeInvalidTitle'),
+        t('settingsPage.toastBridgeInvalidDesc'),
+      );
     } else if (res.status === 'unpaired') {
-      toast.info('Bridge unpaired', 'Local bridge secret removed from this browser.');
+      toast.info(
+        t('settingsPage.toastBridgeUnpairedTitle'),
+        t('settingsPage.toastBridgeUnpairedDesc'),
+      );
     } else {
       toast.warning(
-        'Companion offline or blocked by browser',
-        'Ensure Electron Companion is running. Some privacy browsers block HTTPS → localhost calls (DevTrack still works normally via the cloud API).',
+        t('settingsPage.toastBridgeOfflineTitle'),
+        t('settingsPage.toastBridgeOfflineDesc'),
       );
     }
   };
@@ -265,10 +290,16 @@ export default function SettingsPage() {
       }),
     onSuccess: async () => {
       await refreshUser();
-      toast.success('Profile updated', 'Your display name and avatar have been saved.');
+      toast.success(
+        t('settingsPage.toastProfileUpdatedTitle'),
+        t('settingsPage.toastProfileUpdatedDesc'),
+      );
     },
     onError: () => {
-      toast.error('Update failed', 'Could not save your profile changes.');
+      toast.error(
+        t('settingsPage.toastUpdateFailedTitle'),
+        t('settingsPage.toastProfileSaveFailedDesc'),
+      );
     },
   });
 
@@ -295,7 +326,10 @@ export default function SettingsPage() {
         const sy = (img.height - minSide) / 2;
         ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
         setAvatarUrl(canvas.toDataURL('image/webp', 0.85));
-        toast.info('Photo ready', 'Click Save Profile to apply your new avatar.');
+        toast.info(
+          t('settingsPage.toastPhotoReadyTitle'),
+          t('settingsPage.toastPhotoReadyDesc'),
+        );
       };
       img.src = String(reader.result);
     };
@@ -331,11 +365,17 @@ export default function SettingsPage() {
         windows: editableWindows,
       }),
     onSuccess: () => {
-      toast.success('Schedule saved', 'Desktop working hours and idle threshold updated.');
+      toast.success(
+        t('settingsPage.toastScheduleSavedTitle'),
+        t('settingsPage.toastScheduleSavedDesc'),
+      );
       void queryClient.invalidateQueries({ queryKey: ['schedules'] });
     },
     onError: () => {
-      toast.error('Save failed', 'Could not update working schedule.');
+      toast.error(
+        t('settingsPage.toastSaveFailedTitle'),
+        t('settingsPage.toastScheduleSaveFailedDesc'),
+      );
     },
   });
 
@@ -348,18 +388,27 @@ export default function SettingsPage() {
     mutationFn: () => devtrackService.connectGitHub(ghToken.trim()),
     onSuccess: () => {
       setGhToken('');
-      toast.success('GitHub connected', 'You can now run a 24/7 sync.');
+      toast.success(
+        t('settingsPage.toastGhConnectedTitle'),
+        t('settingsPage.toastGhConnectedDesc'),
+      );
       void queryClient.invalidateQueries({ queryKey: ['github'] });
     },
     onError: () => {
-      toast.error('GitHub connection failed', 'Check your token scopes and try again.');
+      toast.error(
+        t('settingsPage.toastGhConnectFailedTitle'),
+        t('settingsPage.toastGhConnectFailedDesc'),
+      );
     },
   });
 
   const disconnectGh = useMutation({
     mutationFn: () => devtrackService.disconnectGitHub(),
     onSuccess: () => {
-      toast.info('GitHub disconnected', 'Your GitHub token has been removed.');
+      toast.info(
+        t('settingsPage.toastGhDisconnectedTitle'),
+        t('settingsPage.toastGhDisconnectedDesc'),
+      );
       void queryClient.invalidateQueries({ queryKey: ['github'] });
     },
   });
@@ -369,7 +418,10 @@ export default function SettingsPage() {
     onSuccess: (res) => {
       setIssuedDeviceToken(res.deviceToken);
       setCopiedToken(false);
-      toast.success('Device registered', 'Copy your one-time token into the Electron companion.');
+      toast.success(
+        t('settingsPage.toastDeviceRegisteredTitle'),
+        t('settingsPage.toastDeviceRegisteredDesc'),
+      );
       void queryClient.invalidateQueries({ queryKey: ['desktop', 'devices'] });
     },
   });
@@ -377,7 +429,10 @@ export default function SettingsPage() {
   const revokeDevice = useMutation({
     mutationFn: (id: string) => devtrackService.revokeDevice(id),
     onSuccess: () => {
-      toast.info('Device revoked', 'That desktop companion token is no longer valid.');
+      toast.info(
+        t('settingsPage.toastDeviceRevokedTitle'),
+        t('settingsPage.toastDeviceRevokedDesc'),
+      );
       void queryClient.invalidateQueries({ queryKey: ['desktop', 'devices'] });
     },
   });
@@ -387,10 +442,12 @@ export default function SettingsPage() {
       schedule?.isPaused ? devtrackService.resumeSchedule() : devtrackService.pauseSchedule(),
     onSuccess: () => {
       toast.info(
-        schedule?.isPaused ? 'Tracking resumed' : 'Tracking paused',
         schedule?.isPaused
-          ? 'Desktop monitoring will resume on schedule.'
-          : 'Desktop monitoring is paused until resumed.',
+          ? t('settingsPage.toastTrackingResumedTitle')
+          : t('settingsPage.toastTrackingPausedTitle'),
+        schedule?.isPaused
+          ? t('settingsPage.toastTrackingResumedDesc')
+          : t('settingsPage.toastTrackingPausedDesc'),
       );
       void queryClient.invalidateQueries({ queryKey: ['schedules'] });
       void queryClient.invalidateQueries({ queryKey: ['desktop', 'status'] });
@@ -408,7 +465,10 @@ export default function SettingsPage() {
     onSuccess: () => {
       setRuleIdentifier('');
       setRuleDisplayName('');
-      toast.success('Rule saved', 'Activity classification rule has been updated.');
+      toast.success(
+        t('settingsPage.toastRuleSavedTitle'),
+        t('settingsPage.toastRuleSavedDesc'),
+      );
       void queryClient.invalidateQueries({ queryKey: ['classifications'] });
     },
   });
@@ -416,7 +476,10 @@ export default function SettingsPage() {
   const deleteRule = useMutation({
     mutationFn: (id: string) => devtrackService.deleteClassification(id),
     onSuccess: () => {
-      toast.info('Rule removed', 'Classification rule deleted.');
+      toast.info(
+        t('settingsPage.toastRuleRemovedTitle'),
+        t('settingsPage.toastRuleRemovedDesc'),
+      );
       void queryClient.invalidateQueries({ queryKey: ['classifications'] });
     },
   });
@@ -430,12 +493,15 @@ export default function SettingsPage() {
     a.download = `devtrack-export-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success('Export downloaded', 'Your complete DevTrack JSON archive is ready.');
+    toast.success(
+      t('settingsPage.toastExportDownloadedTitle'),
+      t('settingsPage.toastExportDownloadedDesc'),
+    );
   };
 
   const handleThemeSelect = (next: ThemePreference) => {
     setTheme(next);
-    toast.info(`Theme set to ${next.charAt(0).toUpperCase() + next.slice(1)}`);
+    toast.info(t('theme.toastTitle', { theme: t(`theme.${next}`) }));
     void devtrackService.updateSettings({ theme: next }).catch(() => {});
   };
 
@@ -443,7 +509,10 @@ export default function SettingsPage() {
     if (!issuedDeviceToken) return;
     await navigator.clipboard.writeText(issuedDeviceToken);
     setCopiedToken(true);
-    toast.success('Copied to clipboard', 'Paste this token into your Electron companion.');
+    toast.success(
+      t('settingsPage.toastCopiedClipboardTitle'),
+      t('settingsPage.toastCopiedClipboardDesc'),
+    );
     window.setTimeout(() => setCopiedToken(false), 2500);
   };
 
@@ -480,7 +549,7 @@ export default function SettingsPage() {
 
       {/* Obsidian Ember Sliding Pill Navbar */}
       <nav
-        aria-label="Settings categories"
+        aria-label={t('settingsPage.navAriaLabel')}
         className="flex w-full items-center gap-1.5 overflow-x-auto rounded-2xl border border-border bg-card/85 p-1.5 shadow-xs"
       >
         {SETTINGS_TABS.map((tab) => {
@@ -599,7 +668,7 @@ export default function SettingsPage() {
                     {avatarUrl ? (
                       <img
                         src={avatarUrl}
-                        alt={displayName || 'Profile avatar'}
+                        alt={displayName || t('settingsPage.profileAvatarAlt')}
                         className="h-full w-full object-cover"
                       />
                     ) : (
@@ -624,8 +693,8 @@ export default function SettingsPage() {
                     <button
                       type="button"
                       onClick={handleRandomizeAvatar}
-                      aria-label="Randomize avatar"
-                      title="Randomize avatar"
+                      aria-label={t('settingsPage.randomizeAvatar')}
+                      title={t('settingsPage.randomizeAvatar')}
                       className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-border bg-elevated/60 text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary"
                     >
                       <Shuffle className="h-3.5 w-3.5" />
@@ -712,12 +781,16 @@ export default function SettingsPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <p className="text-xs font-medium text-muted-foreground">Timezone</p>
+                  <p className="text-xs font-medium text-muted-foreground">
+                    {t('settingsPage.timezoneLabel')}
+                  </p>
                   <Input value={schedule?.timezone ?? 'Asia/Manila'} disabled />
                 </div>
 
                 <div className="space-y-1.5">
-                  <p className="text-xs font-medium text-muted-foreground">Week Starts On</p>
+                  <p className="text-xs font-medium text-muted-foreground">
+                    {t('settingsPage.weekStartsOnLabel')}
+                  </p>
                   <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-border bg-elevated/40 p-1">
                     {([1, 0] as const).map((day) => (
                       <button
@@ -732,7 +805,7 @@ export default function SettingsPage() {
                             : 'text-muted-foreground hover:text-foreground',
                         )}
                       >
-                        {day === 1 ? 'Monday' : 'Sunday'}
+                        {day === 1 ? t('settingsPage.dayMonday') : t('settingsPage.daySunday')}
                       </button>
                     ))}
                   </div>
@@ -745,18 +818,20 @@ export default function SettingsPage() {
               <div className="lg:col-span-3">
                 <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
                   <CalendarClock className="h-4 w-4 text-primary" />
-                  Idle calibration
+                  {t('settingsPage.idleCalibrationTitle')}
                 </h2>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Inactivity timeout threshold
+                  {t('settingsPage.idleCalibrationSubtitle')}
                 </p>
               </div>
 
               <div className="space-y-3 lg:col-span-9">
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-muted-foreground">
-                    Idle timeout:{' '}
-                    <strong className="font-mono text-foreground">{idleMinutes} mins</strong>
+                    {t('settingsPage.idleTimeoutPrefix')}{' '}
+                    <strong className="font-mono text-foreground">
+                      {t('settingsPage.idleMinutesValue', { minutes: idleMinutes })}
+                    </strong>
                   </span>
                   <span className="rounded-full bg-primary px-2.5 py-0.5 font-mono text-[11px] font-semibold text-primary-foreground shadow-xs">
                     {idleMinutes}m
@@ -768,7 +843,7 @@ export default function SettingsPage() {
                   max={30}
                   value={idleMinutes}
                   onChange={(e) => setIdleMinutes(Number(e.target.value))}
-                  aria-label="Idle timeout in minutes"
+                  aria-label={t('settingsPage.idleTimeoutAria')}
                   className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-elevated accent-primary"
                 />
                 <div className="flex items-center justify-between gap-2 pt-1">
@@ -795,7 +870,9 @@ export default function SettingsPage() {
                     disabled={saveSchedule.isPending}
                     onClick={() => saveSchedule.mutate()}
                   >
-                    {saveSchedule.isPending ? 'Saving...' : 'Save Calibration'}
+                    {saveSchedule.isPending
+                      ? t('common.saving')
+                      : t('pages.settings.account.saveCalibration')}
                   </Button>
                 </div>
               </div>
@@ -809,22 +886,24 @@ export default function SettingsPage() {
                 <CardHeader className="pb-3">
                   <CardTitle className="flex items-center gap-2 text-base">
                     <LogoGithub className="h-4 w-4 text-primary" />
-                    GitHub Integration
+                    {t('settingsPage.githubTitle')}
                   </CardTitle>
-                  <CardDescription className="text-xs">24/7 personal &amp; collaborator repo sync</CardDescription>
+                  <CardDescription className="text-xs">
+                    {t('settingsPage.githubSubtitle')}
+                  </CardDescription>
                 </CardHeader>
         <CardContent className="space-y-4">
           {ghProfile?.connected ? (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-elevated/50 p-4">
               <div>
                 <p className="text-sm font-medium text-foreground">
-                  Connected as @{ghProfile.username}
+                  {t('settingsPage.githubConnectedAs', { username: ghProfile.username ?? '' })}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Last synced:{' '}
+                  {t('settingsPage.lastSyncedPrefix')}{' '}
                   {ghProfile.lastSyncedAt
                     ? new Date(ghProfile.lastSyncedAt).toLocaleString()
-                    : 'Never'}
+                    : t('settingsPage.neverSynced')}
                 </p>
               </div>
               <div className="flex gap-2">
@@ -833,13 +912,13 @@ export default function SettingsPage() {
                   size="sm"
                   onClick={requestSync}
                   aria-disabled={isSyncing}
-                  title={isSyncing ? 'Syncing in progress' : 'Sync Now'}
+                  title={isSyncing ? t('settingsPage.syncInProgressTitle') : t('common.syncNow')}
                   className={isSyncing ? 'cursor-not-allowed opacity-60' : undefined}
                 >
                   <ArrowsRotateRight
                     className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin' : ''}`}
                   />
-                  {isSyncing ? 'Syncing...' : 'Sync Now'}
+                  {isSyncing ? t('common.syncing') : t('common.syncNow')}
                 </Button>
                 <Button
                   type="button"
@@ -847,7 +926,7 @@ export default function SettingsPage() {
                   variant="outline"
                   onClick={() => disconnectGh.mutate()}
                 >
-                  Disconnect
+                  {t('settingsPage.disconnect')}
                 </Button>
               </div>
             </div>
@@ -856,10 +935,10 @@ export default function SettingsPage() {
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/[0.06] p-3.5 text-xs">
                 <div>
                   <p className="font-semibold text-foreground">
-                    Recommended: Connect via GitHub OAuth
+                    {t('settingsPage.githubOAuthRecommendedTitle')}
                   </p>
                   <p className="text-[11px] text-muted-foreground">
-                    Uses minimal scopes (`read:user`, `user:email`, `repo`) and stores an AES-256-GCM encrypted token automatically.
+                    {t('settingsPage.githubOAuthRecommendedDesc')}
                   </p>
                 </div>
                 <Button
@@ -872,21 +951,21 @@ export default function SettingsPage() {
                   }}
                 >
                   <LogoGithub className="h-3.5 w-3.5" />
-                  Connect with GitHub OAuth
+                  {t('settingsPage.connectGithubOAuth')}
                 </Button>
               </div>
 
               <div className="space-y-2 rounded-xl border border-[color:var(--warning)]/35 bg-[color:var(--warning)]/[0.06] p-3.5 text-xs">
                 <p className="font-medium text-[color:var(--warning)]">
-                  Manual PAT Fallback — Required scopes: <code>read:user</code>, <code>repo</code>
+                  {t('settingsPage.manualPatPrefix')} <code>read:user</code>, <code>repo</code>
                 </p>
                 <p className="text-[11px] text-muted-foreground">
-                  Prefer GitHub OAuth above. If you use a Personal Access Token, grant only minimal read/repo scopes and disconnect/revoke it anytime.
+                  {t('settingsPage.manualPatDesc')}
                 </p>
                 <div className="flex flex-col gap-2.5 pt-1 sm:flex-row sm:items-center">
                   <Input
                     type="password"
-                    placeholder="ghp_... (GitHub Personal Access Token)"
+                    placeholder={t('settingsPage.ghTokenPlaceholder')}
                     value={ghToken}
                     onChange={(e) => setGhToken(e.target.value)}
                     className="w-full sm:max-w-md sm:flex-1"
@@ -898,7 +977,7 @@ export default function SettingsPage() {
                     onClick={() => connectGh.mutate()}
                     className="w-full sm:w-auto"
                   >
-                    Connect PAT
+                    {t('settingsPage.connectPat')}
                   </Button>
                 </div>
               </div>
@@ -911,7 +990,7 @@ export default function SettingsPage() {
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-base">
             <Display className="h-4 w-4 text-[color:var(--success)]" />
-            Desktop &amp; Extension Devices
+            {t('settingsPage.devicesTitle')}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -919,7 +998,7 @@ export default function SettingsPage() {
             <Input
               value={deviceName}
               onChange={(e) => setDeviceName(e.target.value)}
-              placeholder="Device name"
+              placeholder={t('settingsPage.deviceNamePlaceholder')}
               className="w-full sm:max-w-xs"
             />
             <Button
@@ -928,7 +1007,7 @@ export default function SettingsPage() {
               disabled={!deviceName.trim() || registerDevice.isPending}
               className="w-full sm:w-auto"
             >
-              <Plus className="h-4 w-4" /> Register Device
+              <Plus className="h-4 w-4" /> {t('settingsPage.registerDevice')}
             </Button>
           </div>
 
@@ -936,7 +1015,7 @@ export default function SettingsPage() {
             <div className="rounded-xl border border-[color:var(--warning)]/40 bg-[color:var(--warning)]/12 p-3.5 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-medium text-[color:var(--warning)]">
-                  Copy this device token now (shown once) and paste it into the Electron Companion:
+                  {t('settingsPage.deviceTokenWarning')}
                 </p>
                 <Button
                   type="button"
@@ -948,12 +1027,12 @@ export default function SettingsPage() {
                   {copiedToken ? (
                     <>
                       <Check className="h-3.5 w-3.5 text-[color:var(--success)]" />
-                      Copied
+                      {t('common.copied')}
                     </>
                   ) : (
                     <>
                       <Copy className="h-3.5 w-3.5" />
-                      Copy Token
+                      {t('settingsPage.copyToken')}
                     </>
                   )}
                 </Button>
@@ -966,9 +1045,7 @@ export default function SettingsPage() {
 
           <div className="divide-y divide-border text-xs">
             {(devices ?? []).length === 0 ? (
-              <p className="py-3 text-muted-foreground">
-                No desktop companion devices registered yet.
-              </p>
+              <p className="py-3 text-muted-foreground">{t('settingsPage.noDevices')}</p>
             ) : (
               (devices ?? []).map((d) => (
                 <div
@@ -987,7 +1064,7 @@ export default function SettingsPage() {
                     className="text-[color:var(--danger)] hover:bg-[color:var(--danger)]/10 hover:text-[color:var(--danger)]"
                     onClick={() => revokeDevice.mutate(d.id)}
                   >
-                    Revoke
+                    {t('settingsPage.security.revoke')}
                   </Button>
                 </div>
               ))
@@ -997,7 +1074,7 @@ export default function SettingsPage() {
           <div className="space-y-2.5 rounded-xl border border-border bg-elevated/40 p-3.5 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="font-semibold text-foreground">
-                Local Bridge Pairing (127.0.0.1:47891)
+                {t('settingsPage.bridgeTitle')}
               </p>
               <Badge
                 variant={
@@ -1009,12 +1086,12 @@ export default function SettingsPage() {
                 }
               >
                 {bridgeStatus === 'paired'
-                  ? 'Bridge Paired'
+                  ? t('settingsPage.bridgePaired')
                   : bridgeStatus === 'invalid_secret'
-                    ? 'Invalid Secret'
+                    ? t('settingsPage.bridgeInvalidSecret')
                     : bridgeStatus === 'blocked_or_offline'
-                      ? 'Offline / Blocked'
-                      : 'Unpaired'}
+                      ? t('settingsPage.bridgeOffline')
+                      : t('settingsPage.bridgeUnpaired')}
               </Badge>
             </div>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -1022,7 +1099,7 @@ export default function SettingsPage() {
                 type="password"
                 value={bridgeSecretInput}
                 onChange={(e) => setBridgeSecretInput(e.target.value)}
-                placeholder="dt_br_... (from Electron Companion → Local Bridge Pairing)"
+                placeholder={t('settingsPage.bridgePlaceholder')}
                 className="w-full font-mono text-xs sm:max-w-md sm:flex-1"
               />
               <Button
@@ -1033,7 +1110,9 @@ export default function SettingsPage() {
                 onClick={() => void handleVerifyBridge()}
                 className="w-full sm:w-auto"
               >
-                {verifyingBridge ? 'Verifying...' : 'Save & Verify Pairing'}
+                {verifyingBridge
+                  ? t('settingsPage.verifyingBridge')
+                  : t('settingsPage.saveVerifyBridge')}
               </Button>
             </div>
           </div>
@@ -1056,26 +1135,31 @@ export default function SettingsPage() {
           <div className="flex flex-wrap items-center gap-2">
             <CardTitle className="flex items-center gap-2 text-base">
               <CalendarClock className="h-4 w-4 text-primary" />
-              Working Schedule ({schedule?.timezone ?? 'Asia/Manila'})
+              {t('settingsPage.workingScheduleTitle', {
+                timezone: schedule?.timezone ?? 'Asia/Manila',
+              })}
             </CardTitle>
             <Badge variant="outline" className="font-mono text-[11px]">
-              {scheduleSummary.activeDays}d · {scheduleSummary.totalHours}h / wk
+              {t('settingsPage.scheduleSummaryBadge', {
+                days: scheduleSummary.activeDays,
+                hours: scheduleSummary.totalHours,
+              })}
             </Badge>
             {schedule?.isPaused ? (
-              <Badge variant="idle">Paused</Badge>
+              <Badge variant="idle">{t('settingsPage.badgePaused')}</Badge>
             ) : (
-              <Badge variant="productive">Active</Badge>
+              <Badge variant="productive">{t('common.active')}</Badge>
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button type="button" size="sm" variant="outline" onClick={() => togglePause.mutate()}>
               {schedule?.isPaused ? (
                 <>
-                  <Play className="h-3.5 w-3.5" /> Resume Tracking
+                  <Play className="h-3.5 w-3.5" /> {t('settingsPage.resumeTracking')}
                 </>
               ) : (
                 <>
-                  <Pause className="h-3.5 w-3.5" /> Pause Tracking
+                  <Pause className="h-3.5 w-3.5" /> {t('settingsPage.pauseTracking')}
                 </>
               )}
             </Button>
@@ -1085,7 +1169,7 @@ export default function SettingsPage() {
               onClick={() => saveSchedule.mutate()}
               disabled={saveSchedule.isPending || editableWindows.length === 0}
             >
-              {saveSchedule.isPending ? 'Saving...' : 'Save Schedule'}
+              {saveSchedule.isPending ? t('common.saving') : t('settingsPage.saveSchedule')}
             </Button>
           </div>
         </CardHeader>
@@ -1095,10 +1179,10 @@ export default function SettingsPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="font-semibold text-foreground">
-                  Idle Detection Threshold
+                  {t('settingsPage.idleThresholdTitle')}
                 </span>
                 <Badge variant="default" className="font-mono">
-                  {idleMinutes} min
+                  {t('settingsPage.idleMinBadge', { minutes: idleMinutes })}
                 </Badge>
               </div>
               <div className="flex items-center gap-1.5">
@@ -1127,7 +1211,7 @@ export default function SettingsPage() {
                 max={60}
                 value={idleMinutes}
                 onChange={(e) => setIdleMinutes(Number(e.target.value))}
-                aria-label="Idle threshold slider"
+                aria-label={t('settingsPage.idleSliderAria')}
                 className="h-1.5 flex-1 cursor-pointer accent-[#FF7133]"
               />
               <Input
@@ -1143,7 +1227,7 @@ export default function SettingsPage() {
             </div>
 
             <p className="text-[11px] text-muted-foreground">
-              When no keyboard or mouse activity is detected for {idleMinutes} minutes, tracking pauses automatically. Idle time is never counted as productive or distracting.
+              {t('settingsPage.idleThresholdDesc', { minutes: idleMinutes })}
             </p>
           </div>
 
@@ -1157,6 +1241,7 @@ export default function SettingsPage() {
                 Math.min(100 - leftPct, ((endMin - startMin) / 1440) * 100),
               );
               const durationHours = getWindowDurationHours(w);
+              const dayLabel = t(`settingsPage.weekday_${w.day.toLowerCase()}`);
 
               return (
                 <div
@@ -1172,7 +1257,7 @@ export default function SettingsPage() {
                     <div className="flex items-center gap-3">
                       <EmberSwitch
                         checked={w.enabled}
-                        label={`Toggle ${w.day} tracking`}
+                        label={t('settingsPage.toggleDayAria', { day: dayLabel })}
                         onChange={(checked) => {
                           const next = [...editableWindows];
                           next[idx] = {
@@ -1185,7 +1270,7 @@ export default function SettingsPage() {
                         }}
                       />
                       <span className="w-24 font-semibold capitalize text-foreground">
-                        {w.day}
+                        {dayLabel}
                       </span>
                     </div>
                     {w.enabled ? (
@@ -1213,7 +1298,7 @@ export default function SettingsPage() {
                     <div className="flex w-full items-center gap-2 sm:w-auto">
                       <TimePicker
                         value={w.startTime ?? '09:00'}
-                        ariaLabel={`${w.day} start time`}
+                        ariaLabel={t('settingsPage.startTimeAria', { day: dayLabel })}
                         onChange={(val) => {
                           const next = [...editableWindows];
                           next[idx] = { ...w, startTime: val };
@@ -1221,10 +1306,12 @@ export default function SettingsPage() {
                         }}
                         className="flex-1 sm:w-28 sm:flex-none"
                       />
-                      <span className="shrink-0 text-muted-foreground">to</span>
+                      <span className="shrink-0 text-muted-foreground">
+                        {t('settingsPage.timeTo')}
+                      </span>
                       <TimePicker
                         value={w.endTime ?? '18:00'}
-                        ariaLabel={`${w.day} end time`}
+                        ariaLabel={t('settingsPage.endTimeAria', { day: dayLabel })}
                         onChange={(val) => {
                           const next = [...editableWindows];
                           next[idx] = { ...w, endTime: val };
@@ -1235,7 +1322,7 @@ export default function SettingsPage() {
                     </div>
                   ) : (
                     <Badge variant="neutral" className="w-fit">
-                      Disabled
+                      {t('common.disabled')}
                     </Badge>
                   )}
                 </div>
@@ -1250,52 +1337,63 @@ export default function SettingsPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle className="flex items-center gap-2 text-base">
               <SlidersHorizontal className="h-4 w-4 text-primary" />
-              App &amp; Domain Classifications
+              {t('settingsPage.classificationsTitle')}
             </CardTitle>
             <Badge variant="outline" className="font-mono text-[11px]">
-              {(rules ?? []).length} rules
+              {t('settingsPage.rulesCountBadge', { count: (rules ?? []).length })}
             </Badge>
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-elevated/25 p-3">
             <div className="text-xs text-muted-foreground">
-              <span className="font-semibold text-foreground">Starter Rule Packs:</span> Apply curated app &amp; domain presets in one click.
+              <span className="font-semibold text-foreground">
+                {t('settingsPage.starterRulePacksTitle')}
+              </span>{' '}
+              {t('settingsPage.starterRulePacksDesc')}
             </div>
             <div className="flex flex-wrap gap-1.5">
               {(
                 [
-                  { id: 'fullstack', label: 'Fullstack' },
-                  { id: 'frontend-design', label: 'Frontend & Design' },
-                  { id: 'data-ml', label: 'Data / ML' },
-                  { id: 'deep-focus-strict', label: 'Deep Focus Strict' },
+                  { id: 'fullstack', labelKey: 'settingsPage.packFullstack' },
+                  { id: 'frontend-design', labelKey: 'settingsPage.packFrontend' },
+                  { id: 'data-ml', labelKey: 'settingsPage.packDataMl' },
+                  { id: 'deep-focus-strict', labelKey: 'settingsPage.packDeepFocus' },
                 ] as const
-              ).map((pack) => (
-                <Button
-                  key={pack.id}
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="h-7 text-xs"
-                  onClick={async () => {
-                    try {
-                      const res = await devtrackService.applyRulePack(pack.id);
-                      await queryClient.invalidateQueries({ queryKey: ['classifications'] });
-                      toast.success(
-                        'Rule pack applied',
-                        `Applied "${pack.label}" pack (${res.appliedCount} rules).`,
-                      );
-                    } catch (err) {
-                      toast.error(
-                        'Rule pack failed',
-                        err instanceof Error ? err.message : 'Failed to apply rule pack',
-                      );
-                    }
-                  }}
-                >
-                  + {pack.label}
-                </Button>
-              ))}
+              ).map((pack) => {
+                const packLabel = t(pack.labelKey);
+                return (
+                  <Button
+                    key={pack.id}
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-7 text-xs"
+                    onClick={async () => {
+                      try {
+                        const res = await devtrackService.applyRulePack(pack.id);
+                        await queryClient.invalidateQueries({ queryKey: ['classifications'] });
+                        toast.success(
+                          t('settingsPage.toastPackAppliedTitle'),
+                          t('settingsPage.toastPackAppliedDesc', {
+                            label: packLabel,
+                            count: res.appliedCount,
+                          }),
+                        );
+                      } catch (err) {
+                        toast.error(
+                          t('settingsPage.toastPackFailedTitle'),
+                          err instanceof Error
+                            ? err.message
+                            : t('settingsPage.toastPackFailedDesc'),
+                        );
+                      }
+                    }}
+                  >
+                    + {packLabel}
+                  </Button>
+                );
+              })}
             </div>
           </div>
 
@@ -1304,11 +1402,11 @@ export default function SettingsPage() {
               value={ruleKind}
               onChange={(val) => setRuleKind(val as 'app' | 'domain')}
               options={[
-                { value: 'app', label: 'Desktop App (.exe)' },
-                { value: 'domain', label: 'Website Domain' },
+                { value: 'app', label: t('settingsPage.kindApp') },
+                { value: 'domain', label: t('settingsPage.kindDomain') },
               ]}
               className="w-full"
-              ariaLabel="Rule kind"
+              ariaLabel={t('settingsPage.ruleKindAria')}
             />
             <Input
               placeholder={ruleKind === 'app' ? 'discord.exe' : 'facebook.com'}
@@ -1317,7 +1415,7 @@ export default function SettingsPage() {
               className="w-full"
             />
             <Input
-              placeholder="Display name"
+              placeholder={t('settingsPage.ruleDisplayNamePlaceholder')}
               value={ruleDisplayName}
               onChange={(e) => setRuleDisplayName(e.target.value)}
               className="w-full"
@@ -1326,12 +1424,12 @@ export default function SettingsPage() {
               value={ruleClass}
               onChange={(val) => setRuleClass(val as ActivityClassification)}
               options={[
-                { value: 'productive', label: 'Productive' },
-                { value: 'neutral', label: 'Neutral' },
-                { value: 'distracting', label: 'Distracting' },
+                { value: 'productive', label: t('settingsPage.classProductive') },
+                { value: 'neutral', label: t('settingsPage.classNeutral') },
+                { value: 'distracting', label: t('settingsPage.classDistracting') },
               ]}
               className="w-full"
-              ariaLabel="Classification"
+              ariaLabel={t('settingsPage.classificationAria')}
             />
             <Button
               type="button"
@@ -1340,7 +1438,7 @@ export default function SettingsPage() {
               className="w-full sm:col-span-2 lg:col-span-1"
             >
               <Plus className="h-4 w-4" />
-              Save Rule
+              {t('settingsPage.saveRule')}
             </Button>
           </div>
 
@@ -1350,7 +1448,7 @@ export default function SettingsPage() {
               <Input
                 value={ruleSearch}
                 onChange={(e) => setRuleSearch(e.target.value)}
-                placeholder="Filter rules by name or domain..."
+                placeholder={t('settingsPage.filterRulesPlaceholder')}
                 className="h-9 pl-9 text-xs"
               />
             </div>
@@ -1367,7 +1465,11 @@ export default function SettingsPage() {
                       : 'border-border bg-card text-muted-foreground hover:text-foreground',
                   )}
                 >
-                  {kind === 'all' ? 'All' : kind === 'app' ? 'Apps' : 'Domains'}
+                  {kind === 'all'
+                    ? t('settingsPage.filterAll')
+                    : kind === 'app'
+                      ? t('settingsPage.filterApps')
+                      : t('settingsPage.filterDomains')}
                 </button>
               ))}
             </div>
@@ -1376,7 +1478,7 @@ export default function SettingsPage() {
           <div className="divide-y divide-border text-xs">
             {filteredRules.length === 0 ? (
               <p className="py-6 text-center text-muted-foreground">
-                No matching classification rules.
+                {t('settingsPage.noMatchingRules')}
               </p>
             ) : (
               filteredRules.map((r) => (
@@ -1411,7 +1513,7 @@ export default function SettingsPage() {
                       type="button"
                       size="icon"
                       variant="ghost"
-                      aria-label={`Delete ${r.displayName} rule`}
+                      aria-label={t('settingsPage.deleteRuleAria', { name: r.displayName })}
                       onClick={() => deleteRule.mutate(r._id)}
                     >
                       <TrashBin className="h-3.5 w-3.5 text-[color:var(--danger)]" />
@@ -1432,15 +1534,17 @@ export default function SettingsPage() {
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-base">
             <ShieldCheck className="h-4 w-4 text-primary" />
-            Data Lifecycle &amp; Exports
+            {t('settingsPage.dataLifecycleTitle')}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-3 rounded-xl border border-border bg-elevated/40 p-3.5 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <p className="text-xs font-semibold text-foreground">Calendar Week Start</p>
+              <p className="text-xs font-semibold text-foreground">
+                {t('settingsPage.calendarWeekStartTitle')}
+              </p>
               <p className="text-[11px] text-muted-foreground">
-                Controls weekly productivity &amp; analytics bucket boundaries in your timezone.
+                {t('settingsPage.calendarWeekStartDesc')}
               </p>
               <div className="flex gap-1.5 pt-1">
                 {([1, 0] as const).map((day) => (
@@ -1452,16 +1556,18 @@ export default function SettingsPage() {
                     disabled={updateLifecyclePref.isPending}
                     onClick={() => updateLifecyclePref.mutate({ weekStartsOn: day })}
                   >
-                    {day === 1 ? 'Monday' : 'Sunday'}
+                    {day === 1 ? t('settingsPage.dayMonday') : t('settingsPage.daySunday')}
                   </Button>
                 ))}
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <p className="text-xs font-semibold text-foreground">Raw Activity Retention</p>
+              <p className="text-xs font-semibold text-foreground">
+                {t('settingsPage.rawRetentionTitle')}
+              </p>
               <p className="text-[11px] text-muted-foreground">
-                Older segments are aggregated into permanent daily rollups before raw rows are pruned.
+                {t('settingsPage.rawRetentionDesc')}
               </p>
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {([90, 180, 365, 0] as const).map((days) => (
@@ -1473,7 +1579,7 @@ export default function SettingsPage() {
                     disabled={updateLifecyclePref.isPending}
                     onClick={() => updateLifecyclePref.mutate({ rawSegmentRetentionDays: days })}
                   >
-                    {days === 0 ? 'Forever' : `${days}d`}
+                    {days === 0 ? t('settingsPage.forever') : `${days}d`}
                   </Button>
                 ))}
                 <Button
@@ -1483,7 +1589,7 @@ export default function SettingsPage() {
                   disabled={compacting || rawRetentionDays === 0}
                   onClick={() => void handleCompactNow()}
                 >
-                  {compacting ? 'Compacting…' : 'Compact Now'}
+                  {compacting ? t('settingsPage.compacting') : t('settingsPage.compactNow')}
                 </Button>
               </div>
             </div>
@@ -1494,7 +1600,7 @@ export default function SettingsPage() {
               href="/privacy"
               className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-primary/40 bg-primary/10 px-4 text-xs font-semibold text-primary transition-colors hover:bg-primary/15 sm:w-auto"
             >
-              <ShieldCheck className="h-4 w-4" /> Open Privacy Center
+              <ShieldCheck className="h-4 w-4" /> {t('settingsPage.openPrivacyCenter')}
             </Link>
             <Button
               type="button"
@@ -1502,7 +1608,7 @@ export default function SettingsPage() {
               onClick={() => void handleExport()}
               className="w-full sm:w-auto"
             >
-              <ArrowDownToLine className="h-4 w-4" /> Export All Data (JSON)
+              <ArrowDownToLine className="h-4 w-4" /> {t('settingsPage.exportAllJson')}
             </Button>
             {(['segments', 'commits', 'journal', 'projects'] as const).map((dataset) => (
               <a
@@ -1512,7 +1618,7 @@ export default function SettingsPage() {
                 className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-xs font-medium text-foreground transition-colors hover:bg-elevated sm:w-auto"
               >
                 <ArrowDownToLine className="h-3.5 w-3.5 text-muted-foreground" />
-                CSV ({dataset})
+                {t('settingsPage.csvLink', { dataset })}
               </a>
             ))}
             <Button
@@ -1521,11 +1627,14 @@ export default function SettingsPage() {
               className="w-full sm:w-auto"
               onClick={() => {
                 void devtrackService.clearDesktopHistory().then(() => {
-                  toast.info('History cleared', 'Desktop & browser activity history has been removed.');
+                  toast.info(
+                    t('settingsPage.toastHistoryClearedTitle'),
+                    t('settingsPage.toastHistoryClearedDesc'),
+                  );
                 });
               }}
             >
-              Clear Desktop Activity History
+              {t('settingsPage.clearDesktopHistory')}
             </Button>
           </div>
         </CardContent>
@@ -1537,12 +1646,16 @@ export default function SettingsPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle className="flex items-center gap-2 text-base">
               <ShieldCheck className="h-4 w-4 text-primary" />
-              Legal &amp; Agreements
+              {t('settingsPage.legalTitle')}
             </CardTitle>
             {settingsData?.preferences?.trackingConsentAcceptedAt ? (
               <Badge variant="productive" className="font-mono text-[11px]">
-                Agreed v{settingsData.preferences.trackingConsentVersion ?? '1.0'} ·{' '}
-                {new Date(settingsData.preferences.trackingConsentAcceptedAt).toLocaleDateString()}
+                {t('settingsPage.agreedBadge', {
+                  version: settingsData.preferences.trackingConsentVersion ?? '1.0',
+                  date: new Date(
+                    settingsData.preferences.trackingConsentAcceptedAt,
+                  ).toLocaleDateString(),
+                })}
               </Badge>
             ) : (
               <Button
@@ -1556,7 +1669,7 @@ export default function SettingsPage() {
                   })
                 }
               >
-                Confirm Agreement (v1.0)
+                {t('settingsPage.confirmAgreementBtn')}
               </Button>
             )}
           </div>
@@ -1566,27 +1679,25 @@ export default function SettingsPage() {
             href="/privacy-policy"
             className="flex flex-col justify-between gap-1 rounded-xl border border-border bg-elevated/35 p-3.5 text-xs transition-colors hover:border-primary/50 hover:bg-elevated/60"
           >
-            <span className="font-semibold text-foreground">Privacy Policy</span>
+            <span className="font-semibold text-foreground">{t('auth.privacyPolicy')}</span>
             <span className="text-muted-foreground">
-              Data collected, redaction, retention &amp; deletion rules.
+              {t('settingsPage.legalPrivacyPolicyDesc')}
             </span>
           </Link>
           <Link
             href="/terms"
             className="flex flex-col justify-between gap-1 rounded-xl border border-border bg-elevated/35 p-3.5 text-xs transition-colors hover:border-primary/50 hover:bg-elevated/60"
           >
-            <span className="font-semibold text-foreground">Terms of Service</span>
-            <span className="text-muted-foreground">
-              Personal analytics usage, credentials &amp; share links.
-            </span>
+            <span className="font-semibold text-foreground">{t('auth.termsOfService')}</span>
+            <span className="text-muted-foreground">{t('settingsPage.legalTermsDesc')}</span>
           </Link>
           <Link
             href="/privacy"
             className="flex flex-col justify-between gap-1 rounded-xl border border-border bg-elevated/35 p-3.5 text-xs transition-colors hover:border-primary/50 hover:bg-elevated/60"
           >
-            <span className="font-semibold text-foreground">Privacy Center</span>
+            <span className="font-semibold text-foreground">{t('pages.privacy.title')}</span>
             <span className="text-muted-foreground">
-              Opt-ins, compaction &amp; account deletion.
+              {t('settingsPage.legalPrivacyCenterDesc')}
             </span>
           </Link>
         </CardContent>

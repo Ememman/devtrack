@@ -110,7 +110,7 @@ export default function AiSummariesPage() {
       await navigator.clipboard.writeText(markdown);
       toast({ title: t('pages.aiSummaries.copiedToast'), variant: 'success' });
     } catch {
-      toast({ title: 'Copy failed', variant: 'error' });
+      toast({ title: t('recapsPages.aiSummaries.copyFailed'), variant: 'error' });
     }
   };
 

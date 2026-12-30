@@ -60,25 +60,25 @@ const DashboardDonutChart = dynamic(
 
 const TIMELINE_HOURS = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
 
-function getGreeting(): string {
+function getGreetingKey(): 'dashboardPage.greeting.morning' | 'dashboardPage.greeting.afternoon' | 'dashboardPage.greeting.evening' {
   const h = new Date().getHours();
-  if (h < 12) return 'Good morning';
-  if (h < 18) return 'Good afternoon';
-  return 'Good evening';
-}
-
-function formatHourLabel(hour: number): string {
-  if (hour === 12) return '12 pm';
-  if (hour > 12) return `${hour - 12} pm`;
-  return `${hour} am`;
+  if (h < 12) return 'dashboardPage.greeting.morning';
+  if (h < 18) return 'dashboardPage.greeting.afternoon';
+  return 'dashboardPage.greeting.evening';
 }
 
 export function FoundationOverview({ demoMode = false }: { demoMode?: boolean }) {
   const { user } = useAuth();
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const { isSyncing, requestSync } = useGitHubSync();
   const [period, setPeriod] = useState<'daily' | 'weekly' | 'monthly'>('daily');
   const [showScoreExplainer, setShowScoreExplainer] = useState(false);
+
+  const formatHourLabel = (hour: number): string => {
+    if (hour === 12) return t('dashboardPage.hourPm', { hour: 12 });
+    if (hour > 12) return t('dashboardPage.hourPm', { hour: hour - 12 });
+    return t('dashboardPage.hourAm', { hour });
+  };
 
   const currentHour = new Date().getHours();
 
@@ -163,35 +163,35 @@ export function FoundationOverview({ demoMode = false }: { demoMode?: boolean })
       const b = map.get(hour)!;
       const total = b.productive + b.distracting + b.neutral + b.idle;
       let color = 'var(--elevated-surface)';
-      let label = 'No activity';
+      let label = t('dashboardPage.timeline.noActivity');
       if (total > 0) {
         if (b.productive >= b.distracting && b.productive >= b.neutral && b.productive >= b.idle) {
           color = 'var(--activity-productive)';
-          label = `Productive (${b.count} events)`;
+          label = t('dashboardPage.timeline.productiveEvents', { count: b.count });
         } else if (b.distracting >= b.neutral && b.distracting >= b.idle) {
           color = 'var(--activity-distracting)';
-          label = `Distracting (${b.count} events)`;
+          label = t('dashboardPage.timeline.distractingEvents', { count: b.count });
         } else if (b.idle >= b.neutral) {
           color = 'var(--activity-idle)';
-          label = `Idle (${b.count} events)`;
+          label = t('dashboardPage.timeline.idleEvents', { count: b.count });
         } else {
           color = 'var(--activity-neutral)';
-          label = `Neutral (${b.count} events)`;
+          label = t('dashboardPage.timeline.neutralEvents', { count: b.count });
         }
       }
       return { hour, color, label, active: total > 0 };
     });
-  }, [todayTimeline]);
+  }, [todayTimeline, t]);
 
   const donutData = useMemo(() => {
     if (!prodSummary) return [];
     return [
-      { name: 'Productive', value: Math.round(prodSummary.productiveSeconds / 60), color: '#35C98A' },
-      { name: 'Neutral', value: Math.round(prodSummary.neutralSeconds / 60), color: '#60A5FA' },
-      { name: 'Distracting', value: Math.round(prodSummary.distractingSeconds / 60), color: '#F06464' },
-      { name: 'Idle', value: Math.round(prodSummary.idleSeconds / 60), color: '#F5B942' },
+      { name: t('dashboardPage.categories.productive'), value: Math.round(prodSummary.productiveSeconds / 60), color: '#35C98A' },
+      { name: t('dashboardPage.categories.neutral'), value: Math.round(prodSummary.neutralSeconds / 60), color: '#60A5FA' },
+      { name: t('dashboardPage.categories.distracting'), value: Math.round(prodSummary.distractingSeconds / 60), color: '#F06464' },
+      { name: t('dashboardPage.categories.idle'), value: Math.round(prodSummary.idleSeconds / 60), color: '#F5B942' },
     ].filter((d) => d.value > 0);
-  }, [prodSummary]);
+  }, [prodSummary, t]);
 
   const totalAppSeconds = useMemo(
     () => (apps ?? []).reduce((sum, a) => sum + a.totalSeconds, 0),
@@ -205,12 +205,12 @@ export function FoundationOverview({ demoMode = false }: { demoMode?: boolean })
     const idle = prodSummary?.idleSeconds ?? 0;
     const sum = Math.max(1, prod + neut + dist + idle);
     return [
-      { label: 'Productive', seconds: prod, pct: Math.round((prod / sum) * 100), color: '#35C98A' },
-      { label: 'Neutral', seconds: neut, pct: Math.round((neut / sum) * 100), color: '#60A5FA' },
-      { label: 'Distracting', seconds: dist, pct: Math.round((dist / sum) * 100), color: '#F06464' },
-      { label: 'Idle', seconds: idle, pct: Math.round((idle / sum) * 100), color: '#F5B942' },
+      { key: 'productive', label: t('dashboardPage.categories.productive'), seconds: prod, pct: Math.round((prod / sum) * 100), color: '#35C98A' },
+      { key: 'neutral', label: t('dashboardPage.categories.neutral'), seconds: neut, pct: Math.round((neut / sum) * 100), color: '#60A5FA' },
+      { key: 'distracting', label: t('dashboardPage.categories.distracting'), seconds: dist, pct: Math.round((dist / sum) * 100), color: '#F06464' },
+      { key: 'idle', label: t('dashboardPage.categories.idle'), seconds: idle, pct: Math.round((idle / sum) * 100), color: '#F5B942' },
     ];
-  }, [prodSummary]);
+  }, [prodSummary, t]);
 
   if (!demoMode && (ghLoading || prodLoading)) {
     return (
@@ -262,7 +262,7 @@ export function FoundationOverview({ demoMode = false }: { demoMode?: boolean })
         <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <TextReveal className="space-y-1.5">
             <p className="font-mono text-xs font-medium text-primary">
-              {getGreeting()}, {user?.name ?? 'Developer'}
+              {t(getGreetingKey())}, {user?.name ?? t('dashboardPage.defaultUser')}
             </p>
             <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
               {todayDisplay}
@@ -275,7 +275,9 @@ export function FoundationOverview({ demoMode = false }: { demoMode?: boolean })
                     demoMode ? 'bg-warning' : githubConnected ? 'bg-success' : 'bg-warning',
                   )}
                 />
-                {demoMode ? 'Sample Data · Demo Mode' : `GitHub: ${lastSyncLabel}`}
+                {demoMode
+                  ? t('dashboardPage.status.sampleData')
+                  : t('dashboardPage.status.githubSync', { status: lastSyncLabel })}
               </span>
               <Link
                 href="/settings"
@@ -287,7 +289,11 @@ export function FoundationOverview({ demoMode = false }: { demoMode?: boolean })
                     desktopCovered ? 'bg-success' : 'bg-muted-foreground/50',
                   )}
                 />
-                Coverage: {desktopCovered ? 'GitHub + Time' : githubConnected ? 'GitHub only' : 'Setup pending'}
+                {desktopCovered
+                  ? t('dashboardPage.status.coverageGithubTime')
+                  : githubConnected
+                    ? t('dashboardPage.status.coverageGithubOnly')
+                    : t('dashboardPage.status.coveragePending')}
               </Link>
             </div>
           </TextReveal>
@@ -317,7 +323,11 @@ export function FoundationOverview({ demoMode = false }: { demoMode?: boolean })
                       />
                     ) : null}
                     <span className="relative z-10">
-                      {p === 'daily' ? 'Day' : p === 'weekly' ? 'Week' : 'Month'}
+                      {p === 'daily'
+                        ? t('dashboardPage.period.day')
+                        : p === 'weekly'
+                          ? t('dashboardPage.period.week')
+                          : t('dashboardPage.period.month')}
                     </span>
                   </button>
                 );
@@ -327,7 +337,7 @@ export function FoundationOverview({ demoMode = false }: { demoMode?: boolean })
             <Button asChild size="sm" className="rounded-xl shadow-sm shadow-primary/25">
               <Link href="/focus-sessions">
                 <Timer className="h-3.5 w-3.5" />
-                Focus
+                {t('nav.sidebar.focus')}
               </Link>
             </Button>
 
@@ -337,7 +347,7 @@ export function FoundationOverview({ demoMode = false }: { demoMode?: boolean })
               variant="outline"
               onClick={requestSync}
               aria-disabled={isSyncing}
-              title={isSyncing ? 'Syncing in progress' : 'Sync GitHub'}
+              title={isSyncing ? t('dashboardPage.syncInProgress') : t('dashboardPage.syncGithub')}
               className={cn(
                 'rounded-xl bg-background/70',
                 isSyncing && 'cursor-not-allowed opacity-60',
@@ -349,7 +359,7 @@ export function FoundationOverview({ demoMode = false }: { demoMode?: boolean })
                 />
               </IconSwap>
               <TextStateSwap stateKey={isSyncing ? 'syncing' : 'idle'}>
-                {isSyncing ? 'Syncing...' : 'Sync GitHub'}
+                {isSyncing ? t('common.syncing') : t('dashboardPage.syncGithub')}
               </TextStateSwap>
             </Button>
           </div>
@@ -365,7 +375,7 @@ export function FoundationOverview({ demoMode = false }: { demoMode?: boolean })
               <Card className="group relative flex h-full flex-col justify-between overflow-hidden p-5 hover:border-primary/45">
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Active Tracked
+                    {t('dashboardPage.kpi.activeTracked')}
                   </span>
                   <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-border bg-elevated/80 text-primary">
                     <Stopwatch className="h-4 w-4" />
@@ -379,7 +389,7 @@ export function FoundationOverview({ demoMode = false }: { demoMode?: boolean })
                   </p>
                   <div className="space-y-1">
                     <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-                      <span>Target: {prodSummary?.scheduledHours ?? 9}h</span>
+                      <span>{t('dashboardPage.kpi.targetHours', { hours: prodSummary?.scheduledHours ?? 9 })}</span>
                       <span className="font-mono font-semibold text-primary">{targetPct}%</span>
                     </div>
                     <div className="h-1.5 w-full overflow-hidden rounded-full bg-elevated">
@@ -404,7 +414,7 @@ export function FoundationOverview({ demoMode = false }: { demoMode?: boolean })
                 />
                 <div className="relative z-10 flex items-center justify-between">
                   <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-white/90">
-                    Productivity
+                    {t('dashboardPage.kpi.productivity')}
                   </span>
                   <div className="flex items-center gap-1.5">
                     <button
@@ -412,8 +422,8 @@ export function FoundationOverview({ demoMode = false }: { demoMode?: boolean })
                       data-no-btn-hover
                       onClick={() => setShowScoreExplainer((v) => !v)}
                       aria-expanded={showScoreExplainer}
-                      aria-label="How productivity score is calculated"
-                      title="How this score is calculated"
+                      aria-label={t('dashboardPage.kpi.scoreInfoAria')}
+                      title={t('dashboardPage.kpi.scoreInfoTitle')}
                       className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white/95 transition-colors hover:bg-white/25"
                     >
                       <Info className="h-3.5 w-3.5" />
@@ -429,14 +439,18 @@ export function FoundationOverview({ demoMode = false }: { demoMode?: boolean })
                           <NumberPopIn value={`${productivityPct}%`} />
                         </p>
                         <p className="mt-1 text-xs text-white/85">
-                          {formatDurationSeconds(prodSummary?.productiveSeconds ?? 0)} productive
+                          {t('dashboardPage.kpi.productiveDuration', {
+                            duration: formatDurationSeconds(prodSummary?.productiveSeconds ?? 0),
+                          })}
                         </p>
                       </>
                     ) : (
                       <>
-                        <p className="text-lg font-bold tracking-tight">Not enough data</p>
+                        <p className="text-lg font-bold tracking-tight">
+                          {t('dashboardPage.kpi.notEnoughData')}
+                        </p>
                         <p className="mt-1 text-[11px] leading-snug text-white/85">
-                          Track at least 5m of activity to compute your score.
+                          {t('dashboardPage.kpi.notEnoughDataHint')}
                         </p>
                       </>
                     )}
@@ -467,8 +481,7 @@ export function FoundationOverview({ demoMode = false }: { demoMode?: boolean })
                 </div>
                 {showScoreExplainer ? (
                   <p className="relative z-10 mt-3 rounded-xl bg-black/25 px-3 py-2 text-[11px] leading-relaxed text-white/95">
-                    Calculated from tracked productive ÷ active time (overlap-free, DST-safe).
-                    Manual time corrections are excluded from Focus Score &amp; streaks.
+                    {t('dashboardPage.kpi.scoreExplainer')}
                   </p>
                 ) : null}
               </Card>
@@ -479,7 +492,7 @@ export function FoundationOverview({ demoMode = false }: { demoMode?: boolean })
               <Card className="group flex h-full flex-col justify-between p-5 hover:border-primary/45">
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    GitHub Output
+                    {t('dashboardPage.kpi.githubOutput')}
                   </span>
                   <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-border bg-elevated/80 text-primary">
                     <CodeCommitHorizontal className="h-4 w-4" />
@@ -488,20 +501,22 @@ export function FoundationOverview({ demoMode = false }: { demoMode?: boolean })
                 <div className="mt-4 space-y-2.5">
                   <p className="text-3xl font-bold tracking-tight text-foreground">
                     <NumberPopIn value={ghSummary?.totalCommits ?? 0} />{' '}
-                    <span className="text-xs font-medium text-muted-foreground">commits</span>
+                    <span className="text-xs font-medium text-muted-foreground">
+                      {t('dashboardPage.kpi.commitsUnit')}
+                    </span>
                   </p>
                   <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                     <Link
                       href="/repositories"
                       className="rounded-md border border-border bg-elevated/70 px-2 py-0.5 font-mono text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
                     >
-                      {ghSummary?.totalRepositories ?? 0} repos
+                      {t('dashboardPage.kpi.reposCount', { count: ghSummary?.totalRepositories ?? 0 })}
                     </Link>
                     <Link
                       href="/pull-requests"
                       className="rounded-md border border-border bg-elevated/70 px-2 py-0.5 font-mono text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
                     >
-                      {ghSummary?.totalPrsMerged ?? 0} PRs merged
+                      {t('dashboardPage.kpi.prsMergedCount', { count: ghSummary?.totalPrsMerged ?? 0 })}
                     </Link>
                   </div>
                 </div>
@@ -513,13 +528,13 @@ export function FoundationOverview({ demoMode = false }: { demoMode?: boolean })
           <Card className="overflow-hidden">
             <CardHeader className="flex flex-col gap-2 pb-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <CardTitle className="text-sm">Today&apos;s Activity Timeline</CardTitle>
+                <CardTitle className="text-sm">{t('dashboardPage.timeline.title')}</CardTitle>
                 <CardDescription className="text-xs">
-                  Hourly breakdown (6 AM – 6 PM) from desktop, browser &amp; GitHub events
+                  {t('dashboardPage.timeline.description')}
                 </CardDescription>
               </div>
               <Link href="/activity">
-                <LearnMoreHover>Full timeline</LearnMoreHover>
+                <LearnMoreHover>{t('dashboardPage.timeline.fullTimeline')}</LearnMoreHover>
               </Link>
             </CardHeader>
             <CardContent className="space-y-3">
@@ -529,7 +544,10 @@ export function FoundationOverview({ demoMode = false }: { demoMode?: boolean })
                   return (
                     <HoverTooltip
                       key={b.hour}
-                      label={`${formatHourLabel(b.hour)}${isNow ? ' (Now)' : ''} — ${b.label}`}
+                      label={t(
+                        isNow ? 'dashboardPage.timeline.tooltipNow' : 'dashboardPage.timeline.tooltip',
+                        { hour: formatHourLabel(b.hour), label: b.label },
+                      )}
                       className="w-full"
                     >
                       <motion.div
@@ -555,7 +573,7 @@ export function FoundationOverview({ demoMode = false }: { demoMode?: boolean })
               </div>
               <div className="flex flex-wrap items-center gap-3 border-t border-primary/25 pt-2.5 text-[11px] text-muted-foreground">
                 {categoryRows.map((c) => (
-                  <span key={c.label} className="inline-flex items-center gap-1.5">
+                  <span key={c.key} className="inline-flex items-center gap-1.5">
                     <span className="h-2 w-2 rounded-full" style={{ backgroundColor: c.color }} />
                     {c.label}
                   </span>
@@ -569,10 +587,17 @@ export function FoundationOverview({ demoMode = false }: { demoMode?: boolean })
         <Card className="flex flex-col justify-between lg:col-span-4">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm">
-              Summary — {period === 'daily' ? 'Today' : period === 'weekly' ? 'This Week' : 'This Month'}
+              {t('dashboardPage.summary.title', {
+                period:
+                  period === 'daily'
+                    ? t('dashboardPage.summary.today')
+                    : period === 'weekly'
+                      ? t('dashboardPage.summary.thisWeek')
+                      : t('dashboardPage.summary.thisMonth'),
+              })}
             </CardTitle>
             <CardDescription className="text-xs">
-              Foreground active time distribution (excluding background media)
+              {t('dashboardPage.summary.description')}
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-1 flex-col justify-between gap-4">
@@ -580,9 +605,11 @@ export function FoundationOverview({ demoMode = false }: { demoMode?: boolean })
               {donutData.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center rounded-xl border border-dashed border-border bg-elevated/30 p-4 text-center text-xs text-muted-foreground">
                   <Monitor className="mb-2 h-5 w-5 text-primary" />
-                  <p>No desktop segments yet for this period</p>
+                  <p>{t('dashboardPage.summary.empty')}</p>
                   <Link href="/settings#devices" className="mt-2">
-                    <LearnMoreHover className="text-[11px]">Pair Companion</LearnMoreHover>
+                    <LearnMoreHover className="text-[11px]">
+                      {t('dashboardPage.summary.pairCompanion')}
+                    </LearnMoreHover>
                   </Link>
                 </div>
               ) : (
@@ -593,7 +620,7 @@ export function FoundationOverview({ demoMode = false }: { demoMode?: boolean })
             <div className="space-y-1.5 border-t border-primary/30 pt-3 text-xs">
               {categoryRows.map((row) => (
                 <div
-                  key={row.label}
+                  key={row.key}
                   className="flex items-center justify-between rounded-lg px-2 py-1 transition-colors hover:bg-elevated/60"
                 >
                   <span className="flex items-center gap-2 text-muted-foreground">
@@ -621,11 +648,11 @@ export function FoundationOverview({ demoMode = false }: { demoMode?: boolean })
         {/* Categories */}
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm">Categories</CardTitle>
+            <CardTitle className="text-sm">{t('dashboardPage.categoriesCard.title')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-xs">
             {categoryRows.map((c, idx) => (
-              <div key={c.label} className="space-y-1.5">
+              <div key={c.key} className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span className="w-8 font-mono text-muted-foreground">{c.pct}%</span>
@@ -652,17 +679,19 @@ export function FoundationOverview({ demoMode = false }: { demoMode?: boolean })
         {/* Apps & Websites */}
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-3">
-            <CardTitle className="text-sm">Apps &amp; Websites</CardTitle>
+            <CardTitle className="text-sm">{t('dashboardPage.appsCard.title')}</CardTitle>
             <Link href="/productivity">
-              <LearnMoreHover className="text-[11px]">Details</LearnMoreHover>
+              <LearnMoreHover className="text-[11px]">{t('dashboardPage.appsCard.details')}</LearnMoreHover>
             </Link>
           </CardHeader>
           <CardContent className="space-y-3 text-xs">
             {!apps || apps.length === 0 ? (
               <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border/80 py-6 text-center text-muted-foreground">
-                <p>Keep DevTrack Companion running to populate top apps.</p>
+                <p>{t('dashboardPage.appsCard.empty')}</p>
                 <Link href="/settings#devices" className="mt-2">
-                  <LearnMoreHover className="text-[11px]">Setup Companion</LearnMoreHover>
+                  <LearnMoreHover className="text-[11px]">
+                    {t('dashboardPage.appsCard.setupCompanion')}
+                  </LearnMoreHover>
                 </Link>
               </div>
             ) : (
@@ -706,18 +735,20 @@ export function FoundationOverview({ demoMode = false }: { demoMode?: boolean })
           <CardHeader className="flex flex-row items-center justify-between pb-3">
             <CardTitle className="flex items-center gap-1.5 text-sm">
               <Folder className="h-3.5 w-3.5 text-primary" />
-              Projects
+              {t('nav.items.projects')}
             </CardTitle>
             <Link href="/projects">
-              <LearnMoreHover className="text-[11px]">Manage</LearnMoreHover>
+              <LearnMoreHover className="text-[11px]">{t('dashboardPage.projectsCard.manage')}</LearnMoreHover>
             </Link>
           </CardHeader>
           <CardContent className="space-y-3 text-xs">
             {!projects || projects.length === 0 ? (
               <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border/80 py-6 text-center text-muted-foreground">
-                <p>No projects yet. Track milestones &amp; linked repos.</p>
+                <p>{t('dashboardPage.projectsCard.empty')}</p>
                 <Link href="/projects" className="mt-2">
-                  <LearnMoreHover className="text-[11px]">Create Project</LearnMoreHover>
+                  <LearnMoreHover className="text-[11px]">
+                    {t('dashboardPage.projectsCard.createProject')}
+                  </LearnMoreHover>
                 </Link>
               </div>
             ) : (
@@ -753,17 +784,21 @@ export function FoundationOverview({ demoMode = false }: { demoMode?: boolean })
             <div>
               <CardTitle className="flex items-center gap-2 text-sm">
                 <FolderCode className="h-4 w-4 text-primary" />
-                GitHub Contributions
+                {t('dashboardPage.contributionsCard.title')}
               </CardTitle>
               <CardDescription className="text-xs">
-                24/7 synced contribution graph
                 {ghSummary?.lastSyncedAt
-                  ? ` · Last synced ${new Date(ghSummary.lastSyncedAt).toLocaleString()}`
-                  : ''}
+                  ? t('dashboardPage.contributionsCard.descriptionWithSync', {
+                      time: new Date(ghSummary.lastSyncedAt).toLocaleString(
+                        LOCALE_METADATA[locale].bcp47,
+                      ),
+                    })
+                  : t('dashboardPage.contributionsCard.description')}
               </CardDescription>
             </div>
             <Badge variant="development" className="font-mono">
-              <NumberPopIn value={ghSummary?.totalContributions ?? 0} /> total
+              <NumberPopIn value={ghSummary?.totalContributions ?? 0} />{' '}
+              {t('dashboardPage.contributionsCard.totalSuffix')}
             </Badge>
           </CardHeader>
           <CardContent>
@@ -781,14 +816,14 @@ export function FoundationOverview({ demoMode = false }: { demoMode?: boolean })
             <div>
               <CardTitle className="flex items-center gap-2 text-sm">
                 <Bulb className="h-4 w-4 text-[color:var(--warning)]" />
-                Insights &amp; Active Goals
+                {t('dashboardPage.insightsCard.title')}
               </CardTitle>
               <CardDescription className="text-xs">
-                Tracked observations &amp; milestones
+                {t('dashboardPage.insightsCard.description')}
               </CardDescription>
             </div>
             <Link href="/goals">
-              <LearnMoreHover className="text-[11px]">Goals</LearnMoreHover>
+              <LearnMoreHover className="text-[11px]">{t('nav.items.goals')}</LearnMoreHover>
             </Link>
           </CardHeader>
           <CardContent className="flex-1 space-y-3">
@@ -834,9 +869,11 @@ export function FoundationOverview({ demoMode = false }: { demoMode?: boolean })
 
             {(!insights || insights.length === 0) && (!goals || goals.length === 0) ? (
               <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border/80 py-6 text-center text-xs text-muted-foreground">
-                <p>Sync GitHub or add a Goal to populate insights.</p>
+                <p>{t('dashboardPage.insightsCard.empty')}</p>
                 <Link href="/goals" className="mt-2">
-                  <LearnMoreHover className="text-[11px]">Add Goal</LearnMoreHover>
+                  <LearnMoreHover className="text-[11px]">
+                    {t('dashboardPage.insightsCard.addGoal')}
+                  </LearnMoreHover>
                 </Link>
               </div>
             ) : null}

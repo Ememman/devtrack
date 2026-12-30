@@ -56,7 +56,7 @@ export default function RepositoriesPage() {
         <div className="relative min-w-56 flex-1 sm:max-w-xs">
           <Magnifier className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Search repositories..."
+            placeholder={t('codePages.repositories.searchPlaceholder')}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -66,7 +66,7 @@ export default function RepositoriesPage() {
           />
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          {['', 'public', 'private'].map((v) => (
+          {(['', 'public', 'private'] as const).map((v) => (
             <button
               key={v || 'all'}
               type="button"
@@ -74,13 +74,13 @@ export default function RepositoriesPage() {
                 setVisibility(v);
                 setPage(1);
               }}
-              className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium capitalize transition-colors ${
+              className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                 visibility === v
                   ? 'border-primary bg-primary/14 text-primary'
                   : 'border-border bg-elevated/50 text-muted-foreground hover:text-foreground'
               }`}
             >
-              {v || 'All'}
+              {t(`codePages.repositories.visibility.${v || 'all'}`)}
             </button>
           ))}
         </div>
@@ -95,11 +95,11 @@ export default function RepositoriesPage() {
       ) : !data?.items.length ? (
         <Card className="border-dashed">
           <CardContent className="p-8 text-center text-sm text-muted-foreground">
-            No repositories found. Connect your GitHub account in{' '}
+            {t('codePages.repositories.emptyBeforeLink')}{' '}
             <Link href="/settings" className="text-primary hover:underline">
-              Settings
+              {t('nav.items.settings')}
             </Link>{' '}
-            and run a sync.
+            {t('codePages.repositories.emptyAfterLink')}
           </CardContent>
         </Card>
       ) : (
@@ -120,7 +120,9 @@ export default function RepositoriesPage() {
                       <span className="truncate">{repo.name}</span>
                     </Link>
                     <Badge variant={repo.visibility === 'private' ? 'idle' : 'development'}>
-                      {repo.visibility}
+                      {repo.visibility === 'public' || repo.visibility === 'private'
+                        ? t(`codePages.repositories.visibility.${repo.visibility}`)
+                        : repo.visibility}
                     </Badge>
                   </div>
                   {repo.description ? (
@@ -146,7 +148,7 @@ export default function RepositoriesPage() {
                     target="_blank"
                     rel="noreferrer"
                     className="text-muted-foreground hover:text-primary"
-                    aria-label={`Open ${repo.name} on GitHub`}
+                    aria-label={t('codePages.repositories.openOnGithubAria', { name: repo.name })}
                   >
                     <ArrowUpRightFromSquare className="h-3.5 w-3.5" />
                   </a>

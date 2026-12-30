@@ -1,22 +1,34 @@
 import { DEFAULT_LOCALE, type Locale } from './config';
 import en from './locales/en.json';
-import fil from './locales/fil.json';
-import ja from './locales/ja.json';
-import ko from './locales/ko.json';
-import zhHans from './locales/zh-Hans.json';
 
-export type Messages = typeof en;
+export type Messages = Record<string, unknown>;
 
-const MESSAGE_CATALOG: Record<Locale, Messages> = {
-  en,
-  fil,
-  'zh-Hans': zhHans,
-  ja,
-  ko,
+const LOADED_CATALOG: Partial<Record<Locale, Messages>> = {
+  en: en as unknown as Messages,
 };
 
+const LOCALE_LOADERS: Record<Locale, () => Promise<Messages>> = {
+  en: async () => en as unknown as Messages,
+  fil: async () => (await import('./locales/fil.json')).default as unknown as Messages,
+  'zh-Hans': async () => (await import('./locales/zh-Hans.json')).default as unknown as Messages,
+  ja: async () => (await import('./locales/ja.json')).default as unknown as Messages,
+  ko: async () => (await import('./locales/ko.json')).default as unknown as Messages,
+  ms: async () => (await import('./locales/ms.json')).default as unknown as Messages,
+  th: async () => (await import('./locales/th.json')).default as unknown as Messages,
+  id: async () => (await import('./locales/id.json')).default as unknown as Messages,
+};
+
+export async function loadLocaleMessages(locale: Locale): Promise<Messages> {
+  const cached = LOADED_CATALOG[locale];
+  if (cached) return cached;
+  const loader = LOCALE_LOADERS[locale] ?? LOCALE_LOADERS[DEFAULT_LOCALE];
+  const loaded = await loader();
+  LOADED_CATALOG[locale] = loaded;
+  return loaded;
+}
+
 export function getMessages(locale: Locale): Messages {
-  return MESSAGE_CATALOG[locale] ?? MESSAGE_CATALOG[DEFAULT_LOCALE];
+  return LOADED_CATALOG[locale] ?? (en as unknown as Messages);
 }
 
 function resolvePath(source: unknown, key: string): string | undefined {
@@ -43,9 +55,9 @@ export function interpolate(template: string, values?: TranslationValues): strin
 
 export type TranslateFn = (key: string, values?: TranslationValues) => string;
 
-export function createTranslator(locale: Locale): TranslateFn {
-  const primary = getMessages(locale);
-  const fallback = MESSAGE_CATALOG[DEFAULT_LOCALE];
+export function createTranslator(locale: Locale, messagesOverride?: Messages): TranslateFn {
+  const primary = messagesOverride ?? getMessages(locale);
+  const fallback = en as unknown as Messages;
 
   return (key: string, values?: TranslationValues): string => {
     const found = resolvePath(primary, key) ?? resolvePath(fallback, key) ?? key;

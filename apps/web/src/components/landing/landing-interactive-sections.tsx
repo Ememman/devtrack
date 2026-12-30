@@ -50,6 +50,7 @@ import {
   Tilt3DCard,
 } from '@/components/ui/craft-transitions';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/providers/i18n-provider';
 import {
   BarsMosaicArt,
   BracketsMosaicArt,
@@ -155,9 +156,9 @@ export function ScrollStage({
 
 interface PillarFeatureItem {
   id: string;
-  title: string;
-  description: string;
-  ctaLabel: string;
+  titleKey: string;
+  descriptionKey: string;
+  ctaLabelKey: string;
   ctaHref: string;
   art: ReactNode;
 }
@@ -165,11 +166,11 @@ interface PillarFeatureItem {
 interface PillarBand {
   id: string;
   bgClass: string;
-  title: string;
+  titleKey: string;
   titleColor: string;
-  subtitle: string;
+  subtitleKey: string;
   subtitleColor: string;
-  badgeText: string;
+  badgeTextKey: string;
   badgeClass: string;
   badgeIcon: typeof GitCommitHorizontal;
   cardBgClass: string;
@@ -186,12 +187,11 @@ const PILLAR_BANDS: PillarBand[] = [
     id: 'discipline',
     bgClass:
       'from-[#FFF8F4] via-[#FFF1E8] to-[#FFE7D8] dark:from-[#2A0A08] dark:via-[#1B0605] dark:to-[#0D0506]',
-    title: 'Build with Discipline',
+    titleKey: 'landingExtra.pillars.discipline.title',
     titleColor: 'text-[#B53808] dark:text-amber-300',
-    subtitle:
-      'Connect your GitHub once — track every commit, pull request, review, and daily contribution automatically.',
+    subtitleKey: 'landingExtra.pillars.discipline.subtitle',
     subtitleColor: 'text-[#6E3B23] dark:text-orange-200/85',
-    badgeText: 'CONSISTENCY MATTERS',
+    badgeTextKey: 'landingExtra.pillars.discipline.badge',
     badgeClass:
       'border-orange-500/30 bg-orange-500/12 text-[#A63206] dark:border-amber-400/40 dark:bg-linear-to-r dark:from-amber-500/80 dark:to-orange-700/80 dark:text-white dark:shadow-md',
     badgeIcon: GitCommitHorizontal,
@@ -206,28 +206,25 @@ const PILLAR_BANDS: PillarBand[] = [
     features: [
       {
         id: 'gh-sync',
-        title: 'Incremental GitHub Sync',
-        description:
-          'Rate-limit aware REST & GraphQL syncing with MongoDB TTL SyncLocks and webhook deduplication — automatically updating on every push.',
-        ctaLabel: 'Connect GitHub',
+        titleKey: 'landingExtra.pillars.discipline.ghSyncTitle',
+        descriptionKey: 'landingExtra.pillars.discipline.ghSyncDesc',
+        ctaLabelKey: 'landingExtra.pillars.discipline.ghSyncCta',
         ctaHref: '/register',
         art: <VelocityMosaicArt />,
       },
       {
         id: 'gh-personal',
-        title: 'Personal & Collab Repos Only',
-        description:
-          'See changes as they happen across your personal and collaborator repositories while automatically filtering out noisy organization clutter.',
-        ctaLabel: 'Explore Repositories',
+        titleKey: 'landingExtra.pillars.discipline.ghPersonalTitle',
+        descriptionKey: 'landingExtra.pillars.discipline.ghPersonalDesc',
+        ctaLabelKey: 'landingExtra.pillars.discipline.ghPersonalCta',
         ctaHref: '/register',
         art: <BracketsMosaicArt />,
       },
       {
         id: 'gh-metrics',
-        title: 'PR Velocity & Daily Rollups',
-        description:
-          'Measure PR cycle time, review turnaround, commit velocity, and multi-year contribution heatmaps without lifting a finger.',
-        ctaLabel: 'View Engineering Metrics',
+        titleKey: 'landingExtra.pillars.discipline.ghMetricsTitle',
+        descriptionKey: 'landingExtra.pillars.discipline.ghMetricsDesc',
+        ctaLabelKey: 'landingExtra.pillars.discipline.ghMetricsCta',
         ctaHref: '/register',
         art: <BarsMosaicArt />,
       },
@@ -237,12 +234,11 @@ const PILLAR_BANDS: PillarBand[] = [
     id: 'clarity',
     bgClass:
       'from-[#F3F9FF] via-[#E9F4FF] to-[#DFEEFF] dark:from-[#071535] dark:via-[#061028] dark:to-[#070B14]',
-    title: 'Focus with Clarity',
+    titleKey: 'landingExtra.pillars.clarity.title',
     titleColor: 'text-[#0369A1] dark:text-sky-400',
-    subtitle:
-      'Pair the Windows Electron Companion and Chrome/Edge MV3 extension for accurate deep-work time and Focus Score rollups.',
+    subtitleKey: 'landingExtra.pillars.clarity.subtitle',
     subtitleColor: 'text-[#1E4B6E] dark:text-sky-200/85',
-    badgeText: 'OFFLINE-FIRST ENGINE',
+    badgeTextKey: 'landingExtra.pillars.clarity.badge',
     badgeClass:
       'border-sky-500/30 bg-sky-500/12 text-[#0369A1] dark:border-sky-400/40 dark:bg-sky-600/80 dark:text-white dark:shadow-md dark:shadow-sky-500/25',
     badgeIcon: Cpu,
@@ -257,28 +253,25 @@ const PILLAR_BANDS: PillarBand[] = [
     features: [
       {
         id: 'focus-companion',
-        title: 'Windows Companion & MV3 Bridge',
-        description:
-          'Lightweight Win32 foreground tracking paired with an allow-listed Chrome/Edge extension over a DPAPI-secured loopback bridge.',
-        ctaLabel: 'Pair Companion',
+        titleKey: 'landingExtra.pillars.clarity.companionTitle',
+        descriptionKey: 'landingExtra.pillars.clarity.companionDesc',
+        ctaLabelKey: 'landingExtra.pillars.clarity.companionCta',
         ctaHref: '/register',
         art: <FocusMatrixArt />,
       },
       {
         id: 'focus-timer',
-        title: 'Floating Focus Timer Overlays',
-        description:
-          'Deep-work Pomodoro sessions with synchronized in-app, Picture-in-Picture, and always-on-top Electron overlays that follow you everywhere.',
-        ctaLabel: 'Start Focus Session',
+        titleKey: 'landingExtra.pillars.clarity.timerTitle',
+        descriptionKey: 'landingExtra.pillars.clarity.timerDesc',
+        ctaLabelKey: 'landingExtra.pillars.clarity.timerCta',
         ctaHref: '/register',
         art: <PulseGridArt />,
       },
       {
         id: 'focus-queue',
-        title: 'Offline Queue & Segment Undo',
-        description:
-          'Disk-backed offline queue with idempotent retries, DST-safe daily rollups, and manual split, merge, and undo controls.',
-        ctaLabel: 'Explore Productivity',
+        titleKey: 'landingExtra.pillars.clarity.queueTitle',
+        descriptionKey: 'landingExtra.pillars.clarity.queueDesc',
+        ctaLabelKey: 'landingExtra.pillars.clarity.queueCta',
         ctaHref: '/register',
         art: <QueueBlocksArt />,
       },
@@ -288,12 +281,11 @@ const PILLAR_BANDS: PillarBand[] = [
     id: 'privacy',
     bgClass:
       'from-[#F8F5FF] via-[#F2ECFF] to-[#EBE2FF] dark:from-[#230B3F] dark:via-[#170829] dark:to-[#0A0812]',
-    title: 'Own Your Telemetry',
+    titleKey: 'landingExtra.pillars.privacy.title',
     titleColor: 'text-[#6D28D9] dark:text-violet-300',
-    subtitle:
-      'Personal developer analytics — never employee surveillance. Every redaction rule runs locally before anything leaves your machine.',
+    subtitleKey: 'landingExtra.pillars.privacy.subtitle',
     subtitleColor: 'text-[#4C2F7A] dark:text-violet-200/85',
-    badgeText: 'PRIVACY BY DESIGN',
+    badgeTextKey: 'landingExtra.pillars.privacy.badge',
     badgeClass:
       'border-violet-500/30 bg-violet-500/12 text-[#6D28D9] dark:border-violet-400/40 dark:bg-violet-950/85 dark:text-violet-100',
     badgeIcon: ShieldCheck,
@@ -308,28 +300,25 @@ const PILLAR_BANDS: PillarBand[] = [
     features: [
       {
         id: 'priv-redact',
-        title: 'Local-First Title Redaction',
-        description:
-          'Password managers, banking windows, and sensitive titles are stripped locally inside Electron before any event ever touches the network.',
-        ctaLabel: 'Read Privacy Policy',
+        titleKey: 'landingExtra.pillars.privacy.redactTitle',
+        descriptionKey: 'landingExtra.pillars.privacy.redactDesc',
+        ctaLabelKey: 'landingExtra.pillars.privacy.redactCta',
         ctaHref: '/privacy-policy',
         art: <PrivacyBarsArt />,
       },
       {
         id: 'priv-crypto',
-        title: 'AES-256-GCM Keyring & 2FA',
-        description:
-          'Versioned encryption keys, scrypt password hashing, TOTP two-factor authentication, and HttpOnly rotating refresh sessions.',
-        ctaLabel: 'Review Security',
+        titleKey: 'landingExtra.pillars.privacy.cryptoTitle',
+        descriptionKey: 'landingExtra.pillars.privacy.cryptoDesc',
+        ctaLabelKey: 'landingExtra.pillars.privacy.cryptoCta',
         ctaHref: '/privacy-policy',
         art: <ShieldMosaicArt />,
       },
       {
         id: 'priv-export',
-        title: 'Retention Compaction & Cascade Delete',
-        description:
-          'Configure raw segment retention, preview compaction dry-runs, download JSON/CSV archives, or erase every record permanently anytime.',
-        ctaLabel: 'Explore Privacy Center',
+        titleKey: 'landingExtra.pillars.privacy.exportTitle',
+        descriptionKey: 'landingExtra.pillars.privacy.exportDesc',
+        ctaLabelKey: 'landingExtra.pillars.privacy.exportCta',
         ctaHref: '/privacy-policy',
         art: <VaultGridArt />,
       },
@@ -344,6 +333,7 @@ function StickyScrollBand({
   band: PillarBand;
   bandIndex: number;
 }) {
+  const { t } = useI18n();
   const [activeIdx, setActiveIdx] = useState(0);
   const itemRefs = useRef<Array<HTMLDivElement | null>>([]);
   const BadgeIcon = band.badgeIcon;
@@ -404,7 +394,7 @@ function StickyScrollBand({
             )}
           >
             <BadgeIcon className="h-3.5 w-3.5" />
-            {band.badgeText}
+            {t(band.badgeTextKey)}
           </span>
           <h2
             className={cn(
@@ -412,7 +402,7 @@ function StickyScrollBand({
               band.titleColor,
             )}
           >
-            {band.title}
+            {t(band.titleKey)}
           </h2>
           <p
             className={cn(
@@ -420,7 +410,7 @@ function StickyScrollBand({
               band.subtitleColor,
             )}
           >
-            {band.subtitle}
+            {t(band.subtitleKey)}
           </p>
         </ScrollReveal>
 
@@ -471,16 +461,16 @@ function StickyScrollBand({
                       0{idx + 1}
                     </span>
                     <h3 className="font-mono text-base font-bold text-foreground sm:text-xl dark:text-white">
-                      {feat.title}
+                      {t(feat.titleKey)}
                     </h3>
                   </div>
                   <p className="font-mono text-xs leading-relaxed text-muted-foreground sm:text-sm dark:text-white/80">
-                    {feat.description}
+                    {t(feat.descriptionKey)}
                   </p>
                   <div className="pt-1">
                     <Link href={feat.ctaHref} className="inline-block">
                       <LearnMoreHover className={band.ctaColor}>
-                        {feat.ctaLabel}
+                        {t(feat.ctaLabelKey)}
                       </LearnMoreHover>
                     </Link>
                   </div>
@@ -534,7 +524,9 @@ function StickyScrollBand({
                     key={feat.id}
                     type="button"
                     data-no-btn-hover
-                    aria-label={`Show ${feat.title}`}
+                    aria-label={t('landingExtra.pillars.showFeatureAria', {
+                      title: t(feat.titleKey),
+                    })}
                     onClick={() => setActiveIdx(idx)}
                     className={cn(
                       'h-2 cursor-pointer rounded-full transition-all duration-300',
@@ -580,6 +572,7 @@ export function CrosshairFlipCard({
   tags: string[];
   delay?: number;
 }) {
+  const { t } = useI18n();
   const [flipped, setFlipped] = useState(false);
   const [pointer, setPointer] = useState({ x: 50, y: 50, active: false });
 
@@ -618,7 +611,11 @@ export function CrosshairFlipCard({
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
         aria-pressed={flipped}
-        aria-label={flipped ? `Hide ${title} details` : `Reveal ${title} details`}
+        aria-label={
+          flipped
+            ? t('landingExtra.flipCards.hideDetailsAria', { title })
+            : t('landingExtra.flipCards.revealDetailsAria', { title })
+        }
         animate={{ rotateY: flipped ? 180 : 0 }}
         whileTap={{ scale: 0.985 }}
         transition={{ type: 'spring', stiffness: 200, damping: 22, mass: 0.9 }}
@@ -740,6 +737,7 @@ export function SpotlightFinale({
   finaleHeadline: string;
   ctaLabel: string;
 }) {
+  const { t } = useI18n();
   const sectionRef = useRef<HTMLElement | null>(null);
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -800,7 +798,7 @@ export function SpotlightFinale({
       >
         <div className="inline-flex items-center gap-2 font-mono text-xl font-semibold text-foreground sm:text-2xl">
           <Wrench className="h-5 w-5 text-primary" />
-          <span>Ship with</span>
+          <span>{t('landingExtra.finale.shipWith')}</span>
           <ShimmerText className="font-bold">DevTrack</ShimmerText>
         </div>
         <p className="mt-3 flex flex-wrap items-center justify-center gap-2 font-mono text-base text-muted-foreground sm:text-xl">
@@ -829,87 +827,87 @@ export function SpotlightFinale({
 type ShowcaseTab = 'github' | 'desktop' | 'wrapped';
 
 interface TutorialStep {
-  title: string;
-  caption: string;
+  titleKey: string;
+  captionKey: string;
 }
 
 const TUTORIAL_CONFIG: Record<
   ShowcaseTab,
   {
-    label: string;
+    labelKey: string;
     route: string;
-    headline: string;
-    cardTitle: string;
+    headlineKey: string;
+    cardTitleKey: string;
     steps: TutorialStep[];
   }
 > = {
   github: {
-    label: 'GitHub',
+    labelKey: 'nav.groups.github',
     route: 'devtrack.app/repositories',
-    headline: '24/7 GitHub velocity, zero noise',
-    cardTitle: 'Walkthrough: Automated Personal Repo Sync',
+    headlineKey: 'landingExtra.demo.githubHeadline',
+    cardTitleKey: 'landingExtra.demo.githubCardTitle',
     steps: [
       {
-        title: '1. Connect GitHub',
-        caption: 'Link OAuth or PAT once — tokens stay AES-256-GCM encrypted.',
+        titleKey: 'landingExtra.demo.githubStep1Title',
+        captionKey: 'landingExtra.demo.githubStep1Caption',
       },
       {
-        title: '2. Filter Org Noise',
-        caption: 'Automatically excludes organization repos so only your work counts.',
+        titleKey: 'landingExtra.demo.githubStep2Title',
+        captionKey: 'landingExtra.demo.githubStep2Caption',
       },
       {
-        title: '3. Track Velocity',
-        caption: 'Live commit heatmap, PR cycle times, and streak stats update 24/7.',
+        titleKey: 'landingExtra.demo.githubStep3Title',
+        captionKey: 'landingExtra.demo.githubStep3Caption',
       },
     ],
   },
   desktop: {
-    label: 'Focus',
+    labelKey: 'nav.mobile.focus',
     route: 'devtrack.app/focus-sessions',
-    headline: 'Offline-first desktop companion',
-    cardTitle: 'Walkthrough: Deep-Work & Local Redaction',
+    headlineKey: 'landingExtra.demo.desktopHeadline',
+    cardTitleKey: 'landingExtra.demo.desktopCardTitle',
     steps: [
       {
-        title: '1. Pair Companion',
-        caption: 'Electron companion + Chrome MV3 bridge over loopback 127.0.0.1.',
+        titleKey: 'landingExtra.demo.desktopStep1Title',
+        captionKey: 'landingExtra.demo.desktopStep1Caption',
       },
       {
-        title: '2. Start Focus Timer',
-        caption: 'Launch a 25:00 session with floating in-app, PiP & desktop overlays.',
+        titleKey: 'landingExtra.demo.desktopStep2Title',
+        captionKey: 'landingExtra.demo.desktopStep2Caption',
       },
       {
-        title: '3. Local Redaction',
-        caption: 'Sensitive titles are stripped locally before syncing to Focus Score.',
+        titleKey: 'landingExtra.demo.desktopStep3Title',
+        captionKey: 'landingExtra.demo.desktopStep3Caption',
       },
     ],
   },
   wrapped: {
-    label: 'Wrapped',
+    labelKey: 'pages.monthlyWrapped.kicker',
     route: 'devtrack.app/wrapped/monthly',
-    headline: 'Your engineering year in motion',
-    cardTitle: 'Walkthrough: Monthly & Yearly Wrapped',
+    headlineKey: 'landingExtra.demo.wrappedHeadlineTab',
+    cardTitleKey: 'landingExtra.demo.wrappedCardTitle',
     steps: [
       {
-        title: '1. Roll Up Stats',
-        caption: 'Combines commits, focus hours, streaks, and top languages.',
+        titleKey: 'landingExtra.demo.wrappedStep1Title',
+        captionKey: 'landingExtra.demo.wrappedStep1Caption',
       },
       {
-        title: '2. Play Story Deck',
-        caption: 'Swipe animated recap slides and export crisp 1080×1920 PNG cards.',
+        titleKey: 'landingExtra.demo.wrappedStep2Title',
+        captionKey: 'landingExtra.demo.wrappedStep2Caption',
       },
       {
-        title: '3. Share Safely',
-        caption: 'Create expiring read-only links with private repository names masked.',
+        titleKey: 'landingExtra.demo.wrappedStep3Title',
+        captionKey: 'landingExtra.demo.wrappedStep3Caption',
       },
     ],
   },
 };
 
 const DEMO_REPOS = [
-  { name: 'devtrack-monorepo', status: '24/7 synced', isOrg: false },
-  { name: 'obsidian-ember-ui', status: 'Personal', isOrg: false },
-  { name: 'next-edge-starter', status: 'Collaborator', isOrg: false },
-  { name: 'corp-org/internal-portal', status: 'Organization', isOrg: true },
+  { name: 'devtrack-monorepo', statusKey: 'landingExtra.demo.repoStatusSynced', isOrg: false },
+  { name: 'obsidian-ember-ui', statusKey: 'landingExtra.demo.repoStatusPersonal', isOrg: false },
+  { name: 'next-edge-starter', statusKey: 'landingExtra.demo.repoStatusCollaborator', isOrg: false },
+  { name: 'corp-org/internal-portal', statusKey: 'landingExtra.demo.repoStatusOrg', isOrg: true },
 ];
 
 const HEATMAP_CELLS = [
@@ -929,6 +927,7 @@ export function InteractiveWorkflowDemo({
   dashboardLabel: string;
   onSyncComplete: () => void;
 }) {
+  const { t } = useI18n();
   const demoRef = useRef<HTMLDivElement | null>(null);
   const hasEnteredViewRef = useRef(false);
   const [isInView, setIsInView] = useState(false);
@@ -1050,7 +1049,7 @@ export function InteractiveWorkflowDemo({
                     className="absolute inset-0 rounded-lg bg-primary shadow-md shadow-primary/35"
                   />
                 ) : null}
-                <span className="relative z-10">{TUTORIAL_CONFIG[id].label}</span>
+                <span className="relative z-10">{t(TUTORIAL_CONFIG[id].labelKey)}</span>
               </button>
             );
           })}
@@ -1069,7 +1068,9 @@ export function InteractiveWorkflowDemo({
                 <Play className="h-3.5 w-3.5 text-primary" />
               )}
             </IconSwap>
-            <span>{autoPlay ? 'Auto-Demo' : 'Paused'}</span>
+            <span>
+              {autoPlay ? t('landingExtra.demo.autoDemo') : t('landingExtra.demo.paused')}
+            </span>
           </button>
 
           <button
@@ -1090,10 +1091,10 @@ export function InteractiveWorkflowDemo({
               stateKey={simulatingSync ? 'syncing' : `synced-${syncRuns}`}
             >
               {simulatingSync
-                ? 'Syncing...'
+                ? t('common.syncing')
                 : syncRuns > 0
-                  ? `Synced ×${syncRuns}`
-                  : 'Test Sync'}
+                  ? t('landingExtra.demo.syncedCount', { count: syncRuns })
+                  : t('landingExtra.demo.testSync')}
             </TextStateSwap>
           </button>
         </div>
@@ -1113,10 +1114,10 @@ export function InteractiveWorkflowDemo({
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-mono text-lg font-bold tracking-tight text-foreground sm:text-2xl">
-                  {currentConfig.headline}
+                  {t(currentConfig.headlineKey)}
                 </h3>
                 <span className="rounded-full border border-primary/40 bg-primary/15 px-3 py-0.5 font-mono text-[10px] font-semibold text-primary">
-                  Step {stepIndex + 1} / 3
+                  {t('landingExtra.demo.stepCounter', { step: stepIndex + 1 })}
                 </span>
               </div>
 
@@ -1126,7 +1127,7 @@ export function InteractiveWorkflowDemo({
                   const isCurrent = idx === stepIndex;
                   return (
                     <button
-                      key={step.title}
+                      key={step.titleKey}
                       type="button"
                       onClick={() => {
                         setStepIndex(idx);
@@ -1145,10 +1146,10 @@ export function InteractiveWorkflowDemo({
                           isCurrent ? 'text-primary' : 'text-foreground',
                         )}
                       >
-                        {step.title}
+                        {t(step.titleKey)}
                       </p>
                       <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
-                        {step.caption}
+                        {t(step.captionKey)}
                       </p>
                       {isCurrent && autoPlay && isInView ? (
                         <motion.span
@@ -1178,7 +1179,7 @@ export function InteractiveWorkflowDemo({
                   </div>
                   <span className="inline-flex shrink-0 items-center gap-1.5 font-mono text-[10px] font-semibold text-primary">
                     <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
-                    LIVE
+                    {t('landingExtra.demo.liveBadge')}
                   </span>
                 </div>
 
@@ -1187,10 +1188,10 @@ export function InteractiveWorkflowDemo({
                   <div className="mb-4 flex items-center justify-between gap-2">
                     <div>
                       <p className="font-mono text-xs font-bold text-foreground sm:text-sm">
-                        {currentStep.title}
+                        {t(currentStep.titleKey)}
                       </p>
                       <p className="mt-0.5 text-xs text-muted-foreground">
-                        {currentStep.caption}
+                        {t(currentStep.captionKey)}
                       </p>
                     </div>
                   </div>
@@ -1224,10 +1225,10 @@ export function InteractiveWorkflowDemo({
                                 </div>
                                 <div className="min-w-0">
                                   <p className="truncate font-semibold text-foreground">
-                                    GitHub OAuth / PAT Handshake
+                                    {t('landingExtra.demo.ghHandshakeTitle')}
                                   </p>
                                   <p className="truncate text-[11px] text-muted-foreground">
-                                    Scopes: read:user · repo (AES-256-GCM keyring)
+                                    {t('landingExtra.demo.ghHandshakeScopes')}
                                   </p>
                                 </div>
                               </div>
@@ -1237,7 +1238,7 @@ export function InteractiveWorkflowDemo({
                             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                               <div className="rounded-lg border border-border/80 bg-elevated/60 p-3">
                                 <p className="text-[10px] text-muted-foreground uppercase">
-                                  Encrypted Ciphertext
+                                  {t('landingExtra.demo.encryptedCiphertext')}
                                 </p>
                                 <p className="mt-1 truncate text-[11px] text-primary">
                                   kid:v2:9f8a4c•••e71b
@@ -1245,10 +1246,10 @@ export function InteractiveWorkflowDemo({
                               </div>
                               <div className="rounded-lg border border-border/80 bg-elevated/60 p-3">
                                 <p className="text-[10px] text-muted-foreground uppercase">
-                                  Sync Lock Status
+                                  {t('landingExtra.demo.syncLockStatus')}
                                 </p>
                                 <p className="mt-1 text-[11px] text-emerald-400">
-                                  MongoDB TTL Lease Ready
+                                  {t('landingExtra.demo.syncLockReady')}
                                 </p>
                               </div>
                             </div>
@@ -1266,7 +1267,7 @@ export function InteractiveWorkflowDemo({
                               <DissolveClearInput
                                 value={repoFilter}
                                 onChange={setRepoFilter}
-                                placeholder="Try filtering personal repos..."
+                                placeholder={t('landingExtra.demo.filterPlaceholder')}
                                 leadingIcon={<Search className="h-3.5 w-3.5" />}
                               />
                             </ErrorShake>
@@ -1292,7 +1293,7 @@ export function InteractiveWorkflowDemo({
                                     <span className="truncate">{repo.name}</span>
                                   </span>
                                   <span className="shrink-0 text-[10px] whitespace-nowrap text-primary">
-                                    {repo.status}
+                                    {t(repo.statusKey)}
                                   </span>
                                 </motion.div>
                               ))}
@@ -1301,7 +1302,7 @@ export function InteractiveWorkflowDemo({
                             <CraftCheckbox
                               checked={excludeOrgs}
                               onChange={setExcludeOrgs}
-                              label="Exclude organization repos automatically"
+                              label={t('landingExtra.demo.excludeOrgsLabel')}
                             />
                           </motion.div>
                         ) : activeTab === 'github' && stepIndex === 2 ? (
@@ -1315,10 +1316,10 @@ export function InteractiveWorkflowDemo({
                           >
                             <div className="flex items-center justify-between text-[11px]">
                               <span className="text-foreground">
-                                Contribution Velocity Heatmap
+                                {t('landingExtra.demo.heatmapTitle')}
                               </span>
                               <span className="text-primary">
-                                Avg PR Cycle: 2.4h
+                                {t('landingExtra.demo.avgPrCycle')}
                               </span>
                             </div>
                             <div className="grid grid-cols-7 gap-1.5 rounded-lg border border-border/70 bg-elevated/40 p-2.5 sm:grid-cols-14 sm:p-3">
@@ -1348,7 +1349,7 @@ export function InteractiveWorkflowDemo({
                                   <NumberPopIn value={412 + syncRuns * 3} />
                                 </p>
                                 <p className="text-[10px] text-muted-foreground">
-                                  Commits
+                                  {t('nav.items.commits')}
                                 </p>
                               </div>
                               <div className="rounded-lg border border-border/70 bg-elevated/60 p-2">
@@ -1356,7 +1357,7 @@ export function InteractiveWorkflowDemo({
                                   96%
                                 </p>
                                 <p className="text-[10px] text-muted-foreground">
-                                  Merge Rate
+                                  {t('landingExtra.demo.mergeRate')}
                                 </p>
                               </div>
                               <div className="rounded-lg border border-border/70 bg-elevated/60 p-2">
@@ -1364,7 +1365,7 @@ export function InteractiveWorkflowDemo({
                                   <NumberPopIn value={`${28 + syncRuns}d`} />
                                 </p>
                                 <p className="text-[10px] text-muted-foreground">
-                                  Streak
+                                  {t('landingExtra.demo.streak')}
                                 </p>
                               </div>
                             </div>
@@ -1383,10 +1384,10 @@ export function InteractiveWorkflowDemo({
                               <div className="rounded-xl border border-sky-400/35 bg-sky-500/10 p-3 text-center">
                                 <Monitor className="mx-auto h-6 w-6 text-sky-400" />
                                 <p className="mt-1.5 text-[11px] font-semibold text-foreground">
-                                  Electron Companion
+                                  {t('landingExtra.demo.electronCompanion')}
                                 </p>
                                 <p className="text-[10px] text-muted-foreground">
-                                  Win32 Active Window
+                                  {t('landingExtra.demo.win32ActiveWindow')}
                                 </p>
                               </div>
                               <div className="flex flex-col items-center justify-center gap-1">
@@ -1398,25 +1399,25 @@ export function InteractiveWorkflowDemo({
                                   127.0.0.1:47891
                                 </motion.div>
                                 <span className="text-[10px] text-muted-foreground">
-                                  DPAPI Bridge Secret
+                                  {t('landingExtra.demo.dpapiBridgeSecret')}
                                 </span>
                               </div>
                               <div className="rounded-xl border border-emerald-400/35 bg-emerald-500/10 p-3 text-center">
                                 <ShieldCheck className="mx-auto h-6 w-6 text-emerald-400" />
                                 <p className="mt-1.5 text-[11px] font-semibold text-foreground">
-                                  Chrome / Edge MV3
+                                  {t('landingExtra.demo.chromeMv3')}
                                 </p>
                                 <p className="text-[10px] text-muted-foreground">
-                                  Allow-listed Hosts Only
+                                  {t('landingExtra.demo.allowListedHosts')}
                                 </p>
                               </div>
                             </div>
                             <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-lg border border-border/70 bg-elevated/60 px-3 py-2 text-[11px]">
                               <span className="text-muted-foreground">
-                                Offline SQLite/Disk Queue
+                                {t('landingExtra.demo.offlineQueueLabel')}
                               </span>
                               <span className="text-emerald-700 dark:text-emerald-400">
-                                Connected · 0 pending batches
+                                {t('landingExtra.demo.offlineQueueStatus')}
                               </span>
                             </div>
                           </motion.div>
@@ -1466,13 +1467,13 @@ export function InteractiveWorkflowDemo({
                               <div className="space-y-1">
                                 <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/15 px-2.5 py-0.5 text-[10px] font-semibold text-primary">
                                   <Timer className="h-3 w-3" />
-                                  DEEP WORK ACTIVE
+                                  {t('landingExtra.demo.deepWorkActive')}
                                 </span>
                                 <p className="text-sm font-bold text-foreground">
-                                  Floating PiP + Desktop Overlay
+                                  {t('landingExtra.demo.floatingOverlayTitle')}
                                 </p>
                                 <p className="text-[11px] text-muted-foreground">
-                                  Stays visible across browser tabs and VS Code.
+                                  {t('landingExtra.demo.floatingOverlayDesc')}
                                 </p>
                               </div>
                             </div>
@@ -1483,14 +1484,14 @@ export function InteractiveWorkflowDemo({
                               className="w-full rounded-xl border border-primary/50 bg-background/90 p-3 shadow-lg shadow-primary/15 sm:w-44"
                             >
                               <div className="flex items-center justify-between text-[10px] text-muted-foreground">
-                                <span>PiP Widget</span>
+                                <span>{t('landingExtra.demo.pipWidget')}</span>
                                 <span className="h-1.5 w-1.5 rounded-full bg-primary" />
                               </div>
                               <p className="mt-1 font-mono text-lg font-bold text-primary">
                                 {formattedTimer}
                               </p>
                               <p className="text-[10px] text-muted-foreground">
-                                Refactoring API auth
+                                {t('landingExtra.demo.pipTask')}
                               </p>
                             </motion.div>
                           </motion.div>
@@ -1508,7 +1509,7 @@ export function InteractiveWorkflowDemo({
                                 VS Code — devtrack-monorepo
                               </span>
                               <span className="shrink-0 text-[10px] text-emerald-700 dark:text-emerald-400">
-                                Productive · +42m
+                                {t('landingExtra.demo.productivePlus')}
                               </span>
                             </div>
                             <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2">
@@ -1516,18 +1517,20 @@ export function InteractiveWorkflowDemo({
                                 <Lock className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
                                 <span className="truncate">
                                   {localRedaction
-                                    ? '████████████ [DROPPED LOCALLY]'
-                                    : '1Password — Personal Vault'}
+                                    ? t('landingExtra.demo.droppedLocally')
+                                    : t('landingExtra.demo.personalVault')}
                                 </span>
                               </span>
                               <span className="shrink-0 text-[10px] text-amber-800 dark:text-amber-300">
-                                {localRedaction ? 'Never Synced' : 'Visible'}
+                                {localRedaction
+                                  ? t('landingExtra.demo.neverSynced')
+                                  : t('landingExtra.demo.visible')}
                               </span>
                             </div>
                             <CraftCheckbox
                               checked={localRedaction}
                               onChange={setLocalRedaction}
-                              label="Redact password managers & banking windows locally"
+                              label={t('landingExtra.demo.redactLocallyLabel')}
                             />
                           </motion.div>
                         ) : /* ==================== WRAPPED STEPS ==================== */
@@ -1541,14 +1544,14 @@ export function InteractiveWorkflowDemo({
                             className="space-y-3"
                           >
                             {[
-                              { label: 'Focus Score', val: `${Math.min(100, 92 + syncRuns)} / 100`, pct: 92 },
-                              { label: 'Deep Work Time', val: '68h 20m', pct: 84 },
-                              { label: 'Commit Consistency', val: '28-day streak', pct: 78 },
+                              { labelKey: 'landingExtra.demo.focusScore', val: `${Math.min(100, 92 + syncRuns)} / 100`, pct: 92 },
+                              { labelKey: 'landingExtra.demo.deepWorkTime', val: '68h 20m', pct: 84 },
+                              { labelKey: 'landingExtra.demo.commitConsistency', val: t('landingExtra.demo.streakDaysVal'), pct: 78 },
                             ].map((row, idx) => (
-                              <div key={row.label} className="space-y-1">
+                              <div key={row.labelKey} className="space-y-1">
                                 <div className="flex justify-between text-[11px]">
                                   <span className="text-muted-foreground">
-                                    {row.label}
+                                    {t(row.labelKey)}
                                   </span>
                                   <span className="font-bold text-foreground">
                                     {row.val}
@@ -1577,10 +1580,10 @@ export function InteractiveWorkflowDemo({
                             <div className="space-y-2">
                               <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-2.5 py-0.5 text-[10px] font-bold text-primary-foreground">
                                 <Flame className="h-3 w-3" />
-                                DECEMBER WRAPPED
+                                {t('landingExtra.demo.decemberWrapped')}
                               </span>
                               <p className="text-base font-bold text-foreground">
-                                412 Commits · Top Stack TypeScript
+                                {t('landingExtra.demo.wrappedHeadline')}
                               </p>
                               <div className="flex gap-2 text-[10px] text-muted-foreground">
                                 <span>TS 64%</span>
@@ -1591,7 +1594,7 @@ export function InteractiveWorkflowDemo({
                               </div>
                             </div>
                             <span className="rounded-lg border border-primary/50 bg-background/80 px-3 py-1.5 text-[11px] font-semibold text-primary">
-                              Export 1080×1920 PNG
+                              {t('landingExtra.demo.exportPng')}
                             </span>
                           </motion.div>
                         ) : (
@@ -1608,18 +1611,18 @@ export function InteractiveWorkflowDemo({
                                 <Lock className="h-3.5 w-3.5 shrink-0 text-primary" />
                                 <span className="truncate">
                                   {maskPrivateRepos
-                                    ? 'Private Repo #1 (Masked)'
+                                    ? t('landingExtra.demo.privateRepoMasked')
                                     : 'client-secret-api'}
                                 </span>
                               </span>
                               <span className="shrink-0 text-[10px] text-emerald-700 dark:text-emerald-400">
-                                14-day expiring link
+                                {t('landingExtra.demo.expiringLink')}
                               </span>
                             </div>
                             <CraftCheckbox
                               checked={maskPrivateRepos}
                               onChange={setMaskPrivateRepos}
-                              label="Mask private repo names on public share links"
+                              label={t('landingExtra.demo.maskPrivateReposLabel')}
                             />
                           </motion.div>
                         )}
@@ -1632,7 +1635,7 @@ export function InteractiveWorkflowDemo({
                       href={isAuthenticated ? '/dashboard' : '/login'}
                       className="dt-btn dt-btn-ember-ghost group inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold"
                     >
-                      <span>Try it live</span>
+                      <span>{t('landingExtra.demo.tryItLive')}</span>
                       <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1" />
                     </Link>
                     <Link

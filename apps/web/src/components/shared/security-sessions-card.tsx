@@ -10,11 +10,13 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/hooks/use-auth';
+import { useI18n } from '@/providers/i18n-provider';
 import { useToast } from '@/providers/toast-provider';
 import { authService } from '@/services/auth.service';
 import { devtrackService } from '@/services/devtrack.service';
 
 export function SecuritySessionsCard() {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const { user, refreshUser } = useAuth();
   const toast = useToast();
@@ -47,9 +49,16 @@ export function SecuritySessionsCard() {
       setCreatedKeySecret(res.secret);
       void queryClient.invalidateQueries({ queryKey: ['settings', 'api-keys'] });
       void queryClient.invalidateQueries({ queryKey: ['audit', 'logs'] });
-      toast.success('API key created', 'Copy the secret now — it will not be shown again.');
+      toast.success(
+        t('settingsPage.security.toastKeyCreatedTitle'),
+        t('settingsPage.security.toastKeyCreatedDesc'),
+      );
     },
-    onError: () => toast.error('Creation failed', 'Could not create personal API key.'),
+    onError: () =>
+      toast.error(
+        t('settingsPage.security.toastKeyCreateFailedTitle'),
+        t('settingsPage.security.toastKeyCreateFailedDesc'),
+      ),
   });
 
   const revokeKey = useMutation({
@@ -57,7 +66,10 @@ export function SecuritySessionsCard() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['settings', 'api-keys'] });
       void queryClient.invalidateQueries({ queryKey: ['audit', 'logs'] });
-      toast.info('API key revoked', 'The key can no longer authenticate.');
+      toast.info(
+        t('settingsPage.security.toastKeyRevokedTitle'),
+        t('settingsPage.security.toastKeyRevokedDesc'),
+      );
     },
   });
 
@@ -71,9 +83,16 @@ export function SecuritySessionsCard() {
     onSuccess: (res) => {
       setTotpSetup(res);
       setRecoveryCodes(null);
-      toast.info('2FA setup ready', 'Add the secret to your authenticator app and enter the 6-digit code.');
+      toast.info(
+        t('settingsPage.security.toast2faReadyTitle'),
+        t('settingsPage.security.toast2faReadyDesc'),
+      );
     },
-    onError: () => toast.error('Setup failed', 'Could not initialize 2FA setup.'),
+    onError: () =>
+      toast.error(
+        t('settingsPage.security.toast2faSetupFailedTitle'),
+        t('settingsPage.security.toast2faSetupFailedDesc'),
+      ),
   });
 
   const confirmEnable = useMutation({
@@ -83,9 +102,16 @@ export function SecuritySessionsCard() {
       setTotpCode('');
       setRecoveryCodes(res.recoveryCodes);
       await refreshUser();
-      toast.success('2FA enabled', 'Save your single-use recovery codes in a safe place.');
+      toast.success(
+        t('settingsPage.security.toast2faEnabledTitle'),
+        t('settingsPage.security.toast2faEnabledDesc'),
+      );
     },
-    onError: () => toast.error('Invalid code', 'Enter the current 6-digit code from your authenticator app.'),
+    onError: () =>
+      toast.error(
+        t('settingsPage.security.toastInvalidCodeTitle'),
+        t('settingsPage.security.toastInvalidEnableCodeDesc'),
+      ),
   });
 
   const confirmDisable = useMutation({
@@ -94,15 +120,22 @@ export function SecuritySessionsCard() {
       setDisableCode('');
       setRecoveryCodes(null);
       await refreshUser();
-      toast.info('2FA disabled', 'Two-factor authentication has been turned off.');
+      toast.info(
+        t('settingsPage.security.toast2faDisabledTitle'),
+        t('settingsPage.security.toast2faDisabledDesc'),
+      );
     },
-    onError: () => toast.error('Invalid code', 'Provide a valid 6-digit or recovery code to disable 2FA.'),
+    onError: () =>
+      toast.error(
+        t('settingsPage.security.toastInvalidCodeTitle'),
+        t('settingsPage.security.toastInvalidDisableCodeDesc'),
+      ),
   });
 
   const revokeOne = useMutation({
     mutationFn: (id: string) => authService.revokeSession(id),
     onSuccess: () => {
-      toast.info('Session revoked');
+      toast.info(t('settingsPage.security.toastSessionRevoked'));
       void queryClient.invalidateQueries({ queryKey: ['auth', 'sessions'] });
     },
   });
@@ -110,7 +143,12 @@ export function SecuritySessionsCard() {
   const revokeOthers = useMutation({
     mutationFn: () => authService.revokeOtherSessions(),
     onSuccess: (res) => {
-      toast.success('Other sessions revoked', `Signed out ${res.revokedCount} other session(s).`);
+      toast.success(
+        t('settingsPage.security.toastOtherSessionsRevokedTitle'),
+        t('settingsPage.security.toastOtherSessionsRevokedDesc', {
+          count: res.revokedCount,
+        }),
+      );
       void queryClient.invalidateQueries({ queryKey: ['auth', 'sessions'] });
     },
   });
@@ -122,14 +160,16 @@ export function SecuritySessionsCard() {
           <div>
             <CardTitle className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-primary" />
-              Security, 2FA &amp; Active Sessions
+              {t('settingsPage.security.cardTitle')}
             </CardTitle>
             <CardDescription className="mt-1">
-              Protect your account with TOTP two-factor authentication and revoke active browser sessions anytime.
+              {t('settingsPage.security.cardDesc')}
             </CardDescription>
           </div>
           <Badge variant={user?.totpEnabled ? 'productive' : 'neutral'}>
-            {user?.totpEnabled ? '2FA Enabled' : '2FA Off'}
+            {user?.totpEnabled
+              ? t('settingsPage.security.badge2faEnabled')
+              : t('settingsPage.security.badge2faOff')}
           </Badge>
         </div>
       </CardHeader>
@@ -140,7 +180,7 @@ export function SecuritySessionsCard() {
             <div className="flex items-center gap-2">
               <KeyRound className="h-4 w-4 text-primary" />
               <span className="font-semibold text-foreground">
-                Two-Factor Authentication (Authenticator App / TOTP)
+                {t('settingsPage.security.totpHeading')}
               </span>
             </div>
             {!user?.totpEnabled && !totpSetup ? (
@@ -151,7 +191,9 @@ export function SecuritySessionsCard() {
                 disabled={startSetup.isPending}
                 onClick={() => startSetup.mutate()}
               >
-                {startSetup.isPending ? 'Generating...' : 'Setup 2FA'}
+                {startSetup.isPending
+                  ? t('settingsPage.security.generating')
+                  : t('settingsPage.security.setup2fa')}
               </Button>
             ) : null}
           </div>
@@ -159,7 +201,7 @@ export function SecuritySessionsCard() {
           {totpSetup ? (
             <div className="space-y-3 border-t border-border pt-3">
               <p className="text-muted-foreground">
-                Add this Base32 key to Google Authenticator, Authy, 1Password, or Bitwarden:
+                {t('settingsPage.security.base32Prompt')}
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 <code className="rounded-lg bg-card px-3 py-1.5 font-mono text-xs text-foreground">
@@ -171,17 +213,17 @@ export function SecuritySessionsCard() {
                   variant="outline"
                   onClick={() => {
                     void navigator.clipboard.writeText(totpSetup.secret);
-                    toast.success('Secret copied');
+                    toast.success(t('settingsPage.security.toastSecretCopied'));
                   }}
                 >
-                  <Copy className="h-3.5 w-3.5" /> Copy Secret
+                  <Copy className="h-3.5 w-3.5" /> {t('settingsPage.security.copySecret')}
                 </Button>
               </div>
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                 <Input
                   value={totpCode}
                   onChange={(e) => setTotpCode(e.target.value)}
-                  placeholder="Enter 6-digit code to confirm"
+                  placeholder={t('settingsPage.security.confirmCodePlaceholder')}
                   className="h-9 font-mono text-xs sm:max-w-[220px]"
                 />
                 <Button
@@ -190,7 +232,7 @@ export function SecuritySessionsCard() {
                   disabled={totpCode.trim().length < 6 || confirmEnable.isPending}
                   onClick={() => confirmEnable.mutate()}
                 >
-                  Verify &amp; Enable 2FA
+                  {t('settingsPage.security.verifyEnable2fa')}
                 </Button>
               </div>
             </div>
@@ -200,7 +242,7 @@ export function SecuritySessionsCard() {
             <div className="space-y-2 rounded-lg border border-[color:var(--warning)]/40 bg-[color:var(--warning)]/10 p-3">
               <div className="flex items-center justify-between gap-2">
                 <p className="font-semibold text-[color:var(--warning)]">
-                  Single-Use Recovery Codes (shown once — save them now):
+                  {t('settingsPage.security.recoveryCodesWarning')}
                 </p>
                 <Button
                   type="button"
@@ -208,10 +250,10 @@ export function SecuritySessionsCard() {
                   variant="outline"
                   onClick={() => {
                     void navigator.clipboard.writeText(recoveryCodes.join('\n'));
-                    toast.success('Recovery codes copied');
+                    toast.success(t('settingsPage.security.toastRecoveryCopied'));
                   }}
                 >
-                  <Copy className="h-3.5 w-3.5" /> Copy All
+                  <Copy className="h-3.5 w-3.5" /> {t('settingsPage.security.copyAll')}
                 </Button>
               </div>
               <div className="grid grid-cols-2 gap-1.5 font-mono text-[11px] sm:grid-cols-4">
@@ -229,7 +271,7 @@ export function SecuritySessionsCard() {
               <Input
                 value={disableCode}
                 onChange={(e) => setDisableCode(e.target.value)}
-                placeholder="6-digit or recovery code to disable 2FA"
+                placeholder={t('settingsPage.security.disableCodePlaceholder')}
                 className="h-9 font-mono text-xs sm:max-w-xs"
               />
               <Button
@@ -240,7 +282,7 @@ export function SecuritySessionsCard() {
                 onClick={() => confirmDisable.mutate()}
                 className="text-[color:var(--danger)]"
               >
-                Disable 2FA
+                {t('settingsPage.security.disable2fa')}
               </Button>
             </div>
           ) : null}
@@ -250,7 +292,9 @@ export function SecuritySessionsCard() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
               <Laptop className="h-4 w-4 text-primary" />
-              Active Web Sessions ({(sessions ?? []).length})
+              {t('settingsPage.security.activeSessionsTitle', {
+                count: (sessions ?? []).length,
+              })}
             </div>
             {(sessions ?? []).length > 1 ? (
               <Button
@@ -261,14 +305,16 @@ export function SecuritySessionsCard() {
                 onClick={() => revokeOthers.mutate()}
               >
                 <LogOut className="h-3.5 w-3.5" />
-                Revoke All Other Sessions
+                {t('settingsPage.security.revokeOtherSessions')}
               </Button>
             ) : null}
           </div>
 
           <div className="divide-y divide-border rounded-xl border border-border text-xs">
             {(sessions ?? []).length === 0 ? (
-              <p className="p-4 text-muted-foreground">No active web sessions found.</p>
+              <p className="p-4 text-muted-foreground">
+                {t('settingsPage.security.noActiveSessions')}
+              </p>
             ) : (
               (sessions ?? []).map((s) => (
                 <div
@@ -280,10 +326,15 @@ export function SecuritySessionsCard() {
                       <span className="truncate font-medium text-foreground">
                         {s.userAgent}
                       </span>
-                      {s.isCurrent ? <Badge variant="productive">Current</Badge> : null}
+                      {s.isCurrent ? (
+                        <Badge variant="productive">{t('settingsPage.security.currentBadge')}</Badge>
+                      ) : null}
                     </div>
                     <p className="font-mono text-[11px] text-muted-foreground">
-                      IP: {s.ipAddress} · Started {new Date(s.createdAt).toLocaleString()}
+                      {t('settingsPage.security.sessionMeta', {
+                        ip: s.ipAddress,
+                        started: new Date(s.createdAt).toLocaleString(),
+                      })}
                     </p>
                   </div>
                   {!s.isCurrent ? (
@@ -294,7 +345,7 @@ export function SecuritySessionsCard() {
                       className="shrink-0 text-[color:var(--danger)] hover:bg-[color:var(--danger)]/10 hover:text-[color:var(--danger)]"
                       onClick={() => revokeOne.mutate(s.id)}
                     >
-                      Revoke
+                      {t('settingsPage.security.revoke')}
                     </Button>
                   ) : null}
                 </div>
@@ -306,13 +357,13 @@ export function SecuritySessionsCard() {
         <div className="space-y-2.5">
           <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
             <KeyRound className="h-4 w-4 text-primary" />
-            Personal Scoped API Keys ({(apiKeys ?? []).length})
+            {t('settingsPage.security.apiKeysTitle', { count: (apiKeys ?? []).length })}
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
             <Input
               value={newKeyName}
               onChange={(e) => setNewKeyName(e.target.value)}
-              placeholder="Key label (e.g. Portfolio Widget, CLI Script)"
+              placeholder={t('settingsPage.security.keyLabelPlaceholder')}
               className="sm:max-w-xs"
             />
             <Button
@@ -322,7 +373,7 @@ export function SecuritySessionsCard() {
               disabled={!newKeyName.trim() || createKey.isPending}
               onClick={() => createKey.mutate()}
             >
-              Generate Scoped Key
+              {t('settingsPage.security.generateKeyBtn')}
             </Button>
           </div>
           {createdKeySecret && (
@@ -336,10 +387,13 @@ export function SecuritySessionsCard() {
                 variant="outline"
                 onClick={() => {
                   void navigator.clipboard.writeText(createdKeySecret);
-                  toast.success('Copied', 'API key copied to clipboard.');
+                  toast.success(
+                    t('common.copied'),
+                    t('settingsPage.security.toastKeyCopiedDesc'),
+                  );
                 }}
               >
-                <Copy className="h-3.5 w-3.5" /> Copy Once
+                <Copy className="h-3.5 w-3.5" /> {t('settingsPage.security.copyOnce')}
               </Button>
             </div>
           )}
@@ -366,7 +420,7 @@ export function SecuritySessionsCard() {
                     className="text-[color:var(--danger)] hover:bg-[color:var(--danger)]/10 hover:text-[color:var(--danger)]"
                     onClick={() => revokeKey.mutate(k.id)}
                   >
-                    Revoke
+                    {t('settingsPage.security.revoke')}
                   </Button>
                 </div>
               ))}
@@ -377,11 +431,13 @@ export function SecuritySessionsCard() {
         <div className="space-y-2.5">
           <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
             <History className="h-4 w-4 text-primary" />
-            Recent Security Audit Log ({(auditLogs ?? []).length})
+            {t('settingsPage.security.auditLogTitle', { count: (auditLogs ?? []).length })}
           </div>
           <div className="max-h-56 divide-y divide-border overflow-y-auto rounded-xl border border-border text-xs">
             {(auditLogs ?? []).length === 0 ? (
-              <p className="p-4 text-muted-foreground">No security events recorded yet.</p>
+              <p className="p-4 text-muted-foreground">
+                {t('settingsPage.security.noAuditLogs')}
+              </p>
             ) : (
               (auditLogs ?? []).map((log) => (
                 <div
@@ -393,7 +449,7 @@ export function SecuritySessionsCard() {
                       {log.action}
                     </Badge>
                     <span className="font-mono text-[11px] text-muted-foreground">
-                      IP: {log.ipAddress}
+                      {t('settingsPage.security.ipLabel', { ip: log.ipAddress })}
                     </span>
                   </div>
                   <span className="font-mono text-[10px] text-muted-foreground">

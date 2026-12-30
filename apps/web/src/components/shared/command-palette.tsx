@@ -122,7 +122,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                 aria-activedescendant={
                   filtered[selectedIndex] ? `cmd-opt-${selectedIndex}` : undefined
                 }
-                aria-label="Search navigation pages"
+                aria-label={t('chrome.commandPalette.searchAria')}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t('commandPalette.placeholder')}
@@ -136,7 +136,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
             <div
               id="command-palette-listbox"
               role="listbox"
-              aria-label="Navigation destinations"
+              aria-label={t('chrome.commandPalette.listAria')}
               className="max-h-72 overflow-y-auto p-2"
             >
               {filtered.length === 0 ? (

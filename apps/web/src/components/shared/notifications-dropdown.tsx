@@ -22,7 +22,9 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAuth } from '@/hooks/use-auth';
+import type { TranslateFn } from '@/i18n/messages';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/providers/i18n-provider';
 import { useToast } from '@/providers/toast-provider';
 import { devtrackService } from '@/services/devtrack.service';
 
@@ -75,6 +77,7 @@ function CommitMetaDetails({
   commitTitle?: string;
   repository?: string;
 }) {
+  const { t } = useI18n();
   if (!branch && !commitTitle && !repository) return null;
   return (
     <div className="divide-y divide-border/70 rounded-xl border border-border bg-elevated/40 text-xs">
@@ -82,7 +85,7 @@ function CommitMetaDetails({
         <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
           <span className="inline-flex shrink-0 items-center gap-1.5 text-muted-foreground">
             <FolderGit2 className="h-3.5 w-3.5 text-primary" />
-            Repository
+            {t('notifications.repository')}
           </span>
           <span className="truncate font-mono font-medium text-foreground">
             {repository}
@@ -93,7 +96,7 @@ function CommitMetaDetails({
         <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
           <span className="inline-flex shrink-0 items-center gap-1.5 text-muted-foreground">
             <GitBranch className="h-3.5 w-3.5 text-primary" />
-            Branch
+            {t('notifications.branch')}
           </span>
           <span className="rounded-md border border-border bg-card px-2 py-0.5 font-mono text-[11px] font-medium text-foreground">
             {branch}
@@ -104,7 +107,7 @@ function CommitMetaDetails({
         <div className="space-y-1 px-3.5 py-2.5">
           <span className="inline-flex items-center gap-1.5 text-muted-foreground">
             <GitCommitHorizontal className="h-3.5 w-3.5 text-primary" />
-            Latest Commit
+            {t('notifications.latestCommit')}
           </span>
           <p className="break-words rounded-lg bg-primary/10 px-2.5 py-1.5 font-mono text-[11px] leading-relaxed text-foreground">
             {commitTitle}
@@ -118,59 +121,68 @@ function CommitMetaDetails({
 const LEVEL_META: Record<
   NotificationRecord['level'],
   {
-    label: string;
+    labelKey: string;
     icon: typeof Info;
     badge: string;
     iconBg: string;
   }
 > = {
   success: {
-    label: 'Success',
+    labelKey: 'notifications.levelSuccess',
     icon: CheckCircle2,
     badge: 'border-success/30 bg-success/12 text-success',
     iconBg: 'bg-success/15 text-success',
   },
   warning: {
-    label: 'Warning',
+    labelKey: 'notifications.levelWarning',
     icon: AlertTriangle,
     badge: 'border-warning/30 bg-warning/12 text-warning',
     iconBg: 'bg-warning/15 text-warning',
   },
   error: {
-    label: 'Alert',
+    labelKey: 'notifications.levelError',
     icon: XCircle,
     badge: 'border-danger/30 bg-danger/12 text-danger',
     iconBg: 'bg-danger/15 text-danger',
   },
   info: {
-    label: 'Update',
+    labelKey: 'notifications.levelInfo',
     icon: Info,
     badge: 'border-primary/30 bg-primary/12 text-primary',
     iconBg: 'bg-primary/15 text-primary',
   },
 };
 
-function formatRelativeTime(iso: string): string {
+function formatRelativeTime(iso: string, t: TranslateFn): string {
   const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
-  if (diffSec < 60) return 'Just now';
-  if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
-  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
-  return `${Math.floor(diffSec / 86400)}d ago`;
+  if (diffSec < 60) return t('notifications.timeJustNow');
+  if (diffSec < 3600) return t('notifications.timeMinutesAgo', { count: Math.floor(diffSec / 60) });
+  if (diffSec < 86400) return t('notifications.timeHoursAgo', { count: Math.floor(diffSec / 3600) });
+  return t('notifications.timeDaysAgo', { count: Math.floor(diffSec / 86400) });
 }
 
-function getDayGroupLabel(iso: string): 'Today' | 'Yesterday' | 'Earlier' {
+type DayGroupKey = 'today' | 'yesterday' | 'earlier';
+
+const DAY_GROUP_LABEL_KEY: Record<DayGroupKey, string> = {
+  today: 'notifications.groupToday',
+  yesterday: 'notifications.groupYesterday',
+  earlier: 'notifications.groupEarlier',
+};
+
+function getDayGroupKey(iso: string): DayGroupKey {
   const date = new Date(iso);
   const now = new Date();
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const startOfYesterday = startOfToday - 86_400_000;
   const ts = date.getTime();
-  if (ts >= startOfToday) return 'Today';
-  if (ts >= startOfYesterday) return 'Yesterday';
-  return 'Earlier';
+  if (ts >= startOfToday) return 'today';
+  if (ts >= startOfYesterday) return 'yesterday';
+  return 'earlier';
 }
 
 export function NotificationsDropdown() {
   const { user } = useAuth();
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const toast = useToast();
   const [open, setOpen] = useState(false);
@@ -224,11 +236,11 @@ export function NotificationsDropdown() {
       return { prev };
     },
     onSuccess: () => {
-      toast.success('All caught up', 'Marked all notifications as read.');
+      toast.success(t('notifications.allCaughtUpTitle'), t('notifications.allCaughtUpDesc'));
     },
     onError: (_e, _v, ctx) => {
       if (ctx?.prev) queryClient.setQueryData(['notifications'], ctx.prev);
-      toast.error('Failed to update', 'Could not mark notifications as read.');
+      toast.error(t('notifications.markReadFailedTitle'), t('notifications.markReadFailedDesc'));
     },
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ['notifications'] }),
   });
@@ -250,7 +262,7 @@ export function NotificationsDropdown() {
     },
     onError: (_e, _id, ctx) => {
       if (ctx?.prev) queryClient.setQueryData(['notifications'], ctx.prev);
-      toast.error('Delete failed', 'Could not remove that notification.');
+      toast.error(t('notifications.deleteFailedTitle'), t('notifications.deleteFailedDesc'));
     },
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ['notifications'] }),
   });
@@ -259,10 +271,13 @@ export function NotificationsDropdown() {
     mutationFn: () => devtrackService.clearReadNotifications(),
     onSuccess: (res) => {
       void queryClient.invalidateQueries({ queryKey: ['notifications'] });
-      toast.info('Cleared read notifications', `Removed ${res.cleared} read notification(s).`);
+      toast.info(
+        t('notifications.clearedReadTitle'),
+        t('notifications.clearedReadDesc', { count: res.cleared }),
+      );
     },
     onError: () => {
-      toast.error('Clear failed', 'Could not clear read notifications.');
+      toast.error(t('notifications.clearFailedTitle'), t('notifications.clearFailedDesc'));
     },
   });
 
@@ -321,16 +336,16 @@ export function NotificationsDropdown() {
   }, [filter, items, searchQuery]);
 
   const groupedItems = useMemo(() => {
-    const buckets: Record<'Today' | 'Yesterday' | 'Earlier', NotificationRecord[]> = {
-      Today: [],
-      Yesterday: [],
-      Earlier: [],
+    const buckets: Record<DayGroupKey, NotificationRecord[]> = {
+      today: [],
+      yesterday: [],
+      earlier: [],
     };
     for (const item of filteredItems) {
-      buckets[getDayGroupLabel(item.createdAt)].push(item);
+      buckets[getDayGroupKey(item.createdAt)].push(item);
     }
-    return (['Today', 'Yesterday', 'Earlier'] as const)
-      .map((label) => ({ label, rows: buckets[label] }))
+    return (['today', 'yesterday', 'earlier'] as const)
+      .map((key) => ({ key, labelKey: DAY_GROUP_LABEL_KEY[key], rows: buckets[key] }))
       .filter((g) => g.rows.length > 0);
   }, [filteredItems]);
 
@@ -349,7 +364,7 @@ export function NotificationsDropdown() {
           setSelected(null);
           setOpen(true);
         }}
-        aria-label="Open notifications"
+        aria-label={t('notifications.openAria')}
         aria-haspopup="dialog"
         aria-expanded={open}
         className={cn(
@@ -372,7 +387,7 @@ export function NotificationsDropdown() {
                 <div
                   role="dialog"
                   aria-modal="true"
-                  aria-label="Notifications"
+                  aria-label={t('notifications.title')}
                   className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-6"
                 >
                   <motion.div
@@ -405,7 +420,7 @@ export function NotificationsDropdown() {
                           <button
                             type="button"
                             onClick={() => setSelected(null)}
-                            aria-label="Back to notifications"
+                            aria-label={t('notifications.backAria')}
                             className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border bg-elevated/60 text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
                           >
                             <ArrowLeft className="h-4 w-4" />
@@ -418,18 +433,18 @@ export function NotificationsDropdown() {
                         <div>
                           <div className="flex items-center gap-2">
                             <h2 className="text-sm font-semibold text-foreground">
-                              {selected ? 'Notification Details' : 'Notifications'}
+                              {selected ? t('notifications.detailsTitle') : t('notifications.title')}
                             </h2>
                             {!selected && unread > 0 ? (
                               <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-bold text-primary">
-                                {unread} unread
+                                {t('notifications.unreadBadge', { count: unread })}
                               </span>
                             ) : null}
                           </div>
                           <p className="text-[11px] text-muted-foreground">
                             {selected
-                              ? formatRelativeTime(selected.createdAt)
-                              : 'GitHub syncs, focus milestones & system updates'}
+                              ? formatRelativeTime(selected.createdAt, t)
+                              : t('notifications.subtitle')}
                           </p>
                         </div>
                       </div>
@@ -440,8 +455,8 @@ export function NotificationsDropdown() {
                             type="button"
                             disabled={isFetching}
                             onClick={() => void refetch()}
-                            aria-label="Refresh notifications"
-                            title="Refresh"
+                            aria-label={t('notifications.refreshAria')}
+                            title={t('common.refresh')}
                             className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border bg-elevated/60 text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground disabled:opacity-50"
                           >
                             <RefreshCw
@@ -460,7 +475,7 @@ export function NotificationsDropdown() {
                             className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-elevated/60 px-2.5 text-[11px] font-medium whitespace-nowrap text-primary transition-colors hover:border-primary/50 hover:bg-elevated disabled:opacity-50"
                           >
                             <CheckDouble className="h-3.5 w-3.5 shrink-0" />
-                            <span className="hidden sm:inline">Mark all read</span>
+                            <span className="hidden sm:inline">{t('notifications.markAllRead')}</span>
                           </button>
                         ) : null}
                         {!selected && readCount > 0 ? (
@@ -468,11 +483,11 @@ export function NotificationsDropdown() {
                             type="button"
                             disabled={clearRead.isPending}
                             onClick={() => clearRead.mutate()}
-                            title="Clear read notifications"
+                            title={t('notifications.clearReadTitle')}
                             className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-elevated/60 px-2.5 text-[11px] font-medium whitespace-nowrap text-muted-foreground transition-colors hover:border-danger/40 hover:text-danger disabled:opacity-50"
                           >
                             <Trash2 className="h-3.5 w-3.5 shrink-0" />
-                            <span className="hidden sm:inline">Clear read</span>
+                            <span className="hidden sm:inline">{t('notifications.clearRead')}</span>
                           </button>
                         ) : null}
                         {selected ? (
@@ -480,8 +495,8 @@ export function NotificationsDropdown() {
                             type="button"
                             disabled={deleteOne.isPending}
                             onClick={() => deleteOne.mutate(selected.id)}
-                            aria-label="Delete notification"
-                            title="Delete notification"
+                            aria-label={t('notifications.deleteAria')}
+                            title={t('notifications.deleteAria')}
                             className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border bg-elevated/60 text-muted-foreground transition-colors hover:border-danger/50 hover:text-danger disabled:opacity-50"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -493,7 +508,7 @@ export function NotificationsDropdown() {
                             setSelected(null);
                             setOpen(false);
                           }}
-                          aria-label="Close notifications"
+                          aria-label={t('notifications.closeAria')}
                           className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
                         >
                           <X className="h-4 w-4" />
@@ -506,11 +521,11 @@ export function NotificationsDropdown() {
                         <div className="flex flex-wrap items-center gap-1.5">
                           {(
                             [
-                              { id: 'all', label: `All (${items.length})` },
-                              { id: 'unread', label: `Unread (${unread})` },
-                              { id: 'success', label: 'Success' },
-                              { id: 'warning', label: 'Warnings' },
-                              { id: 'error', label: 'Alerts' },
+                              { id: 'all', label: t('notifications.filterAll', { count: items.length }) },
+                              { id: 'unread', label: t('notifications.filterUnread', { count: unread }) },
+                              { id: 'success', label: t('notifications.filterSuccess') },
+                              { id: 'warning', label: t('notifications.filterWarnings') },
+                              { id: 'error', label: t('notifications.filterAlerts') },
                             ] as const
                           ).map((tab) => {
                             const active = filter === tab.id;
@@ -537,8 +552,8 @@ export function NotificationsDropdown() {
                             type="search"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            placeholder="Filter by title, repo, branch, or commit..."
-                            aria-label="Filter notifications"
+                            placeholder={t('notifications.searchPlaceholder')}
+                            aria-label={t('notifications.searchAria')}
                             className="h-8 w-full rounded-lg border border-border bg-card pr-3 pl-8 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
                           />
                         </div>
@@ -577,7 +592,7 @@ export function NotificationsDropdown() {
                                           meta.badge,
                                         )}
                                       >
-                                        {meta.label}
+                                        {t(meta.labelKey)}
                                       </span>
                                       <h3 className="text-base font-semibold leading-snug text-foreground">
                                         {selected.title}
@@ -593,7 +608,7 @@ export function NotificationsDropdown() {
 
                                   <div className="space-y-1.5 rounded-xl border border-border bg-elevated/40 p-4">
                                     <p className="font-mono text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
-                                      Details
+                                      {t('notifications.detailsHeading')}
                                     </p>
                                     <p className="text-sm leading-relaxed text-foreground/90">
                                       <InlineCodeText text={selected.message} />
@@ -607,7 +622,7 @@ export function NotificationsDropdown() {
                                     </span>
                                     <span className="inline-flex items-center gap-1 text-[11px] font-medium text-success">
                                       <CheckCircle2 className="h-3.5 w-3.5" />
-                                      Read
+                                      {t('notifications.readStatus')}
                                     </span>
                                   </div>
                                 </>
@@ -630,20 +645,20 @@ export function NotificationsDropdown() {
                                 </div>
                                 <p className="text-sm font-medium text-foreground">
                                   {filter === 'unread'
-                                    ? 'No unread notifications'
-                                    : 'No notifications yet'}
+                                    ? t('notifications.emptyUnreadTitle')
+                                    : t('notifications.emptyAllTitle')}
                                 </p>
                                 <p className="max-w-xs text-xs text-muted-foreground">
                                   {filter === 'unread'
-                                    ? 'You are all caught up with your developer activity.'
-                                    : 'Sync GitHub or complete a focus session to see live updates here.'}
+                                    ? t('notifications.emptyUnreadDesc')
+                                    : t('notifications.emptyAllDesc')}
                                 </p>
                               </div>
                             ) : (
                               groupedItems.map((group) => (
-                                <div key={group.label}>
+                                <div key={group.key}>
                                   <div className="sticky top-0 z-10 border-b border-border/50 bg-card/95 px-4 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground backdrop-blur-xs sm:px-5">
-                                    {group.label}
+                                    {t(group.labelKey)}
                                   </div>
                                   <div className="divide-y divide-border/70">
                                     {group.rows.map((n) => {
@@ -678,7 +693,7 @@ export function NotificationsDropdown() {
                                                 </span>
                                                 <div className="flex shrink-0 items-center gap-1.5">
                                                   <span className="font-mono text-[10px] text-muted-foreground">
-                                                    {formatRelativeTime(n.createdAt)}
+                                                    {formatRelativeTime(n.createdAt, t)}
                                                   </span>
                                                   {!n.read ? (
                                                     <span className="h-2 w-2 rounded-full bg-primary" />
@@ -693,8 +708,8 @@ export function NotificationsDropdown() {
                                           </button>
                                           <button
                                             type="button"
-                                            aria-label={`Delete notification: ${n.title}`}
-                                            title="Delete"
+                                            aria-label={t('notifications.deleteItemAria', { title: n.title })}
+                                            title={t('common.delete')}
                                             onClick={(e) => {
                                               e.stopPropagation();
                                               deleteOne.mutate(n.id);

@@ -55,20 +55,20 @@ function LoginFormContent() {
     setServerError(null);
     try {
       await login({ ...values, totpCode: needs2fa ? totpCode.trim() : undefined });
-      toast.success('Welcome back!', 'Signed in to your DevTrack workspace.');
+      toast.success(t('authExtra.welcomeBackToastTitle'), t('authExtra.welcomeBackToastDesc'));
       router.replace('/dashboard');
     } catch (error) {
       if (error instanceof ApiClientError && error.message === '2FA_REQUIRED') {
         setNeeds2fa(true);
-        toast.info('Two-factor authentication', 'Enter your 6-digit authenticator or recovery code.');
+        toast.info(t('authExtra.twoFactorTitle'), t('authExtra.twoFactorDesc'));
         return;
       }
       const msg =
         error instanceof ApiClientError
           ? error.message
-          : 'Unable to reach the DevTrack API. Please try again.';
+          : t('authExtra.apiUnreachable');
       setServerError(msg);
-      toast.error('Sign in failed', msg);
+      toast.error(t('authExtra.signInFailed'), msg);
     }
   };
 
@@ -151,7 +151,7 @@ function LoginFormContent() {
                 <FloatingInput
                   id="totpCode"
                   type="text"
-                  label="Authenticator or Recovery Code"
+                  label={t('authExtra.totpLabel')}
                   requiredMark
                   autoComplete="one-time-code"
                   value={totpCode}

@@ -20,6 +20,7 @@ import {
 import {
   createTranslator,
   getMessages,
+  loadLocaleMessages,
   type Messages,
   type TranslateFn,
 } from '@/i18n/messages';
@@ -41,6 +42,9 @@ export function I18nProvider({
   initialLocale?: Locale;
 }) {
   const [locale, setLocaleState] = useState<Locale>(normalizeLocale(initialLocale));
+  const [activeMessages, setActiveMessages] = useState<Messages>(() =>
+    getMessages(normalizeLocale(initialLocale)),
+  );
 
   useEffect(() => {
     const stored = getStoredLocale();
@@ -55,21 +59,36 @@ export function I18nProvider({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+    void loadLocaleMessages(locale).then((loaded) => {
+      if (!cancelled) {
+        setActiveMessages(loaded);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [locale]);
+
   const setLocale = useCallback((next: Locale) => {
     const normalized = normalizeLocale(next);
     setLocaleState(normalized);
     persistLocale(normalized);
     void setLocaleCookie(normalized);
+    void loadLocaleMessages(normalized).then((loaded) => {
+      setActiveMessages(loaded);
+    });
   }, []);
 
   const value = useMemo<I18nContextValue>(
     () => ({
       locale,
       setLocale,
-      t: createTranslator(locale),
-      messages: getMessages(locale),
+      t: createTranslator(locale, activeMessages),
+      messages: activeMessages,
     }),
-    [locale, setLocale],
+    [locale, setLocale, activeMessages],
   );
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;

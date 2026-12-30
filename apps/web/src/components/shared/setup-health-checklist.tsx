@@ -21,6 +21,7 @@ import { LearnMoreHover, NumberPopIn, SuccessCheck } from '@/components/ui/craft
 import { useGitHubSync } from '@/hooks/use-github-sync';
 import { resolveOnboardingFlow } from '@/lib/demo-mode';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/providers/i18n-provider';
 import { devtrackService } from '@/services/devtrack.service';
 
 interface SetupHealthChecklistProps {
@@ -32,6 +33,7 @@ export function SetupHealthChecklist({
   demoMode = false,
   onEnableDemo,
 }: SetupHealthChecklistProps) {
+  const { t } = useI18n();
   const [collapsed, setCollapsed] = useState(false);
   const [showAllSteps, setShowAllSteps] = useState(false);
   const { isSyncing, requestSync } = useGitHubSync();
@@ -68,24 +70,25 @@ export function SetupHealthChecklist({
             <div>
               <CardTitle className="text-sm">
                 {flow.stage === 'connect_github'
-                  ? 'Start with GitHub — Zero Local Install Needed'
+                  ? t('setup.titleConnectGithub')
                   : flow.stage === 'optional_sensors'
-                    ? 'GitHub Connected · Next Optional Sensor'
-                    : 'Setup Health & Onboarding'}
+                    ? t('setup.titleOptionalSensors')
+                    : t('setup.titleDefault')}
               </CardTitle>
               <CardDescription className="text-xs">
-                <NumberPopIn value={data.completedCount} /> of {data.totalCount} integrations ready (
+                <NumberPopIn value={data.completedCount} />{' '}
+                {t('setup.ofTotalReady', { total: data.totalCount })} (
                 <NumberPopIn value={`${data.completionPercentage}%`} />)
               </CardDescription>
             </div>
           </div>
           <div className="flex items-center gap-2">
             <Badge variant={data.completionPercentage === 100 ? 'productive' : 'outline'}>
-              {data.completionPercentage === 100 ? 'All Set' : `${data.completionPercentage}%`}
+              {data.completionPercentage === 100 ? t('setup.allSet') : `${data.completionPercentage}%`}
             </Badge>
             <button
               type="button"
-              aria-label={collapsed ? 'Expand setup checklist' : 'Collapse setup checklist'}
+              aria-label={collapsed ? t('setup.expandAria') : t('setup.collapseAria')}
               onClick={() => setCollapsed((c) => !c)}
               className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-border bg-elevated/70 text-muted-foreground transition-colors hover:border-primary/45 hover:text-foreground"
             >
@@ -119,18 +122,17 @@ export function SetupHealthChecklist({
                 <div className="flex flex-col justify-between gap-4 rounded-2xl border border-primary/35 bg-surface/80 p-4 sm:flex-row sm:items-center">
                   <div className="space-y-1">
                     <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-wider text-primary uppercase">
-                      Step 1 · Core Setup
+                      {t('setup.step1Core')}
                     </span>
                     <p className="text-sm font-semibold text-foreground">{flow.githubStep.title}</p>
                     <p className="max-w-xl text-xs leading-relaxed text-muted-foreground">
-                      {flow.githubStep.detail} Optional desktop, browser, and VS Code sensors can be
-                      enabled one at a time afterward.
+                      {flow.githubStep.detail} {t('setup.optionalSensorsLater')}
                     </p>
                   </div>
                   <div className="flex shrink-0 flex-wrap items-center gap-2">
                     <Button asChild size="sm" className="rounded-xl">
                       <Link href={flow.githubStep.href}>
-                        Connect GitHub
+                        {t('setup.connectGithub')}
                         <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
                     </Button>
@@ -143,7 +145,7 @@ export function SetupHealthChecklist({
                         className="rounded-xl"
                       >
                         <FlaskConical className="h-3.5 w-3.5" />
-                        Preview Demo Data
+                        {t('setup.previewDemoData')}
                       </Button>
                     ) : null}
                   </div>
@@ -158,27 +160,29 @@ export function SetupHealthChecklist({
                     <div className="space-y-1">
                       <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-wider text-success uppercase">
                         <Sparkles className="h-3 w-3" />
-                        First Real Insight
+                        {t('setup.firstRealInsight')}
                       </span>
                       {(ghSummary?.totalCommits ?? 0) > 0 || (ghSummary?.totalRepositories ?? 0) > 0 ? (
                         <>
                           <p className="text-sm font-semibold text-foreground">
-                            {ghSummary?.totalCommits ?? 0} commits across{' '}
-                            {ghSummary?.totalRepositories ?? 0} repositories synced
+                            {t('setup.commitsAcrossRepos', {
+                              commits: ghSummary?.totalCommits ?? 0,
+                              repos: ghSummary?.totalRepositories ?? 0,
+                            })}
                           </p>
                           <p className="text-xs text-muted-foreground">
-                            {ghSummary?.totalPrsMerged ?? 0} pull requests merged. Your 24/7 GitHub
-                            timeline and Attention Inbox are live.
+                            {t('setup.prsMergedLive', {
+                              prs: ghSummary?.totalPrsMerged ?? 0,
+                            })}
                           </p>
                         </>
                       ) : (
                         <>
                           <p className="text-sm font-semibold text-foreground">
-                            GitHub connected — run your first sync
+                            {t('setup.runFirstSyncTitle')}
                           </p>
                           <p className="text-xs text-muted-foreground">
-                            Pull your recent repositories, commits, and PRs to unlock your first
-                            engineering insight.
+                            {t('setup.runFirstSyncDesc')}
                           </p>
                         </>
                       )}
@@ -193,13 +197,13 @@ export function SetupHealthChecklist({
                         className="rounded-xl"
                       >
                         <RefreshCw className={cn('h-3.5 w-3.5', isSyncing && 'animate-spin')} />
-                        {isSyncing ? 'Syncing...' : 'Sync GitHub Now'}
+                        {isSyncing ? t('common.syncing') : t('setup.syncGithubNow')}
                       </Button>
                       <Link
                         href="/repositories"
                         className="text-xs font-medium text-primary hover:underline"
                       >
-                        View repositories →
+                        {t('setup.viewRepositories')}
                       </Link>
                     </div>
                   </div>
@@ -209,7 +213,7 @@ export function SetupHealthChecklist({
                     <div className="flex flex-col justify-between gap-3 rounded-2xl border border-border/80 bg-surface/80 p-4">
                       <div className="space-y-1">
                         <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-                          Optional · {flow.remainingOptionalCount} remaining
+                          {t('setup.optionalRemaining', { count: flow.remainingOptionalCount })}
                         </span>
                         <p className="text-sm font-semibold text-foreground">
                           {flow.nextOptionalStep.title}
@@ -221,7 +225,7 @@ export function SetupHealthChecklist({
                       <div className="flex items-center justify-between gap-2">
                         <Button asChild size="sm" variant="outline" className="rounded-xl">
                           <Link href={flow.nextOptionalStep.href}>
-                            Configure Optional Step
+                            {t('setup.configureOptionalStep')}
                             <ArrowRight className="h-3.5 w-3.5" />
                           </Link>
                         </Button>
@@ -230,7 +234,9 @@ export function SetupHealthChecklist({
                           onClick={() => setShowAllSteps((v) => !v)}
                           className="cursor-pointer font-mono text-[11px] text-muted-foreground transition-colors hover:text-foreground"
                         >
-                          {showAllSteps ? 'Hide all steps' : `All ${data.totalCount} steps`}
+                          {showAllSteps
+                            ? t('setup.hideAllSteps')
+                            : t('setup.allSteps', { count: data.totalCount })}
                         </button>
                       </div>
                     </div>
@@ -269,7 +275,7 @@ export function SetupHealthChecklist({
                         </p>
                       </div>
                       <LearnMoreHover className="text-[11px]">
-                        {step.done ? 'Review' : 'Configure'}
+                        {step.done ? t('setup.review') : t('setup.configure')}
                       </LearnMoreHover>
                     </Link>
                   ))}

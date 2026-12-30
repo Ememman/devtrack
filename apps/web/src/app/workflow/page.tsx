@@ -34,33 +34,33 @@ const STAGES = [
   {
     id: 'capture',
     step: '01',
-    label: 'Capture',
-    title: 'Silent background signals',
-    summary: 'Personal & collab GitHub repos, desktop focus, MV3 domains, and VS Code metadata.',
+    labelKey: 'workflowPage.stages.capture.label',
+    titleKey: 'workflowPage.stages.capture.title',
+    summaryKey: 'workflowPage.stages.capture.summary',
     icon: Terminal,
   },
   {
     id: 'protect',
     step: '02',
-    label: 'Protect',
-    title: 'Local redaction before sync',
-    summary: 'Sensitive apps and chat titles drop on-device before a single byte hits the network.',
+    labelKey: 'workflowPage.stages.protect.label',
+    titleKey: 'workflowPage.stages.protect.title',
+    summaryKey: 'workflowPage.stages.protect.summary',
     icon: Lock,
   },
   {
     id: 'correlate',
     step: '03',
-    label: 'Correlate',
-    title: 'Deterministic focus & DORA math',
-    summary: 'Overlap-free DST-safe rollups pair Focus Score with CI velocity and calendar blocks.',
+    labelKey: 'workflowPage.stages.correlate.label',
+    titleKey: 'workflowPage.stages.correlate.title',
+    summaryKey: 'workflowPage.stages.correlate.summary',
     icon: Cpu,
   },
   {
     id: 'reflect',
     step: '04',
-    label: 'Reflect',
-    title: 'Digests, Wrapped & verified AI',
-    summary: 'Auto-standups, Attention Inbox, Weekly Recaps, and SHA-256 previewed AI summaries.',
+    labelKey: 'workflowPage.stages.reflect.label',
+    titleKey: 'workflowPage.stages.reflect.title',
+    summaryKey: 'workflowPage.stages.reflect.summary',
     icon: Sparkles,
   },
 ] as const;
@@ -68,26 +68,26 @@ const STAGES = [
 const DAY_BEATS = [
   {
     time: '09:00',
-    title: 'Triage',
-    summary: 'Spot failing CI, pending reviews & stale PRs in Attention Inbox.',
+    titleKey: 'workflowPage.beats.triage.title',
+    summaryKey: 'workflowPage.beats.triage.summary',
     icon: Inbox,
   },
   {
     time: '10:30',
-    title: 'Deep Focus',
-    summary: 'Start a floating Focus Timer across VS Code and browser tabs.',
+    titleKey: 'workflowPage.beats.deepFocus.title',
+    summaryKey: 'workflowPage.beats.deepFocus.summary',
     icon: Timer,
   },
   {
     time: '14:00',
-    title: 'Ship & CI',
-    summary: 'Webhooks update DORA pass rate, deploy frequency & MTTR live.',
+    titleKey: 'workflowPage.beats.shipCi.title',
+    summaryKey: 'workflowPage.beats.shipCi.summary',
     icon: Rocket,
   },
   {
     time: '17:30',
-    title: 'Wrap Up',
-    summary: 'Copy your auto-standup digest or weekly recap in one click.',
+    titleKey: 'workflowPage.beats.wrapUp.title',
+    summaryKey: 'workflowPage.beats.wrapUp.summary',
     icon: Flame,
   },
 ];
@@ -117,15 +117,14 @@ export default function WorkflowPage() {
             className="space-y-6 lg:col-span-6"
           >
             <span className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-4 py-1.5 font-mono text-[11px] font-semibold tracking-[0.2em] text-primary uppercase">
-              WORKFLOW
+              {t('workflowPage.hero.badge')}
             </span>
             <h1 className="font-mono text-3xl font-black leading-[1.1] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-              Code as usual.{' '}
-              <span className="text-primary">Watch clarity build itself.</span>
+              {t('workflowPage.hero.titleLead')}{' '}
+              <span className="text-primary">{t('workflowPage.hero.titleAccent')}</span>
             </h1>
             <p className="max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base">
-              DevTrack runs quietly alongside your tools — turning commits, focus sessions, and
-              calendar rhythm into verifiable engineering insights.
+              {t('workflowPage.hero.subtitle')}
             </p>
             <div className="flex w-full flex-col items-stretch gap-2.5 pt-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
               <Link
@@ -141,7 +140,7 @@ export default function WorkflowPage() {
                 href="/features"
                 className="dt-btn dt-btn-surface group inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl px-7 text-sm font-semibold backdrop-blur-md sm:w-auto"
               >
-                <span>Explore Features</span>
+                <span>{t('workflowPage.hero.exploreFeatures')}</span>
                 <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
               </Link>
             </div>
@@ -160,41 +159,47 @@ export default function WorkflowPage() {
                   <span className="h-2 w-2 rounded-full bg-primary" />
                   devtrack.pipeline
                 </span>
-                <span className="text-muted-foreground">offline-first · 0 source code</span>
+                <span className="text-muted-foreground">{t('workflowPage.hero.pipelineMeta')}</span>
               </div>
 
               <div className="mt-4 space-y-2.5 font-mono text-xs">
                 <div className="flex items-center justify-between gap-2 rounded-xl border border-border/80 bg-elevated/60 px-3 py-2.5 sm:px-3.5">
                   <span className="flex min-w-0 items-center gap-2 text-foreground sm:gap-2.5">
                     <GitBranch className="h-4 w-4 shrink-0 text-primary" />
-                    <span className="truncate">GitHub + VS Code + Companion</span>
+                    <span className="truncate">{t('workflowPage.hero.rowSources')}</span>
                   </span>
                   <span className="shrink-0 rounded-md bg-primary/15 px-2 py-0.5 text-[10px] font-semibold text-primary">
-                    Captured
+                    {t('workflowPage.hero.badgeCaptured')}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between gap-2 rounded-xl border border-border/80 bg-elevated/60 px-3 py-2.5 sm:px-3.5">
                   <span className="flex min-w-0 items-center gap-2 text-foreground sm:gap-2.5">
                     <ShieldCheck className="h-4 w-4 shrink-0 text-[color:var(--success)]" />
-                    <span className="truncate">Local Redaction + AES-256-GCM</span>
+                    <span className="truncate">{t('workflowPage.hero.rowProtection')}</span>
                   </span>
                   <span className="shrink-0 rounded-md bg-[color:var(--success)]/15 px-2 py-0.5 text-[10px] font-semibold text-foreground">
-                    Protected
+                    {t('workflowPage.hero.badgeProtected')}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-3 gap-2 pt-1 sm:gap-2.5">
                   <div className="rounded-xl border border-primary/35 bg-primary/8 p-2.5 sm:p-3">
-                    <p className="truncate text-[9px] text-muted-foreground sm:text-[10px]">FOCUS SCORE</p>
+                    <p className="truncate text-[9px] text-muted-foreground sm:text-[10px]">
+                      {t('workflowPage.hero.kpiFocusScore')}
+                    </p>
                     <p className="mt-1 text-lg font-black text-primary sm:text-xl">92</p>
                   </div>
                   <div className="rounded-xl border border-border/80 bg-elevated/50 p-2.5 sm:p-3">
-                    <p className="truncate text-[9px] text-muted-foreground sm:text-[10px]">DEEP WORK</p>
+                    <p className="truncate text-[9px] text-muted-foreground sm:text-[10px]">
+                      {t('workflowPage.hero.kpiDeepWork')}
+                    </p>
                     <p className="mt-1 text-lg font-black text-foreground sm:text-xl">5.4h</p>
                   </div>
                   <div className="rounded-xl border border-border/80 bg-elevated/50 p-2.5 sm:p-3">
-                    <p className="truncate text-[9px] text-muted-foreground sm:text-[10px]">CI PASS</p>
+                    <p className="truncate text-[9px] text-muted-foreground sm:text-[10px]">
+                      {t('workflowPage.hero.kpiCiPass')}
+                    </p>
                     <p className="mt-1 text-lg font-black text-foreground sm:text-xl">99%</p>
                   </div>
                 </div>
@@ -210,10 +215,10 @@ export default function WorkflowPage() {
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
         <ScrollReveal className="mb-10 max-w-xl space-y-2">
           <p className="font-mono text-[11px] font-bold tracking-[0.2em] text-primary uppercase">
-            HOW IT WORKS
+            {t('workflowPage.explorer.eyebrow')}
           </p>
           <h2 className="font-mono text-2xl font-bold tracking-tight text-foreground sm:text-4xl">
-            Four Quiet Steps. Complete Signal.
+            {t('workflowPage.explorer.heading')}
           </h2>
         </ScrollReveal>
 
@@ -250,13 +255,13 @@ export default function WorkflowPage() {
                     <div className="flex items-center gap-2 font-mono text-[10px] font-bold tracking-[0.18em] text-primary uppercase">
                       <span>{stage.step}</span>
                       <span>·</span>
-                      <span>{stage.label}</span>
+                      <span>{t(stage.labelKey)}</span>
                     </div>
                     <p className="mt-0.5 font-mono text-sm font-bold text-foreground">
-                      {stage.title}
+                      {t(stage.titleKey)}
                     </p>
                     <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                      {stage.summary}
+                      {t(stage.summaryKey)}
                     </p>
                   </div>
                 </button>
@@ -269,9 +274,11 @@ export default function WorkflowPage() {
             <div className="relative flex min-h-[300px] flex-col justify-between overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-card via-card to-primary/[0.08] p-4 shadow-2xl sm:min-h-[340px] sm:p-8">
               <div className="flex items-center justify-between border-b border-border/60 pb-3 font-mono text-[11px]">
                 <span className="font-bold text-primary">
-                  STAGE {STAGES[activeStage].step} / 04
+                  {t('workflowPage.explorer.stageCounter', {
+                    step: STAGES[activeStage].step,
+                  })}
                 </span>
-                <span className="text-muted-foreground">{STAGES[activeStage].label}</span>
+                <span className="text-muted-foreground">{t(STAGES[activeStage].labelKey)}</span>
               </div>
 
               <div className="my-6 flex-1">
@@ -286,20 +293,32 @@ export default function WorkflowPage() {
                       className="space-y-3 font-mono text-xs"
                     >
                       {[
-                        { src: 'GitHub GraphQL', detail: 'devtrack · +4 commits · PR #192 merged', tag: 'Personal' },
-                        { src: 'VS Code Extension', detail: 'workspace: devtrack · typescript · main', tag: 'Opt-In' },
-                        { src: 'Windows Companion', detail: 'Cursor / Terminal · 48m active', tag: 'Offline Queue' },
+                        {
+                          srcKey: 'workflowPage.explorer.s0Row1Src',
+                          detailKey: 'workflowPage.explorer.s0Row1Detail',
+                          tagKey: 'workflowPage.explorer.s0Row1Tag',
+                        },
+                        {
+                          srcKey: 'workflowPage.explorer.s0Row2Src',
+                          detailKey: 'workflowPage.explorer.s0Row2Detail',
+                          tagKey: 'workflowPage.explorer.s0Row2Tag',
+                        },
+                        {
+                          srcKey: 'workflowPage.explorer.s0Row3Src',
+                          detailKey: 'workflowPage.explorer.s0Row3Detail',
+                          tagKey: 'workflowPage.explorer.s0Row3Tag',
+                        },
                       ].map((row) => (
                         <div
-                          key={row.src}
+                          key={row.srcKey}
                           className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border/80 bg-background/70 px-4 py-3"
                         >
                           <div>
-                            <p className="font-bold text-foreground">{row.src}</p>
-                            <p className="mt-0.5 text-[11px] text-muted-foreground">{row.detail}</p>
+                            <p className="font-bold text-foreground">{t(row.srcKey)}</p>
+                            <p className="mt-0.5 text-[11px] text-muted-foreground">{t(row.detailKey)}</p>
                           </div>
                           <span className="rounded-full border border-primary/35 bg-primary/10 px-2.5 py-0.5 text-[10px] font-semibold text-primary">
-                            {row.tag}
+                            {t(row.tagKey)}
                           </span>
                         </div>
                       ))}
@@ -314,21 +333,21 @@ export default function WorkflowPage() {
                       className="space-y-3 font-mono text-xs"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border/80 bg-background/70 px-3.5 py-3 sm:px-4">
-                        <span className="text-foreground">1Password — Vault</span>
+                        <span className="text-foreground">{t('workflowPage.explorer.s1Row1Label')}</span>
                         <span className="rounded-full bg-primary/15 px-2.5 py-0.5 text-[10px] font-bold text-primary">
-                          DROPPED LOCALLY
+                          {t('workflowPage.explorer.s1Row1Badge')}
                         </span>
                       </div>
                       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border/80 bg-background/70 px-3.5 py-3 sm:px-4">
-                        <span className="text-foreground">Slack — Direct Message</span>
+                        <span className="text-foreground">{t('workflowPage.explorer.s1Row2Label')}</span>
                         <span className="rounded-full border border-border bg-elevated px-2.5 py-0.5 text-[10px] text-muted-foreground">
-                          TITLE STRIPPED
+                          {t('workflowPage.explorer.s1Row2Badge')}
                         </span>
                       </div>
                       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border/80 bg-background/70 px-3.5 py-3 sm:px-4">
-                        <span className="text-foreground">GitHub OAuth &amp; .ics URL</span>
+                        <span className="text-foreground">{t('workflowPage.explorer.s1Row3Label')}</span>
                         <span className="rounded-full border border-primary/35 bg-primary/10 px-2.5 py-0.5 text-[10px] font-semibold text-primary">
-                          AES-256-GCM (kid:k1)
+                          {t('workflowPage.explorer.s1Row3Badge')}
                         </span>
                       </div>
                     </motion.div>
@@ -343,17 +362,23 @@ export default function WorkflowPage() {
                     >
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div className="rounded-2xl border border-border/80 bg-background/70 p-4">
-                          <p className="text-[10px] text-muted-foreground">FOCUS SCORE</p>
+                          <p className="text-[10px] text-muted-foreground">
+                            {t('workflowPage.explorer.s2FocusLabel')}
+                          </p>
                           <p className="mt-1 text-2xl font-black text-primary">92 / 100</p>
                         </div>
                         <div className="rounded-2xl border border-border/80 bg-background/70 p-4">
-                          <p className="text-[10px] text-muted-foreground">DEEP-WORK WINDOWS</p>
+                          <p className="text-[10px] text-muted-foreground">
+                            {t('workflowPage.explorer.s2DeepWorkLabel')}
+                          </p>
                           <p className="mt-1 text-2xl font-black text-foreground">3 × ≥90m</p>
                         </div>
                       </div>
                       <div className="space-y-2 rounded-2xl border border-border/80 bg-background/70 p-4">
                         <div className="flex justify-between text-[11px]">
-                          <span className="text-muted-foreground">Meetings vs. Tracked Focus</span>
+                          <span className="text-muted-foreground">
+                            {t('workflowPage.explorer.s2MeetingsVsFocus')}
+                          </span>
                           <span className="font-semibold text-foreground">1.5h / 6.2h</span>
                         </div>
                         <div className="flex h-2.5 overflow-hidden rounded-full bg-elevated">
@@ -373,17 +398,19 @@ export default function WorkflowPage() {
                     >
                       <div className="rounded-2xl border border-primary/35 bg-primary/10 p-4">
                         <div className="flex items-center justify-between">
-                          <span className="font-bold text-primary">WEEKLY RECAP · +18% WoW</span>
+                          <span className="font-bold text-primary">
+                            {t('workflowPage.explorer.s3RecapBadge')}
+                          </span>
                           <CheckCircle2 className="h-4 w-4 text-primary" />
                         </div>
                         <p className="mt-2 text-foreground">
-                          28 commits · 6 PRs merged · 31.4h tracked deep work · 98% CI pass rate
+                          {t('workflowPage.explorer.s3RecapStats')}
                         </p>
                       </div>
                       <div className="flex items-center justify-between rounded-2xl border border-border/80 bg-background/70 px-4 py-3">
-                        <span className="text-foreground">AI Summary Payload Preview</span>
+                        <span className="text-foreground">{t('workflowPage.explorer.s3AiLabel')}</span>
                         <span className="text-[10px] font-semibold text-primary">
-                          SHA-256 Verified
+                          {t('workflowPage.explorer.s3AiBadge')}
                         </span>
                       </div>
                     </motion.div>
@@ -392,13 +419,13 @@ export default function WorkflowPage() {
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3 font-mono text-[11px] text-muted-foreground">
-                <span>Select any step to inspect</span>
+                <span>{t('workflowPage.explorer.selectPrompt')}</span>
                 <button
                   type="button"
                   onClick={() => setActiveStage((s) => (s + 1) % STAGES.length)}
                   className="cursor-pointer font-semibold text-primary hover:underline"
                 >
-                  Next step →
+                  {t('workflowPage.explorer.nextStep')}
                 </button>
               </div>
             </div>
@@ -413,10 +440,10 @@ export default function WorkflowPage() {
         <div className="mx-auto max-w-5xl">
           <ScrollReveal className="mb-10 text-center">
             <p className="font-mono text-[11px] font-bold tracking-[0.2em] text-primary uppercase">
-              LIVE SANDBOX
+              {t('workflowPage.sandbox.eyebrow')}
             </p>
             <h2 className="mt-2 font-mono text-2xl font-bold tracking-tight text-foreground sm:text-4xl">
-              Try the Interactive Walkthrough
+              {t('workflowPage.sandbox.heading')}
             </h2>
           </ScrollReveal>
 
@@ -427,8 +454,8 @@ export default function WorkflowPage() {
               dashboardLabel={t('landing.openDashboard')}
               onSyncComplete={() =>
                 toast.success(
-                  'Workflow preview synced',
-                  'Commits, PR velocity, and Focus Score updated.',
+                  t('workflowPage.sandbox.toastTitle'),
+                  t('workflowPage.sandbox.toastDesc'),
                   2400,
                 )
               }
@@ -445,14 +472,17 @@ export default function WorkflowPage() {
           <div>
             <p className="inline-flex items-center gap-2 font-mono text-[11px] font-bold tracking-[0.2em] text-primary uppercase">
               <CalendarClock className="h-3.5 w-3.5" />
-              DAILY RHYTHM
+              {t('workflowPage.cadence.eyebrow')}
             </p>
             <h2 className="mt-1 font-mono text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              Built Around Real Maker Schedules
+              {t('workflowPage.cadence.heading')}
             </h2>
           </div>
           <span className="font-mono text-xs text-muted-foreground">
-            Pause anytime with <kbd className="rounded border border-border bg-card px-1.5 py-0.5 text-[10px] text-foreground">Ctrl + Shift + P</kbd>
+            {t('workflowPage.cadence.pausePrefix')}{' '}
+            <kbd className="rounded border border-border bg-card px-1.5 py-0.5 text-[10px] text-foreground">
+              Ctrl + Shift + P
+            </kbd>
           </span>
         </ScrollReveal>
 
@@ -469,9 +499,11 @@ export default function WorkflowPage() {
                   <span className="font-mono text-xs font-bold text-primary">{beat.time}</span>
                   <Icon className="h-4 w-4 text-primary" />
                 </div>
-                <h3 className="mt-3 font-mono text-sm font-bold text-foreground">{beat.title}</h3>
+                <h3 className="mt-3 font-mono text-sm font-bold text-foreground">
+                  {t(beat.titleKey)}
+                </h3>
                 <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-                  {beat.summary}
+                  {t(beat.summaryKey)}
                 </p>
               </ScrollReveal>
             );
@@ -481,11 +513,11 @@ export default function WorkflowPage() {
       </ScrollStage>
 
       <LandingNextPageBanner
-        eyebrow="NEXT · FEATURES"
-        title="See Every Capability in Detail"
-        description="Explore Attention Inbox, CI/DORA metrics, Calendar deep work, VS Code telemetry, Wrapped, and offline dev tools."
+        eyebrow={t('workflowPage.nextBanner.eyebrow')}
+        title={t('workflowPage.nextBanner.title')}
+        description={t('workflowPage.nextBanner.description')}
         nextHref="/features"
-        nextLabel="Explore Features"
+        nextLabel={t('workflowPage.hero.exploreFeatures')}
         secondaryHref={isAuthenticated ? '/dashboard' : '/register'}
         secondaryLabel={isAuthenticated ? t('landing.openDashboard') : t('landing.getStarted')}
       />
