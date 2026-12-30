@@ -550,7 +550,7 @@ export default function SettingsPage() {
       {/* Obsidian Ember Sliding Pill Navbar */}
       <nav
         aria-label={t('settingsPage.navAriaLabel')}
-        className="flex w-full items-center gap-1.5 overflow-x-auto rounded-2xl border border-border bg-card/85 p-1.5 shadow-xs"
+        className="scrollbar-none flex w-full snap-x snap-mandatory items-center gap-1.5 overflow-x-auto rounded-2xl border border-border bg-card/85 p-1.5 shadow-xs"
       >
         {SETTINGS_TABS.map((tab) => {
           const Icon = tab.icon;
@@ -561,7 +561,7 @@ export default function SettingsPage() {
               type="button"
               onClick={() => setActiveTab(tab.id)}
               className={cn(
-                'relative flex flex-1 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold whitespace-nowrap transition-colors',
+                'relative flex flex-1 shrink-0 snap-start cursor-pointer items-center justify-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-semibold whitespace-nowrap transition-colors sm:px-4',
                 active
                   ? 'text-primary-foreground'
                   : 'text-muted-foreground hover:text-foreground',
@@ -592,7 +592,7 @@ export default function SettingsPage() {
           className="w-full space-y-6"
         >
         {activeTab === 'account' ? (
-          <div className="divide-y divide-primary/20 rounded-2xl border border-border bg-card/90 px-6 py-2 shadow-xs">
+          <div className="divide-y divide-primary/20 rounded-2xl border border-border bg-card/90 px-4 py-2 shadow-xs sm:px-6">
             {/* Row 1: Profile */}
             <section
               id="profile"

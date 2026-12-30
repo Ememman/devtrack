@@ -52,7 +52,7 @@ export function ThemeToggle() {
         aria-label={t('theme.switcherAria')}
         aria-expanded={open}
         className={cn(
-          'dt-btn dt-btn-outline flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-elevated/60 px-2.5 text-xs font-medium text-foreground hover:bg-elevated',
+          'dt-btn dt-btn-outline flex h-9 cursor-pointer items-center gap-1 rounded-lg border border-border bg-elevated/60 px-2 text-xs font-medium text-foreground hover:bg-elevated sm:gap-1.5 sm:px-2.5',
           open && 'border-primary/70 ring-2 ring-primary/15',
         )}
       >
@@ -74,7 +74,7 @@ export function ThemeToggle() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.96 }}
             transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-            className="absolute right-0 z-50 mt-2 w-36 rounded-xl border border-border bg-card p-1 shadow-xl"
+            className="absolute right-0 z-50 mt-2 w-36 max-w-[calc(100vw-1.5rem)] rounded-xl border border-border bg-card p-1 shadow-xl"
           >
             {THEME_OPTIONS.map(({ value, labelKey, icon: Icon }) => {
               const active = theme === value;
